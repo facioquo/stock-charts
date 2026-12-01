@@ -71,18 +71,18 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@facioquo/chartjs-chart-financial": "workspace:*",
-    "@redocly/cli": "^2.76.0",
+    "@redocly/cli": "^2.83.0",
     "@types/node": "^26.6.6",
-    "@vitest/coverage-v8": "^5.1.0",
+    "@vitest/coverage-v8": "^5.1.1",
     "@vitest/eslint-plugin": "1.6.28",
-    "eslint": "^10.14.0",
+    "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "jiti": "^2.7.0",
     "tsdown": "^0.23.7",
-    "typescript-eslint": "^8.72.1",
+    "typescript-eslint": "^8.74.0",
     "vite": "^8.3.8",
-    "vitest": "^5.1.0",
-    "vue": "3.5.45",
+    "vitest": "^5.1.1",
+    "vue": "3.5.46",
     "yaml": "^2.9.1"
   }
 }
