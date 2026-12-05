@@ -233,12 +233,14 @@ jobs:
       # The offline snapshot is a static file. A host rewrite that answers the
       # path with the SPA shell returns 200 text/html, so only a JSON parse
       # proves the snapshot is served. Preview deployments sit behind
-      # Cloudflare Access and answer with its login page, so only the public
-      # production host is checked.
+      # Cloudflare Access and answer with its login page, so only production
+      # is checked. It is checked on the project's pages.dev host, which serves
+      # the same production deployment as the custom domain: the custom
+      # domain's Bot Fight Mode challenges requests from GitHub-hosted runners.
       - name: Verify the offline snapshot is served as JSON
         if: github.ref == 'refs/heads/main'
         env:
-          SNAPSHOT_URL: https://charts.stockindicators.dev/data/chart-api/quotes.json
+          SNAPSHOT_URL: https://stock-charts.pages.dev/data/chart-api/quotes.json
         run: |
           for attempt in 1 2 3 4 5; do
             if curl --fail --silent --show-error --location \
