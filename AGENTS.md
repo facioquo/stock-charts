@@ -119,7 +119,10 @@ pnpm --filter @stock-charts/web run <command>      # Run command in web workspac
   - Exception: consumer install instructions in package READMEs may show each package manager.
   - Repository scripts are TypeScript, run by `tsx` from a `package.json` script.
   - CI steps and VS Code tasks call those package scripts.
-- **.NET analysis**: `pnpm run lint:dotnet` runs `dotnet format --verify-no-changes --severity hidden`, so every analyzer finding fails it, hidden ones included. `.editorconfig` reports every Roslynator rule as a build warning, and CI builds with `-warnAsError`.
+- **.NET analysis**: every analyzer finding fails the check, hidden ones included.
+  - `pnpm run lint:dotnet` runs `dotnet format --verify-no-changes --severity hidden`.
+  - `.editorconfig` reports every Roslynator rule as a build warning.
+  - CI builds with `-warnAsError`.
 - **Workflows**: actionlint, with ShellCheck, checks `.github/workflows/` in CI. Each job sets up with `pnpm/setup`, which reads Node.js from `devEngines.runtime`, and takes registry auth from a step-level `pnpm_config__auth`.
 
 ### Frontend (TypeScript/React)
