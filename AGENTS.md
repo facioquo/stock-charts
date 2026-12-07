@@ -109,8 +109,8 @@ pnpm --filter @stock-charts/web run <command>      # Run command in web workspac
 ### Lint and TypeScript baseline
 
 - **One ESLint config**: the root `eslint.config.ts` lints every package, script, and TypeScript fence in Markdown.
-  - It uses typescript-eslint's `strictTypeChecked` with the project service.
-  - Every linted file must belong to its package's `tsconfig.json`.
+  - The config applies typescript-eslint's `strictTypeChecked` through the project service.
+  - The project service type-checks a file through its package's `tsconfig.json`, so a new TypeScript file goes in that tsconfig's `include`.
   - Packages have no ESLint config or `lint` script of their own.
 - **One strictness baseline**: every `tsconfig.json` extends `tsconfig.base.json`, which adds `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` to `strict`. A library's `tsconfig.build.json` narrows its `tsconfig.json` to the shipped files.
 - **No suppressions**: no `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, or `prettier-ignore`. Fix the code instead of loosening a rule.
