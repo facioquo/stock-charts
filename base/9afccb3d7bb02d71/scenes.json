@@ -1,0 +1,17 @@
+{
+  "sha": "e0928872b209a9365e550c017c32d0dca8d5ddc3",
+  "key": "9afccb3d7bb02d71",
+  "storedAt": "2026-12-07T16:06:24.804Z",
+  "scenes": {
+    "chart-settings": "2a4dc91d6dfc6a25",
+    "chart": "0c96e6f61b186030",
+    "indicator-settings": "18959c4d9f341360",
+    "indicators-a-to-z": "aee64e986fc1684b"
+  },
+  "planned": [
+    "chart",
+    "chart-settings",
+    "indicators-a-to-z",
+    "indicator-settings"
+  ]
+}

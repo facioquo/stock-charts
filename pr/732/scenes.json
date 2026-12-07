@@ -1,0 +1,12 @@
+{
+  "sha": "111d986a85ccf4407979871dd1daa63a07b63ee5",
+  "key": "01a04d3052e78782",
+  "baseKey": "7539ebb15ba2cda5",
+  "storedAt": "2026-12-05T06:17:46.110Z",
+  "scenes": {
+    "chart-settings": "7e26382e0f02f264",
+    "chart": "8ae3e795be3c0866",
+    "indicator-settings": "d75169de1939527b",
+    "indicators-a-to-z": "dd889408fabbc33f"
+  }
+}
