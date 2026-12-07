@@ -46,13 +46,13 @@ public partial class Main(
     [HttpGet("quotes")]
     public async Task<IActionResult> GetQuotes()
     {
-        IEnumerable<Bar> quotes = Track(await quoteFeed.Get(HttpContext.RequestAborted));
+        IEnumerable<Bar> quotes = Track(await quoteFeed.GetQuotes(HttpContext.RequestAborted));
         List<Bar> served = [.. quotes.TakeLast(limitLast)];
         SetClientCache();
 
         if (served.Count > 0)
         {
-            Response.Headers[QuotesAsOfHeader] = FormatUtc(served.Max(q => q.Timestamp));
+            Response.Headers[QuotesAsOfHeader] = FormatUtc(served.Max(static q => q.Timestamp));
         }
 
         return Ok(served);
@@ -84,11 +84,7 @@ public partial class Main(
         {
             if (!environment.IsDevelopment())
             {
-                logger.LogWarning(
-                    "Api:PublicBaseUrl is not configured; the indicator catalog is falling back to " +
-                    "the request-derived origin {Scheme}://{Host}, which may be unreachable behind the edge Worker.",
-                    Request.Scheme,
-                    Request.Host);
+                LogPublicBaseUrlMissing(Request.Scheme, Request.Host.ToString());
             }
 
             baseUrl = $"{Request.Scheme}://{Request.Host}";
@@ -105,7 +101,7 @@ public partial class Main(
     {
         try
         {
-            IReadOnlyList<Bar> quotes = Track(await quoteFeed.Get(HttpContext.RequestAborted)).ToList();
+            IReadOnlyList<Bar> quotes = Track(await quoteFeed.GetQuotes(HttpContext.RequestAborted)).ToList();
             IEnumerable<T> results = indicatorFunc(quotes).TakeLast(limitLast);
             SetClientCache();
             return Ok(results);
@@ -126,9 +122,9 @@ public partial class Main(
         {
             // Sequential, not parallel: both reads normally hit the in-memory
             // quote cache, so concurrency would buy nothing.
-            List<Bar> quotes = Track(await quoteFeed.Get(HttpContext.RequestAborted)).ToList();
+            List<Bar> quotes = Track(await quoteFeed.GetQuotes(HttpContext.RequestAborted)).ToList();
             List<Bar> benchmark
-                = (await quoteFeed.Get(benchmarkSymbol, HttpContext.RequestAborted)).ToList();
+                = (await quoteFeed.GetQuotes(benchmarkSymbol, HttpContext.RequestAborted)).ToList();
 
             // Without the benchmark there is no comparison to make. 503 rather
             // than 400 because the data is missing, not the request malformed —
@@ -196,7 +192,7 @@ public partial class Main(
 
     [HttpGet("ADL")]
     public Task<IActionResult> GetAdl()
-        => Get(quotes => quotes.ToAdl());
+        => Get(static quotes => quotes.ToAdl());
 
     [HttpGet("ADX")]
     public Task<IActionResult> GetAdx(int lookbackPeriods)
@@ -328,19 +324,19 @@ public partial class Main(
 
     [HttpGet("GATOR")]
     public Task<IActionResult> GetGator()
-        => Get(quotes => quotes.ToGator());
+        => Get(static quotes => quotes.ToGator());
 
     [HttpGet("HEIKIN-ASHI")]
     public Task<IActionResult> GetHeikinAshi()
-        => Get(quotes => quotes.ToHeikinAshi());
+        => Get(static quotes => quotes.ToHeikinAshi());
 
     [HttpGet("HL2")]
     public Task<IActionResult> GetHl2()
-        => Get(quotes => quotes.Use(CandlePart.HL2));
+        => Get(static quotes => quotes.Use(CandlePart.HL2));
 
     [HttpGet("HLC3")]
     public Task<IActionResult> GetHlc3()
-        => Get(quotes => quotes.Use(CandlePart.HLC3));
+        => Get(static quotes => quotes.Use(CandlePart.HLC3));
 
     [HttpGet("HMA")]
     public Task<IActionResult> GetHma(int lookbackPeriods)
@@ -348,7 +344,7 @@ public partial class Main(
 
     [HttpGet("HTL")]
     public Task<IActionResult> GetHTL()
-        => Get(quotes => quotes.ToHtTrendline());
+        => Get(static quotes => quotes.ToHtTrendline());
 
     [HttpGet("HURST")]
     public Task<IActionResult> GetHurst(int lookbackPeriods)
@@ -392,23 +388,23 @@ public partial class Main(
 
     [HttpGet("OBV")]
     public Task<IActionResult> GetObv()
-        => Get(quotes => quotes.ToObv());
+        => Get(static quotes => quotes.ToObv());
 
     [HttpGet("OC2")]
     public Task<IActionResult> GetOc2()
-        => Get(quotes => quotes.Use(CandlePart.OC2));
+        => Get(static quotes => quotes.Use(CandlePart.OC2));
 
     [HttpGet("OHL3")]
     public Task<IActionResult> GetOhl3()
-        => Get(quotes => quotes.Use(CandlePart.OHL3));
+        => Get(static quotes => quotes.Use(CandlePart.OHL3));
 
     [HttpGet("OHLC4")]
     public Task<IActionResult> GetOhlc4()
-        => Get(quotes => quotes.Use(CandlePart.OHLC4));
+        => Get(static quotes => quotes.Use(CandlePart.OHLC4));
 
     [HttpGet("PIVOT-POINTS")]
     public Task<IActionResult> GetPivotPoints()
-        => Get(quotes => quotes.ToPivotPoints(BarInterval.Month));
+        => Get(static quotes => quotes.ToPivotPoints(BarInterval.Month));
 
     [HttpGet("PIVOTS")]
     public Task<IActionResult> GetPivots(int leftSpan, int rightSpan, int maxTrendPeriods)
@@ -508,7 +504,7 @@ public partial class Main(
 
     [HttpGet("TR")]
     public Task<IActionResult> GetTr()
-        => Get(quotes => quotes.ToTr());
+        => Get(static quotes => quotes.ToTr());
 
     [HttpGet("TRIX")]
     public Task<IActionResult> GetTrix(int lookbackPeriods)
@@ -544,7 +540,7 @@ public partial class Main(
     // reset) labeled "VWAP (session)".
     [HttpGet("VWAP")]
     public Task<IActionResult> GetVwap()
-        => Get(quotes => quotes.Count == 0
+        => Get(static quotes => quotes.Count == 0
             ? []
             : quotes.ToVwap(quotes.TakeLast(limitLast).First().Timestamp));
 
@@ -567,4 +563,10 @@ public partial class Main(
     [HttpGet("ZIGZAG-HIGHLOW")]
     public Task<IActionResult> GetZigZagHighLow(decimal percentChange)
         => Get(quotes => quotes.ToZigZag(EndType.HighLow, percentChange));
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Api:PublicBaseUrl is not configured; the indicator catalog is falling back to "
+            + "the request-derived origin {Scheme}://{Host}, which may be unreachable behind the edge Worker.")]
+    private partial void LogPublicBaseUrlMissing(string scheme, string host);
 }

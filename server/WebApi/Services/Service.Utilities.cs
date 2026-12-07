@@ -7,6 +7,10 @@ public static class Utilities
     /// </summary>
     /// <param name="periodSize">The BarInterval value.</param>
     /// <returns>The corresponding TimeSpan value.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="periodSize"/> is <see cref="BarInterval.Month"/>, which has no fixed length,
+    /// or is not a defined value.
+    /// </exception>
     internal static TimeSpan ToTimeSpan(this BarInterval periodSize)
     => periodSize switch {
         BarInterval.OneMinute => TimeSpan.FromMinutes(1),
@@ -20,7 +24,8 @@ public static class Utilities
         BarInterval.FourHours => TimeSpan.FromHours(4),
         BarInterval.Day => TimeSpan.FromDays(1),
         BarInterval.Week => TimeSpan.FromDays(7),
-        // intentionally skipping Month; fail fast on unsupported values
+        // A month has no fixed length, so it has no TimeSpan.
+        BarInterval.Month => throw new ArgumentOutOfRangeException(nameof(periodSize), periodSize, "Unsupported BarInterval value: a month has no fixed TimeSpan."),
         _ => throw new ArgumentOutOfRangeException(nameof(periodSize), periodSize, "Unsupported BarInterval value. Add explicit mapping in ToTimeSpan().")
     };
 }

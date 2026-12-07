@@ -3,18 +3,17 @@ namespace WebApi.Services;
 public static class Metadata
 {
     public static IEnumerable<IndicatorListing> IndicatorListing(string baseUrl)
-        => [.. ChartListings(baseUrl).Select(LibraryCatalog.Build).OrderBy(x => x.Name)];
+        => [.. ChartListings(baseUrl).Select(LibraryCatalog.Build).OrderBy(static x => x.Name)];
 
     /// <summary>
     /// How the demo charts each library listing. A name, category, chart type, display name, or
     /// axis bound is set only where the demo differs from the library; <see cref="LibraryCatalog"/>
     /// supplies the rest.
     /// </summary>
+    /// <param name="baseUrl">The public API origin each listing's endpoint is built on.</param>
+    /// <remarks>Organized alphabetically.</remarks>
     internal static List<ChartListing> ChartListings(string baseUrl)
-    {
-        // Organized alphabetically
-
-        List<ChartListing> listing = [
+        => [
             // Accumulation Distribution Line (ADL)
             new() {
                 Uiid = "ADL",
@@ -2557,7 +2556,4 @@ public static class Metadata
                 ]
             },
         ];
-
-        return listing;
-    }
 }

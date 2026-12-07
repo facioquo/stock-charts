@@ -18,7 +18,7 @@ public class LibraryCatalogTests
         => LibraryCatalog.LibraryListings[LibraryCatalog.LibraryIdOf(LibraryCatalog.RouteOf(chart.Endpoint))];
 
     private static readonly HashSet<string> ServedRoutes
-        = [.. Served.Select(listing => LibraryCatalog.RouteOf(listing.Endpoint))];
+        = [.. Served.Select(static listing => LibraryCatalog.RouteOf(listing.Endpoint))];
 
     /// <summary>
     /// Each GET action's query parameters, keyed by route: what the endpoint actually binds.
@@ -95,8 +95,8 @@ public class LibraryCatalogTests
             string route = LibraryCatalog.RouteOf(listing.Endpoint);
             Assert.True(EndpointParameters.TryGetValue(route, out ParameterInfo[]? accepted), $"{listing.Uiid}: no GET /{route} action.");
 
-            string served = string.Join(", ", listing.Parameters.Select(p => $"{p.ParamName}:{p.DataType}"));
-            string bound = string.Join(", ", accepted.Select(p => $"{p.Name}:{(p.ParameterType == typeof(int) ? "int" : "number")}"));
+            string served = string.Join(", ", listing.Parameters.Select(static p => $"{p.ParamName}:{p.DataType}"));
+            string bound = string.Join(", ", accepted.Select(static p => $"{p.Name}:{(p.ParameterType == typeof(int) ? "int" : "number")}"));
 
             if (served != bound)
             {
@@ -195,7 +195,7 @@ public class LibraryCatalogTests
         foreach (ChartListing chart in Charted)
         {
             IReadOnlyList<double>? levels = LibraryCatalog.PaneOf(LibraryListingOf(chart), chart.Results)?.Thresholds;
-            List<double> drawn = [.. chart.ChartConfig?.Thresholds?.Select(threshold => threshold.Value) ?? []];
+            List<double> drawn = [.. chart.ChartConfig?.Thresholds?.Select(static threshold => threshold.Value) ?? []];
 
             if (levels is not null && !drawn.SequenceEqual(levels))
             {

@@ -64,7 +64,7 @@ public class QuoteDatasetContractTests
             Options.Create(new CacheSettings()));
 
         // Act
-        List<Bar> quotes = [.. await service.Get("QQQ", CancellationToken.None)];
+        List<Bar> quotes = [.. await service.GetQuotes("QQQ", CancellationToken.None)];
 
         // Assert — the published dataset is served, not the backup failover.
         Assert.Equal(3, quotes.Count);

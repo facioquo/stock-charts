@@ -16,8 +16,8 @@ public partial class Main
 
     // Only routes the catalog advertises run in a batch, so a later non-indicator
     // GET on this controller is never reachable through it.
-    private static readonly Lazy<HashSet<string>> catalogRoutes = new(() => new(
-        Metadata.IndicatorListing(string.Empty).Select(listing => listing.Endpoint.Trim('/')),
+    private static readonly Lazy<HashSet<string>> catalogRoutes = new(static () => new(
+        Metadata.IndicatorListing(string.Empty).Select(static listing => listing.Endpoint.Trim('/')),
         StringComparer.OrdinalIgnoreCase));
 
     // Indicator actions by route name, so a batch runs exactly the code a single
@@ -73,7 +73,7 @@ public partial class Main
             items.Add(item with { Selection = selection });
         }
 
-        if (items.All(item => item.Status == StatusCodes.Status200OK))
+        if (items.All(static item => item.Status == StatusCodes.Status200OK))
         {
             return Ok(items);
         }
@@ -116,7 +116,7 @@ public partial class Main
         catch (Exception ex) when (Unwrap(ex) is not OperationCanceledException)
         {
             // One selection's failure must not discard its valid neighbours.
-            logger.LogError(Unwrap(ex), "Batch selection '{Selection}' failed", selection);
+            LogBatchSelectionFailed(Unwrap(ex), selection);
             return new BatchItem(StatusCodes.Status500InternalServerError, null, "The indicator could not be calculated.");
         }
 
@@ -217,6 +217,9 @@ public partial class Main
     }
 
     /// <summary>One selection's outcome: the rows, or why there are none.</summary>
+    /// <param name="Status">The HTTP status the selection's own request would have returned.</param>
+    /// <param name="Data">The rows, when the selection succeeded.</param>
+    /// <param name="Error">Why there are no rows, when it did not.</param>
     private sealed record BatchItem(
         int Status,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] object? Data,
@@ -225,4 +228,7 @@ public partial class Main
         /// <summary>The <c>s</c> value this item answers, as the request spelled it.</summary>
         public string? Selection { get; init; }
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Batch selection '{Selection}' failed")]
+    private partial void LogBatchSelectionFailed(Exception exception, string selection);
 }

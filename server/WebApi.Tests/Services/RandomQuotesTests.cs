@@ -6,12 +6,12 @@ public class RandomQuotesTests
     public void Constructor_InvalidBars_Throws()
     {
         // Arrange & Act & Assert
-        ArgumentException exception = Assert.Throws<ArgumentException>(() => new RandomQuotes(bars: 0));
+        ArgumentException exception = Assert.Throws<ArgumentException>(static () => new RandomQuotes(bars: 0));
         Assert.Equal("bars", exception.ParamName);
         Assert.Contains("Number of bars must be greater than zero", exception.Message);
 
         // Test negative bars
-        ArgumentException negativeException = Assert.Throws<ArgumentException>(() => new RandomQuotes(bars: -1));
+        ArgumentException negativeException = Assert.Throws<ArgumentException>(static () => new RandomQuotes(bars: -1));
         Assert.Equal("bars", negativeException.ParamName);
         Assert.Contains("Number of bars must be greater than zero", negativeException.Message);
     }
@@ -20,12 +20,12 @@ public class RandomQuotesTests
     public void Constructor_InvalidVolatility_Throws()
     {
         // Arrange & Act & Assert
-        ArgumentException exception = Assert.Throws<ArgumentException>(() => new RandomQuotes(volatility: 0));
+        ArgumentException exception = Assert.Throws<ArgumentException>(static () => new RandomQuotes(volatility: 0));
         Assert.Equal("volatility", exception.ParamName);
         Assert.Contains("Volatility must be greater than zero", exception.Message);
 
         // Test negative volatility
-        ArgumentException negativeException = Assert.Throws<ArgumentException>(() => new RandomQuotes(volatility: -0.5));
+        ArgumentException negativeException = Assert.Throws<ArgumentException>(static () => new RandomQuotes(volatility: -0.5));
         Assert.Equal("volatility", negativeException.ParamName);
         Assert.Contains("Volatility must be greater than zero", negativeException.Message);
     }
@@ -34,12 +34,12 @@ public class RandomQuotesTests
     public void Constructor_InvalidSeed_Throws()
     {
         // Arrange & Act & Assert
-        ArgumentException exception = Assert.Throws<ArgumentException>(() => new RandomQuotes(seed: 0));
+        ArgumentException exception = Assert.Throws<ArgumentException>(static () => new RandomQuotes(seed: 0));
         Assert.Equal("seed", exception.ParamName);
         Assert.Contains("Seed must be greater than zero", exception.Message);
 
         // Test negative seed
-        ArgumentException negativeException = Assert.Throws<ArgumentException>(() => new RandomQuotes(seed: -100));
+        ArgumentException negativeException = Assert.Throws<ArgumentException>(static () => new RandomQuotes(seed: -100));
         Assert.Equal("seed", negativeException.ParamName);
         Assert.Contains("Seed must be greater than zero", negativeException.Message);
     }
@@ -48,13 +48,13 @@ public class RandomQuotesTests
     public void Constructor_ExcludeWeekends_InvalidFrequency_Throws()
     {
         // Arrange & Act & Assert - frequency too small (under 1 hour)
-        ArgumentException smallFreqException = Assert.Throws<ArgumentException>(() =>
+        ArgumentException smallFreqException = Assert.Throws<ArgumentException>(static () =>
             new RandomQuotes(periodSize: BarInterval.ThirtyMinutes, includeWeekends: false));
         Assert.Equal("includeWeekends", smallFreqException.ParamName);
         Assert.Contains("Weekends can only be excluded for period sizes between OneHour and less than OneWeek", smallFreqException.Message);
 
         // Test frequency too large (week or more)
-        ArgumentException largeFreqException = Assert.Throws<ArgumentException>(() =>
+        ArgumentException largeFreqException = Assert.Throws<ArgumentException>(static () =>
             new RandomQuotes(periodSize: BarInterval.Week, includeWeekends: false));
         Assert.Equal("includeWeekends", largeFreqException.ParamName);
         Assert.Contains("Weekends can only be excluded for period sizes between OneHour and less than OneWeek", largeFreqException.Message);
@@ -71,7 +71,7 @@ public class RandomQuotesTests
 
         // Assert
         Assert.Equal(requestedBars, quotes.Count);
-        Assert.All(quotes, quote => {
+        Assert.All(quotes, static quote => {
             Assert.True(quote.Open > 0);
             Assert.True(quote.High > 0);
             Assert.True(quote.Low > 0);
@@ -97,7 +97,7 @@ public class RandomQuotesTests
         Assert.Equal(requestedBars, quotesWithoutWeekends.Count);
 
         // Verify no weekend dates when weekends are excluded
-        Assert.All(quotesWithoutWeekends, quote => {
+        Assert.All(quotesWithoutWeekends, static quote => {
             Assert.True(quote.Timestamp.DayOfWeek is not DayOfWeek.Saturday and not DayOfWeek.Sunday,
                 $"Found weekend date {quote.Timestamp:yyyy-MM-dd} ({quote.Timestamp.DayOfWeek}) when weekends should be excluded");
         });

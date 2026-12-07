@@ -19,7 +19,7 @@ public class QuoteServiceFailoverTests
     {
         Mock<IQuoteStore> storeMock = new();
         storeMock
-            .Setup(s => s.OpenQuotesAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(static s => s.OpenQuotesAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Stream?)null);
 
         return new QuoteService(
@@ -37,7 +37,7 @@ public class QuoteServiceFailoverTests
         QuoteService service = ServiceWithNoStoredQuotes(cache);
 
         // Act
-        IEnumerable<Bar> quotes = await service.Get(CancellationToken.None);
+        IEnumerable<Bar> quotes = await service.GetQuotes(CancellationToken.None);
 
         // Assert — the showcase still charts on a fresh clone with no credentials.
         Assert.NotEmpty(quotes);
@@ -52,8 +52,8 @@ public class QuoteServiceFailoverTests
         QuoteService service = ServiceWithNoStoredQuotes(cache);
 
         // Act — the second call is served from the in-memory cache.
-        IEnumerable<Bar> first = await service.Get(CancellationToken.None);
-        IEnumerable<Bar> cached = await service.Get(CancellationToken.None);
+        IEnumerable<Bar> first = await service.GetQuotes(CancellationToken.None);
+        IEnumerable<Bar> cached = await service.GetQuotes(CancellationToken.None);
 
         // Assert
         Assert.True(QuoteBackup.IsBackup(first));
@@ -68,7 +68,7 @@ public class QuoteServiceFailoverTests
         QuoteService service = ServiceWithNoStoredQuotes(cache);
 
         // Act
-        IEnumerable<Bar> benchmark = await service.Get("SPY", CancellationToken.None);
+        IEnumerable<Bar> benchmark = await service.GetQuotes("SPY", CancellationToken.None);
 
         // Assert
         Assert.Empty(benchmark);
@@ -85,8 +85,8 @@ public class QuoteServiceFailoverTests
         QuoteService service = ServiceWithNoStoredQuotes(cache);
 
         // Act
-        List<Bar> evaluated = (await service.Get(CancellationToken.None)).ToList();
-        List<Bar> benchmark = (await service.Get("SPY", CancellationToken.None)).ToList();
+        List<Bar> evaluated = (await service.GetQuotes(CancellationToken.None)).ToList();
+        List<Bar> benchmark = (await service.GetQuotes("SPY", CancellationToken.None)).ToList();
 
         // Assert
         Assert.NotEmpty(evaluated);

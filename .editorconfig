@@ -48,3 +48,19 @@ csharp_style_expression_bodied_properties = true:silent  # Allow expression-bodi
 # Diagnostic overrides
 dotnet_diagnostic.IDE0058.severity = none                # Disable "use '_' discard" value warnings
 dotnet_diagnostic.CA1873.severity = warning              # Avoid potentially expensive logging
+
+# Roslynator analyzers: report every enabled rule as a build warning, so builds
+# with -warnAsError enforce them
+dotnet_analyzer_diagnostic.category-roslynator.severity = warning
+
+# Roslynator and IDE exceptions
+dotnet_diagnostic.IDE0028.severity = none        # Simplify collection initialization (flaky)
+dotnet_diagnostic.IDE0045.severity = none        # Use conditional expression for assignment
+dotnet_diagnostic.IDE0046.severity = none        # Use conditional expression for return
+dotnet_diagnostic.RCS1181.severity = none        # Convert comment to documentation comment (inconsistent need)
+dotnet_diagnostic.RCS1228.severity = suggestion  # Unused element in documentation comment
+dotnet_diagnostic.RCS1238.severity = none        # Avoid nested ?: operators (conflicts with IDE0045)
+
+# C#-only style preferences
+[*.cs]
+csharp_prefer_static_anonymous_function = true:suggestion          # Make non-capturing lambdas static (IDE0320)
