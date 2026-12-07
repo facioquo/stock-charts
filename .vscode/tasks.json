@@ -217,7 +217,7 @@
     // ===================================
     {
       "label": "Lint: All (check)",
-      "detail": "Run all linting and formatting checks (ESLint, Prettier, Roslynator, dotnet format, markdownlint, stylelint)",
+      "detail": "Run all linting and formatting checks (ESLint, Prettier, dotnet format, markdownlint, stylelint)",
       "dependsOn": [
         "Lint: TypeScript (check)",
         "Lint: Prettier (check)",
@@ -232,7 +232,7 @@
     },
     {
       "label": "Lint: All (fix)",
-      "detail": "Auto-fix all linting and formatting (ESLint, Prettier, Roslynator, dotnet format, markdownlint)",
+      "detail": "Auto-fix all linting and formatting (ESLint, Prettier, dotnet format, markdownlint)",
       "dependsOn": ["Lint: All code (fix)", "Lint: Markdown (fix)"],
       "dependsOrder": "sequence",
       "group": "none",
@@ -240,7 +240,7 @@
     },
     {
       "label": "Lint: All code (fix)",
-      "detail": "Auto-fix TypeScript (ESLint), formatting (Prettier), Backend (Roslynator + dotnet format), and CSS (stylelint)",
+      "detail": "Auto-fix TypeScript (ESLint), formatting (Prettier), Backend (dotnet format), and CSS (stylelint)",
       "dependsOn": [
         "Lint: TypeScript (fix)",
         "Lint: Prettier (fix)",
@@ -293,23 +293,15 @@
     },
     {
       "label": "Lint: Backend .NET (check)",
-      "detail": "Verify .NET formatting (dotnet format) and analyzers (Roslynator)",
-      "dependsOn": [
-        "Lint: Backend .NET format",
-        "Lint: Backend .NET Roslynator (analyze)"
-      ],
-      "dependsOrder": "sequence",
+      "detail": "Verify .NET formatting and style with dotnet format (Roslynator analyzers run in the build)",
+      "dependsOn": ["Lint: Backend .NET format"],
       "group": "test",
       "problemMatcher": "$msCompile"
     },
     {
       "label": "Lint: Backend .NET (fix)",
-      "detail": "Fix .NET formatting (dotnet format) and analyzer issues (Roslynator)",
-      "dependsOn": [
-        "Lint: Backend .NET format (fix)",
-        "Lint: Backend .NET Roslynator (fix)"
-      ],
-      "dependsOrder": "sequence",
+      "detail": "Fix .NET formatting and style with dotnet format",
+      "dependsOn": ["Lint: Backend .NET format (fix)"],
       "group": "none",
       "problemMatcher": "$msCompile"
     },
@@ -326,24 +318,6 @@
       "detail": "Fix code formatting and style with 'dotnet format'",
       "type": "shell",
       "command": "dotnet format --severity info --no-restore",
-      "group": "none",
-      "problemMatcher": "$msCompile"
-    },
-    {
-      "label": "Lint: Backend .NET Roslynator (analyze)",
-      "detail": "Verify code style with Roslynator",
-      "type": "shell",
-      "command": "dotnet tool run roslynator analyze",
-      "dependsOn": "Install: .NET tools",
-      "group": "test",
-      "problemMatcher": "$msCompile"
-    },
-    {
-      "label": "Lint: Backend .NET Roslynator (fix)",
-      "detail": "Fix code style issues with Roslynator",
-      "type": "shell",
-      "command": "dotnet tool run roslynator fix",
-      "dependsOn": "Install: .NET tools",
       "group": "none",
       "problemMatcher": "$msCompile"
     },

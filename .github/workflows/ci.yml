@@ -49,12 +49,6 @@ jobs:
           --property:ContinuousIntegrationBuild=true
           -warnAsError
 
-      - name: Restore .NET tools
-        run: dotnet tool restore
-
-      - name: Run Roslynator analysis
-        run: dotnet tool run roslynator analyze
-
       - name: Check .NET code formatting
         run: dotnet format --verify-no-changes --severity info
 
