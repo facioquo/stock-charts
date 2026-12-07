@@ -29,7 +29,7 @@ When you need the same palette outside of a chart (custom legends, side panels, 
 ```typescript
 import { getThemeColors } from "@facioquo/indy-charts";
 
-const colors = getThemeColors({
+export const colors = getThemeColors({
   isDarkTheme: true,
   showTooltips: false,
   showRightAxisLabels: true
@@ -42,7 +42,7 @@ const colors = getThemeColors({
 `showTooltips` and `showRightAxisLabels` are required by `ChartSettings` but are not used by `getThemeColors`. Override the background by setting `settings.background` — the returned `colors.background` will reflect it.
 
 ```typescript
-interface ThemeColors {
+export interface ThemeColors {
   text: string;       // Axis labels and annotation text
   background: string; // Annotation backdrops and mirrored axis labels
   grid: string;       // Grid lines

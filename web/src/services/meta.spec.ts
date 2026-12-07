@@ -76,7 +76,7 @@ describe("meta", () => {
 
       const tags = document.head.querySelectorAll("meta[name='description']");
       expect(tags).toHaveLength(1);
-      expect(tags[0].getAttribute("content")).toBe("New description");
+      expect(tags.item(0).getAttribute("content")).toBe("New description");
     });
 
     it("sets the document title for an og:title tag with content", () => {

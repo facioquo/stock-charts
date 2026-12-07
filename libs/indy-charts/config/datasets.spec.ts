@@ -16,7 +16,7 @@ import type {
 // to the line member alone.
 function asLine(ds: IndicatorDataset) {
   if (ds.type !== "line") {
-    throw new Error(`expected a line dataset, got ${ds.type}`);
+    throw new Error(`expected a line dataset, got ${String(ds.type)}`);
   }
   return ds;
 }

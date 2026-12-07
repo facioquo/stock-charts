@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 
 import { applySelectionTokens } from "./apply-selection-tokens";
 import type { IndicatorSelection } from "../config";
@@ -61,8 +61,8 @@ describe("applySelectionTokens", () => {
     const selection = makeSelection();
     const result = applySelectionTokens(selection);
 
-    expect(result.results[0].label).toBe("Upper(20,2)");
-    expect(result.results[1].label).toBe("Lower(20,2)");
+    expect(result.results[0]?.label).toBe("Upper(20,2)");
+    expect(result.results[1]?.label).toBe("Lower(20,2)");
   });
 
   it("returns the same selection reference (mutates in place)", () => {
@@ -74,16 +74,20 @@ describe("applySelectionTokens", () => {
 
   it("skips params with null value", () => {
     const selection = makeSelection();
-    selection.params[0].value = null as unknown as number | undefined;
+    const [param] = selection.params;
+    assert.isDefined(param);
+    param.value = null as unknown as number | undefined;
     applySelectionTokens(selection);
 
     expect(selection.label).toBe("Bollinger Bands([P1],2)");
-    expect(selection.results[0].label).toBe("Upper([P1],2)");
+    expect(selection.results[0]?.label).toBe("Upper([P1],2)");
   });
 
   it("skips params with undefined value", () => {
     const selection = makeSelection();
-    selection.params[0].value = undefined;
+    const [param] = selection.params;
+    assert.isDefined(param);
+    param.value = undefined;
     applySelectionTokens(selection);
 
     expect(selection.label).toBe("Bollinger Bands([P1],2)");
@@ -125,7 +129,7 @@ describe("applySelectionTokens", () => {
     applySelectionTokens(selection);
 
     expect(selection.label).toBe("SMA(14)");
-    expect(selection.results[0].label).toBe("SMA(14)");
+    expect(selection.results[0]?.label).toBe("SMA(14)");
   });
 
   it("replaces all occurrences of a repeated token", () => {
@@ -156,6 +160,6 @@ describe("applySelectionTokens", () => {
     applySelectionTokens(selection);
 
     expect(selection.label).toBe("Custom 10-10");
-    expect(selection.results[0].label).toBe("R 10/10");
+    expect(selection.results[0]?.label).toBe("R 10/10");
   });
 });

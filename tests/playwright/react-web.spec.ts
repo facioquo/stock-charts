@@ -25,8 +25,9 @@ test.describe("Stock Charts React Web", () => {
 
     const box = await chartCanvas.boundingBox();
     expect(box, "Chart canvas should have a bounding box").not.toBeNull();
-    expect(box!.width, "Chart canvas width should be substantial").toBeGreaterThan(100);
-    expect(box!.height, "Chart canvas height should be substantial").toBeGreaterThan(50);
+    if (!box) return;
+    expect(box.width, "Chart canvas width should be substantial").toBeGreaterThan(100);
+    expect(box.height, "Chart canvas height should be substantial").toBeGreaterThan(50);
 
     expect(errorCollection.pageErrors, "No uncaught page errors should occur").toEqual([]);
   });
@@ -46,7 +47,7 @@ test.describe("Stock Charts React Web", () => {
         if (!canvas || !ctx) return false;
         const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
         for (let i = 3; i < data.length; i += 4) {
-          if (data[i] > 0) return true;
+          if ((data[i] ?? 0) > 0) return true;
         }
         return false;
       },
@@ -125,7 +126,7 @@ test.describe("Stock Charts React Web", () => {
       // Playwright's touchscreen only taps, so the drag goes in as raw touch events.
       const cdp = await page.context().newCDPSession(page);
       const x = from.x + from.width / 2;
-      const touchAt = (type: string, y: number) =>
+      const touchAt = (type: "touchStart" | "touchMove" | "touchEnd", y: number) =>
         cdp.send("Input.dispatchTouchEvent", {
           type,
           touchPoints: type === "touchEnd" ? [] : [{ x, y }]
@@ -342,7 +343,7 @@ test.describe("Stock Charts React Web", () => {
         if (!res.url().includes(marker)) return;
         // A missing file falls through to the dev server's index.html, which is a 200.
         const isJson = (res.headers()["content-type"] ?? "").includes("json");
-        if (res.ok() && isJson) served.push(decodeURIComponent(res.url().split(marker)[1]));
+        if (res.ok() && isJson) served.push(decodeURIComponent(res.url().split(marker)[1] ?? ""));
         else missing.push(res.url());
       });
     });
@@ -376,7 +377,7 @@ test.describe("Stock Charts React Web", () => {
       baseURL,
       errorCollection
     }) => {
-      const response = await request.get(`${baseURL}/data/chart-api/indicators.json`);
+      const response = await request.get(`${String(baseURL)}/data/chart-api/indicators.json`);
       expect(response.ok(), "the committed snapshot lists the catalog").toBe(true);
       const catalog = (await response.json()) as CatalogListing[];
       expect(catalog.length).toBeGreaterThan(0);

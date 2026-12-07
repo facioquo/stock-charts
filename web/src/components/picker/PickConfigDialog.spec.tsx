@@ -115,7 +115,9 @@ describe("PickConfigDialog", () => {
       pressEscape();
 
       answer(await discardPrompt(), "Cancel");
-      await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+      await waitFor(() => {
+        expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      });
       expect(onClose).not.toHaveBeenCalled();
       expect(screen.getByLabelText("Lookback Periods")).toHaveValue(21);
     });
@@ -127,7 +129,9 @@ describe("PickConfigDialog", () => {
       pressEscape();
       answer(await discardPrompt(), "Discard");
 
-      await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+      await waitFor(() => {
+        expect(onClose).toHaveBeenCalledTimes(1);
+      });
     });
 
     it("asks while a style edit is unsaved", async () => {
@@ -209,12 +213,16 @@ describe("PickConfigDialog", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
 
-    await waitFor(() => expect(controller.addSelection).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(controller.addSelection).toHaveBeenCalledTimes(1);
+    });
     expect(controller.addSelection).toHaveBeenCalledWith(
       expect.objectContaining({ uiid: "RSI" }),
       listing
     );
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
   });
 
   it("edits a displayed selection in place and saves it under the same ucid", async () => {
@@ -234,7 +242,9 @@ describe("PickConfigDialog", () => {
     fireEvent.change(screen.getByLabelText("Lookback Periods"), { target: { value: "21" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() => expect(controller.updateSelection).toHaveBeenCalledTimes(1));
+    await waitFor(() => {
+      expect(controller.updateSelection).toHaveBeenCalledTimes(1);
+    });
     expect(controller.updateSelection).toHaveBeenCalledWith(
       "displayed-1",
       expect.objectContaining({
@@ -246,7 +256,9 @@ describe("PickConfigDialog", () => {
     expect(controller.defaultSelection).not.toHaveBeenCalled();
     // The displayed selection is edited as a copy, so it is not mutated.
     expect(existing.params[0]?.value).toBe(14);
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
   });
 
   it("surfaces a server validation error and switches to Retry", async () => {

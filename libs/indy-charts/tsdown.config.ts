@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
+  // The build config leaves out specs, tooling configs, and Node.js types.
+  tsconfig: "tsconfig.build.json",
   entry: {
     index: "index.ts",
     "vue/index": "vue/index.ts"

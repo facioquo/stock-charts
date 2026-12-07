@@ -27,7 +27,7 @@ export function measureLegendText(
   }
 
   ctx.save();
-  ctx.font = `${LEGEND_FONT_SIZE}px ${FONT_FAMILY}`;
+  ctx.font = `${String(LEGEND_FONT_SIZE)}px ${FONT_FAMILY}`;
   const width = ctx.measureText(label).width;
   ctx.restore();
   return width;

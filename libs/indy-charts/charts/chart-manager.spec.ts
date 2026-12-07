@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Chart, ChartDataset } from "chart.js";
 
@@ -45,12 +45,18 @@ vi.mock("./oscillator-chart", () => {
 // Mock helpers
 // ---------------------------------------------------------------------------
 
-/** Create a mock OverlayChart whose `render` returns clonable datasets. */
-function createMockOverlay(): Partial<OverlayChart> {
-  const datasets = [
-    { type: "candlestick" as const, data: [] as unknown[] },
-    { type: "bar" as const, data: [] as unknown[], backgroundColor: [] as string[] }
-  ];
+/**
+ * Create a mock OverlayChart whose `render` returns clonable datasets. The
+ * return type is inferred so each method reads as a `vi.fn()` property.
+ */
+function createMockOverlay() {
+  const priceDataset = { type: "candlestick" as const, data: [] as unknown[] };
+  const volumeDataset = {
+    type: "bar" as const,
+    data: [] as unknown[],
+    backgroundColor: [] as string[]
+  };
+  const datasets = [priceDataset, volumeDataset];
 
   return {
     chart: {
@@ -60,7 +66,7 @@ function createMockOverlay(): Partial<OverlayChart> {
       update: vi.fn(),
       destroy: vi.fn()
     } as unknown as Chart,
-    render: vi.fn().mockImplementation((quotes: Bar[]) => {
+    render: vi.fn<OverlayChart["render"]>().mockImplementation((quotes: Bar[]) => {
       // Return full-length datasets so slicing can be validated.
       const priceData = quotes.map(q => ({
         x: new Date(q.timestamp).valueOf(),
@@ -81,8 +87,8 @@ function createMockOverlay(): Partial<OverlayChart> {
       ];
 
       // Also set the mock chart data to initial values
-      datasets[0].data = [...priceData];
-      datasets[1].data = [...volumeData];
+      priceDataset.data = [...priceData];
+      volumeDataset.data = [...volumeData];
 
       return structuredClone(full);
     }),
@@ -110,7 +116,7 @@ function createMockOverlay(): Partial<OverlayChart> {
         { type: "bar" as const, data: volumeData, backgroundColor: bgColors }
       ]);
     }),
-    applySlicedData: vi.fn().mockImplementation(function (
+    applySlicedData: vi.fn<OverlayChart["applySlicedData"]>().mockImplementation(function (
       this: { chart?: MockChartShape },
       fullDS: ChartDataset[],
       start: number
@@ -129,7 +135,7 @@ function createMockOverlay(): Partial<OverlayChart> {
   };
 }
 
-function createMockOscillator(): Partial<OscillatorChart> {
+function createMockOscillator() {
   return {
     chart: {
       data: { datasets: [] },
@@ -138,13 +144,25 @@ function createMockOscillator(): Partial<OscillatorChart> {
       update: vi.fn(),
       destroy: vi.fn()
     } as unknown as Chart,
-    render: vi.fn(),
-    updateLegend: vi.fn(),
-    updateTheme: vi.fn(),
-    applySlicedData: vi.fn(),
-    resize: vi.fn(),
-    destroy: vi.fn()
+    render: vi.fn<OscillatorChart["render"]>(),
+    updateLegend: vi.fn<OscillatorChart["updateLegend"]>(),
+    updateTheme: vi.fn<OscillatorChart["updateTheme"]>(),
+    applySlicedData: vi.fn<OscillatorChart["applySlicedData"]>(),
+    resize: vi.fn<OscillatorChart["resize"]>(),
+    destroy: vi.fn<OscillatorChart["destroy"]>()
   };
+}
+
+type MockOverlay = ReturnType<typeof createMockOverlay>;
+type MockOscillator = ReturnType<typeof createMockOscillator>;
+
+/** The mocked module hands back mock instances under the real class types. */
+function asMockOverlay(chart: OverlayChart | undefined): MockOverlay | undefined {
+  return chart as unknown as MockOverlay | undefined;
+}
+
+function asMockOscillator(chart: OscillatorChart): MockOscillator {
+  return chart as unknown as MockOscillator;
 }
 
 // ---------------------------------------------------------------------------
@@ -343,11 +361,11 @@ describe("ChartManager", () => {
 
       mgr.initializeOverlay(ctx, quotes, 40);
 
-      const overlay = mgr.overlayChart as unknown as ReturnType<typeof createMockOverlay>;
+      const overlay = mgr.overlayChart as unknown as MockOverlay;
       // render receives the visible slice only (last 40 of 80, startIndex=40)
-      const renderArg = vi.mocked(overlay.render!).mock.calls[0][0];
+      const renderArg = vi.mocked(overlay.render).mock.calls[0]?.[0];
       expect(renderArg).toHaveLength(40);
-      expect(vi.mocked(overlay.render!).mock.calls[0][1]).toBe(6); // default extraBars
+      expect(vi.mocked(overlay.render).mock.calls[0]?.[1]).toBe(6); // default extraBars
       // buildFullDatasets receives all quotes so full history is cached
       expect(overlay.buildFullDatasets).toHaveBeenCalledWith(quotes, 6);
     });
@@ -358,9 +376,9 @@ describe("ChartManager", () => {
 
       mgr.initializeOverlay(ctx, quotes, 30);
 
-      const overlay = mgr.overlayChart as unknown as ReturnType<typeof createMockOverlay>;
+      const overlay = mgr.overlayChart as unknown as MockOverlay;
       // Chart is initialized with sliced data directly — no separate applySlicedData call
-      const renderArg = vi.mocked(overlay.render!).mock.calls[0][0];
+      const renderArg = vi.mocked(overlay.render).mock.calls[0]?.[0];
       // startIndex = 100 - 30 = 70; render receives last 30 quotes
       expect(renderArg).toHaveLength(30);
       expect(overlay.applySlicedData).not.toHaveBeenCalled();
@@ -372,10 +390,10 @@ describe("ChartManager", () => {
 
       mgr.initializeOverlay(ctx, quotes, 0);
 
-      const overlay = mgr.overlayChart as unknown as ReturnType<typeof createMockOverlay>;
+      const overlay = mgr.overlayChart as unknown as MockOverlay;
       expect(mgr.currentBarCount).toBe(1);
       // render receives last 1 quote (startIndex=99)
-      const renderArg = vi.mocked(overlay.render!).mock.calls[0][0];
+      const renderArg = vi.mocked(overlay.render).mock.calls[0]?.[0];
       expect(renderArg).toHaveLength(1);
       expect(overlay.applySlicedData).not.toHaveBeenCalled();
     });
@@ -383,7 +401,7 @@ describe("ChartManager", () => {
     it("destroys a previous overlay before creating a new one", () => {
       const ctx = {} as CanvasRenderingContext2D;
       mgr.initializeOverlay(ctx, makeQuotes(50), 25);
-      const firstOverlay = mgr.overlayChart as unknown as ReturnType<typeof createMockOverlay>;
+      const firstOverlay = mgr.overlayChart as unknown as MockOverlay;
 
       mgr.initializeOverlay(ctx, makeQuotes(60), 30);
 
@@ -404,7 +422,7 @@ describe("ChartManager", () => {
       mgr.processSelectionData(selection, listing, data);
 
       // dataset should now have data points
-      expect(selection.results[0].dataset.data.length).toBeGreaterThan(0);
+      expect(selection.results[0]?.dataset.data.length).toBeGreaterThan(0);
     });
 
     it("builds OHLC candle datasets from row open/high/low/close fields", () => {
@@ -443,16 +461,19 @@ describe("ChartManager", () => {
 
       mgr.processSelectionData(selection, listing, data);
 
-      const dataset = selection.results[0].dataset;
+      const dataset = selection.results[0]?.dataset;
+      const [firstQuote] = quotes;
+      assert.isDefined(dataset);
+      assert.isDefined(firstQuote);
       expect(dataset.type).toBe("candlestick");
       // 5 rows + EXTRA_BARS (6) trailing padding
       expect(dataset.data).toHaveLength(11);
       expect(dataset.data[0]).toEqual({
-        x: new Date(quotes[0].timestamp).valueOf(),
-        o: quotes[0].open,
-        h: quotes[0].high,
-        l: quotes[0].low,
-        c: quotes[0].close
+        x: new Date(firstQuote.timestamp).valueOf(),
+        o: firstQuote.open,
+        h: firstQuote.high,
+        l: firstQuote.low,
+        c: firstQuote.close
       });
       // trailing padding is invisible all-NaN OHLC
       const padded = dataset.data[10] as { o: number; c: number };
@@ -509,9 +530,9 @@ describe("ChartManager", () => {
 
       mgr.processSelectionData(selection, listing, data);
 
-      const upperBg = selection.results[0].dataset.backgroundColor as string[];
-      const lowerBg = selection.results[1].dataset.backgroundColor as string[];
-      expect(selection.results[0].dataset.type).toBe("bar");
+      const upperBg = selection.results[0]?.dataset.backgroundColor as string[];
+      const lowerBg = selection.results[1]?.dataset.backgroundColor as string[];
+      expect(selection.results[0]?.dataset.type).toBe("bar");
       expect(upperBg.slice(0, 4)).toEqual(["#2E7D32", "#DD2C00", "#2E7D32", "#DD2C00"]);
       expect(lowerBg.slice(0, 4)).toEqual(["#DD2C00", "#2E7D32", "#DD2C00", "#2E7D32"]);
     });
@@ -526,10 +547,12 @@ describe("ChartManager", () => {
       mgr.processSelectionData(selection, listing, makeIndicatorData(quotes));
       mgr.displaySelection(selection, listing);
 
-      selection.results[0].dataset.data = [];
+      const [firstResult] = selection.results;
+      assert.isDefined(firstResult);
+      firstResult.dataset.data = [];
       mgr.setBarCount(20);
 
-      expect(selection.results[0].dataset.data.length).toBeGreaterThan(0);
+      expect(selection.results[0]?.dataset.data.length).toBeGreaterThan(0);
     });
   });
 
@@ -547,9 +570,9 @@ describe("ChartManager", () => {
       mgr.displaySelection(selection, listing);
 
       expect(mgr.selections).toHaveLength(1);
-      expect(mgr.selections[0].ucid).toBe("sel-overlay");
+      expect(mgr.selections[0]?.ucid).toBe("sel-overlay");
 
-      const overlay = mgr.overlayChart as unknown as ReturnType<typeof createMockOverlay>;
+      const overlay = mgr.overlayChart as unknown as MockOverlay;
       expect(overlay.addIndicatorDatasets).toHaveBeenCalled();
       expect(overlay.updateLegends).toHaveBeenCalled();
     });
@@ -560,7 +583,7 @@ describe("ChartManager", () => {
       // occludes each other. Volume is untouched.
       const ctx = {} as CanvasRenderingContext2D;
       mgr.initializeOverlay(ctx, makeQuotes(50), 25);
-      const overlay = mgr.overlayChart as unknown as ReturnType<typeof createMockOverlay>;
+      const overlay = mgr.overlayChart as unknown as MockOverlay;
 
       const listing = makeOverlayListing({
         uiid: "HEIKIN-ASHI",
@@ -604,7 +627,7 @@ describe("ChartManager", () => {
     it("keeps the price candles visible for ordinary line overlays", () => {
       const ctx = {} as CanvasRenderingContext2D;
       mgr.initializeOverlay(ctx, makeQuotes(50), 25);
-      const overlay = mgr.overlayChart as unknown as ReturnType<typeof createMockOverlay>;
+      const overlay = mgr.overlayChart as unknown as MockOverlay;
 
       const listing = makeOverlayListing();
       const selection = makeSelection(listing, "sma-vis");
@@ -650,7 +673,9 @@ describe("ChartManager", () => {
       const colliding = makeSelection(listing, "overlay-main");
       mgr.processSelectionData(colliding, listing, makeIndicatorData(makeQuotes(30)));
 
-      expect(() => mgr.displaySelection(colliding, listing)).toThrow(/reserved for internal use/);
+      expect(() => {
+        mgr.displaySelection(colliding, listing);
+      }).toThrow(/reserved for internal use/);
     });
   });
 
@@ -664,7 +689,7 @@ describe("ChartManager", () => {
       mgr.displaySelection(selection, listing);
 
       const ctx = {} as CanvasRenderingContext2D;
-      const osc = mgr.createOscillator(ctx, selection, listing);
+      const osc = asMockOscillator(mgr.createOscillator(ctx, selection, listing));
 
       expect(osc).toBeDefined();
       expect(mgr.oscillators.size).toBe(1);
@@ -712,7 +737,7 @@ describe("ChartManager", () => {
       mgr.displaySelection(selection, listing);
 
       const ctx = {} as CanvasRenderingContext2D;
-      const first = mgr.createOscillator(ctx, selection, listing);
+      const first = asMockOscillator(mgr.createOscillator(ctx, selection, listing));
       mgr.createOscillator(ctx, selection, listing);
 
       expect(first.destroy).toHaveBeenCalled();
@@ -729,7 +754,7 @@ describe("ChartManager", () => {
       mgr.displaySelection(selection, listing);
 
       const ctx = {} as CanvasRenderingContext2D;
-      const osc = mgr.createOscillator(ctx, selection, listing);
+      const osc = asMockOscillator(mgr.createOscillator(ctx, selection, listing));
 
       // render must be called with full data so fullThresholdDatasets has all history
       expect(osc.render).toHaveBeenCalledWith(selection, listing);
@@ -752,7 +777,7 @@ describe("ChartManager", () => {
       mgr.processSelectionData(selection, listing, makeIndicatorData(quotes));
       mgr.displaySelection(selection, listing);
 
-      const osc = mgr.createOscillator(ctx, selection, listing);
+      const osc = asMockOscillator(mgr.createOscillator(ctx, selection, listing));
 
       expect(osc.render).toHaveBeenCalledWith(selection, listing);
       // startIndex = 100 - 50 = 50
@@ -760,7 +785,8 @@ describe("ChartManager", () => {
       // Verify the cached datasets were passed (non-empty and same shape as the
       // selection's results so a wrong-key regression on _allProcessedDatasets
       // would fail this assertion, not just slip through expect.any(Array)).
-      const passedDatasets = vi.mocked(osc.applySlicedData).mock.calls[0][1];
+      const passedDatasets = vi.mocked(osc.applySlicedData).mock.calls[0]?.[1];
+      assert.isDefined(passedDatasets);
       expect(passedDatasets.length).toBe(selection.results.length);
       expect(passedDatasets.every(ds => Array.isArray(ds.data) && ds.data.length > 0)).toBe(true);
     });
@@ -777,7 +803,7 @@ describe("ChartManager", () => {
       mgr.processSelectionData(selection, listing, makeIndicatorData(quotes));
       mgr.displaySelection(selection, listing);
 
-      const osc = mgr.createOscillator(ctx, selection, listing);
+      const osc = asMockOscillator(mgr.createOscillator(ctx, selection, listing));
 
       expect(osc.render).toHaveBeenCalledWith(selection, listing);
       expect(osc.applySlicedData).not.toHaveBeenCalled();
@@ -799,7 +825,7 @@ describe("ChartManager", () => {
       mgr.removeSelection("rm-overlay");
 
       expect(mgr.selections).toHaveLength(0);
-      const overlay = mgr.overlayChart as unknown as ReturnType<typeof createMockOverlay>;
+      const overlay = mgr.overlayChart as unknown as MockOverlay;
       expect(overlay.removeIndicatorDatasets).toHaveBeenCalledWith(selection.results);
     });
 
@@ -810,7 +836,7 @@ describe("ChartManager", () => {
       mgr.displaySelection(selection, listing);
 
       const ctx = {} as CanvasRenderingContext2D;
-      const osc = mgr.createOscillator(ctx, selection, listing);
+      const osc = asMockOscillator(mgr.createOscillator(ctx, selection, listing));
 
       mgr.removeSelection("rm-osc");
 
@@ -842,7 +868,10 @@ describe("ChartManager", () => {
 
     it("orders selections and restacks the overlay datasets to match", () => {
       const [a, b, c] = addOverlays(["a", "b", "c"]);
-      const overlay = mgr.overlayChart as unknown as ReturnType<typeof createMockOverlay>;
+      assert.isDefined(a);
+      assert.isDefined(b);
+      assert.isDefined(c);
+      const overlay = mgr.overlayChart as unknown as MockOverlay;
 
       mgr.reorderSelections(["c", "a", "b"]);
 
@@ -865,11 +894,12 @@ describe("ChartManager", () => {
 
     it("leaves oscillators out of the overlay stack", () => {
       const [a] = addOverlays(["a"]);
+      assert.isDefined(a);
       const listing = makeOscillatorListing();
       const osc = makeSelection(listing, "osc");
       mgr.processSelectionData(osc, listing, makeIndicatorData(makeQuotes(50)));
       mgr.displaySelection(osc, listing);
-      const overlay = mgr.overlayChart as unknown as ReturnType<typeof createMockOverlay>;
+      const overlay = mgr.overlayChart as unknown as MockOverlay;
 
       mgr.reorderSelections(["osc", "a"]);
 
@@ -895,7 +925,7 @@ describe("ChartManager", () => {
       const dark: ChartSettings = { isDarkTheme: true, showTooltips: true };
       mgr.updateTheme(dark);
 
-      const overlay = mgr.overlayChart as unknown as ReturnType<typeof createMockOverlay>;
+      const overlay = mgr.overlayChart as unknown as MockOverlay;
       expect(overlay.updateTheme).toHaveBeenCalledWith(dark);
       expect(overlay.updateLegends).toHaveBeenCalled();
     });
@@ -907,7 +937,7 @@ describe("ChartManager", () => {
       mgr.displaySelection(selection, listing);
 
       const ctx = {} as CanvasRenderingContext2D;
-      const osc = mgr.createOscillator(ctx, selection, listing);
+      const osc = asMockOscillator(mgr.createOscillator(ctx, selection, listing));
 
       const dark: ChartSettings = { isDarkTheme: true, showTooltips: true };
       mgr.updateTheme(dark);
@@ -928,10 +958,10 @@ describe("ChartManager", () => {
     it("updates currentBarCount and calls overlay applySlicedData", () => {
       const ctx = {} as CanvasRenderingContext2D;
       mgr.initializeOverlay(ctx, makeQuotes(100), 50);
-      const overlay = mgr.overlayChart as unknown as ReturnType<typeof createMockOverlay>;
+      const overlay = mgr.overlayChart as unknown as MockOverlay;
 
       // Clear mock call counts from initializeOverlay
-      vi.mocked(overlay.applySlicedData!).mockClear();
+      vi.mocked(overlay.applySlicedData).mockClear();
 
       mgr.setBarCount(30);
 
@@ -954,9 +984,9 @@ describe("ChartManager", () => {
     it("is a no-op when barCount matches current", () => {
       const ctx = {} as CanvasRenderingContext2D;
       mgr.initializeOverlay(ctx, makeQuotes(100), 50);
-      const overlay = mgr.overlayChart as unknown as ReturnType<typeof createMockOverlay>;
+      const overlay = mgr.overlayChart as unknown as MockOverlay;
 
-      vi.mocked(overlay.applySlicedData!).mockClear();
+      vi.mocked(overlay.applySlicedData).mockClear();
 
       mgr.setBarCount(50);
       expect(overlay.applySlicedData).not.toHaveBeenCalled();
@@ -973,7 +1003,7 @@ describe("ChartManager", () => {
       mgr.displaySelection(selection, listing);
 
       // The dataset should have been populated by processSelectionData
-      const originalLength = selection.results[0].dataset.data.length;
+      const originalLength = selection.results[0]?.dataset.data.length;
       expect(originalLength).toBeGreaterThan(0);
 
       mgr.setBarCount(20);
@@ -981,7 +1011,7 @@ describe("ChartManager", () => {
       // After setBarCount(20), startIndex = 100 - 20 = 80
       // Data has extra 6 bars appended, so total points = 106.
       // Sliced from index 80 = 106 - 80 = 26 points.
-      const slicedLength = selection.results[0].dataset.data.length;
+      const slicedLength = selection.results[0]?.dataset.data.length;
       expect(slicedLength).toBeLessThanOrEqual(20 + 6); // +6 for extraBars
     });
 
@@ -1024,7 +1054,7 @@ describe("ChartManager", () => {
 
       // startIndex = 100 - 20 = 80; the color array (one per quote, no extra
       // bars) slices to 20 entries, still aligned to the visible bars.
-      const bg = selection.results[0].dataset.backgroundColor as string[];
+      const bg = selection.results[0]?.dataset.backgroundColor as string[];
       expect(bg).toHaveLength(20);
       expect(bg[0]).toBe("#2E7D32"); // quote 80 is expanding → green
     });
@@ -1038,7 +1068,7 @@ describe("ChartManager", () => {
       const selection = makeSelection(listing, "osc-slice");
       mgr.processSelectionData(selection, listing, makeIndicatorData(quotes));
       mgr.displaySelection(selection, listing);
-      const osc = mgr.createOscillator(ctx, selection, listing);
+      const osc = asMockOscillator(mgr.createOscillator(ctx, selection, listing));
 
       mgr.setBarCount(30);
 
@@ -1083,10 +1113,10 @@ describe("ChartManager", () => {
       const oscSelection = makeSelection(oscListing, "win-osc");
       mgr.processSelectionData(oscSelection, oscListing, makeIndicatorData(quotes));
       mgr.displaySelection(oscSelection, oscListing);
-      const osc = mgr.createOscillator(ctx, oscSelection, oscListing);
+      const osc = asMockOscillator(mgr.createOscillator(ctx, oscSelection, oscListing));
 
-      const overlay = mgr.overlayChart as unknown as ReturnType<typeof createMockOverlay>;
-      vi.mocked(overlay.applySlicedData!).mockClear();
+      const overlay = mgr.overlayChart as unknown as MockOverlay;
+      vi.mocked(overlay.applySlicedData).mockClear();
       vi.mocked(osc.applySlicedData).mockClear();
 
       return { overlay, osc, overlaySelection, oscSelection };
@@ -1107,7 +1137,7 @@ describe("ChartManager", () => {
       expect(overlay.applySlicedData).toHaveBeenCalledWith(expect.any(Array), 60, 106);
       expect(osc.applySlicedData).toHaveBeenCalledWith(oscSelection, expect.any(Array), 60, 106);
       // The visible bars plus the trailing slots that keep the x-axis span constant.
-      expect(overlaySelection.results[0].dataset.data).toHaveLength(46);
+      expect(overlaySelection.results[0]?.dataset.data).toHaveLength(46);
     });
 
     it("setWindow clamps count and start", () => {
@@ -1147,7 +1177,7 @@ describe("ChartManager", () => {
     it("plots the same number of points anchored and one bar behind", () => {
       const { overlay } = setup(200, 50);
       const plotted = (): number => {
-        const [, start, end] = vi.mocked(overlay.applySlicedData!).mock.calls.at(-1) ?? [];
+        const [, start, end] = vi.mocked(overlay.applySlicedData).mock.calls.at(-1) ?? [];
         return (end ?? 200 + 6) - (start as number);
       };
 
@@ -1229,16 +1259,19 @@ describe("ChartManager", () => {
       mgr.processSelectionData(overlaySelection, overlayListing, makeIndicatorData(quotes));
       mgr.displaySelection(overlaySelection, overlayListing);
 
-      const points = overlaySelection.results[0].dataset.data as { y: number }[];
+      const points = overlaySelection.results[0]?.dataset.data as { y: number }[];
       expect(points).toHaveLength(56); // 50 visible bars + 6 trailing slots
-      expect(points[0].y).toBeCloseTo(quotes[120].close * 0.99);
-      expect(points[49].y).toBeCloseTo(quotes[169].close * 0.99);
+      const [quote120, quote169] = [quotes[120], quotes[169]];
+      assert.isDefined(quote120);
+      assert.isDefined(quote169);
+      expect(points[0]?.y).toBeCloseTo(quote120.close * 0.99);
+      expect(points[49]?.y).toBeCloseTo(quote169.close * 0.99);
 
       const oscListing = makeOscillatorListing();
       const oscSelection = makeSelection(oscListing, "late-osc");
       mgr.processSelectionData(oscSelection, oscListing, makeIndicatorData(quotes));
       mgr.displaySelection(oscSelection, oscListing);
-      const osc = mgr.createOscillator(ctx, oscSelection, oscListing);
+      const osc = asMockOscillator(mgr.createOscillator(ctx, oscSelection, oscListing));
 
       expect(osc.applySlicedData).toHaveBeenCalledWith(oscSelection, expect.any(Array), 120, 176);
     });
@@ -1256,9 +1289,9 @@ describe("ChartManager", () => {
       const selection = makeSelection(listing, "dest-osc");
       mgr.processSelectionData(selection, listing, makeIndicatorData(quotes));
       mgr.displaySelection(selection, listing);
-      const osc = mgr.createOscillator(ctx, selection, listing);
+      const osc = asMockOscillator(mgr.createOscillator(ctx, selection, listing));
 
-      const overlay = mgr.overlayChart;
+      const overlay = asMockOverlay(mgr.overlayChart);
 
       mgr.destroy();
 
@@ -1271,7 +1304,9 @@ describe("ChartManager", () => {
     });
 
     it("is safe to call when nothing was initialized", () => {
-      expect(() => mgr.destroy()).not.toThrow();
+      expect(() => {
+        mgr.destroy();
+      }).not.toThrow();
     });
   });
 });

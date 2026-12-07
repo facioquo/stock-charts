@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Simple cross-platform script to stop development services
  *
@@ -11,8 +10,8 @@
  * For Node services, press Ctrl+C in their terminal for graceful shutdown.
  */
 
-import { execSync } from "child_process";
-import os from "os";
+import { execSync } from "node:child_process";
+import os from "node:os";
 
 const isWindows = os.platform() === "win32";
 
@@ -22,12 +21,12 @@ console.log("🛑 Stopping development services...\n");
  * Execute command, silently ignore if no processes found
  * (some commands may fail if no matching processes exist, which is expected)
  */
-function tryKill(cmd, description) {
+function tryKill(command: string, description: string): void {
   try {
-    execSync(cmd, { stdio: "ignore" });
+    execSync(command, { stdio: "ignore" });
     console.log(`✅ ${description}`);
   } catch {
-    // Silently ignore errors (expected if service isn't running)
+    // Expected when the service isn't running
     console.log(`ℹ️  ${description} (no running processes)`);
   }
 }

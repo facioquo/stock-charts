@@ -34,7 +34,9 @@ describe("ColorSwatchPicker", () => {
     fireEvent.click(screen.getByRole("menuitemradio", { name: "#DD2C00" }));
     expect(onChange).toHaveBeenCalledWith("#DD2C00");
     // the menu closes after selection
-    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    await waitFor(() => {
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    });
   });
 
   it("flags an invalid hex value", () => {

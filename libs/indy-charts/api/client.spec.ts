@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { assert, describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { Mock } from "vitest";
 import {
   BATCH_REFUSED,
@@ -138,6 +138,7 @@ function mockFetchSequence(responses: MockResponse[]): ReturnType<typeof vi.fn> 
     });
   });
   const last = responses[responses.length - 1];
+  assert.isDefined(last, "mockFetchSequence needs at least one response");
   fn.mockResolvedValue({
     ok: last.status >= 200 && last.status < 300,
     status: last.status,
@@ -151,21 +152,21 @@ function mockFetchSequence(responses: MockResponse[]): ReturnType<typeof vi.fn> 
 
 /** Returns a minimal mock for sessionStorage; safe in Node (no real browser storage). */
 function createMockStorage(): Storage {
-  const store: Record<string, string> = {};
+  const store = new Map<string, string>();
   return {
-    getItem: (key: string) => store[key] ?? null,
+    getItem: (key: string) => store.get(key) ?? null,
     setItem: (key: string, value: string) => {
-      store[key] = value;
+      store.set(key, value);
     },
     removeItem: (key: string) => {
-      delete store[key];
+      store.delete(key);
     },
     clear: () => {
-      for (const k of Object.keys(store)) delete store[k];
+      store.clear();
     },
-    key: (index: number) => Object.keys(store)[index] ?? null,
+    key: (index: number) => [...store.keys()][index] ?? null,
     get length() {
-      return Object.keys(store).length;
+      return store.size;
     }
   };
 }
@@ -232,10 +233,10 @@ describe("createApiClient", () => {
       const quotes = await client.getQuotes();
 
       expect(quotes).toHaveLength(2);
-      const firstTimestamp = quotes[0].timestamp;
+      const firstTimestamp = quotes[0]?.timestamp;
       expect(firstTimestamp).toBeInstanceOf(Date);
       expect((firstTimestamp as Date).toISOString()).toBe("2024-01-01T00:00:00.000Z");
-      expect(quotes[1].close).toBe(100);
+      expect(quotes[1]?.close).toBe(100);
     });
 
     it("calls fetch with correct URL", async () => {
@@ -320,8 +321,8 @@ describe("createApiClient", () => {
 
       const result = await client.getListings();
       expect(result).toHaveLength(2);
-      expect(result[0].name).toBe("SMA");
-      expect(result[1].name).toBe("EMA");
+      expect(result[0]?.name).toBe("SMA");
+      expect(result[1]?.name).toBe("EMA");
     });
 
     it("calls fetch with correct URL", async () => {
@@ -379,7 +380,9 @@ describe("createApiClient", () => {
       mockFetchOk(listings);
 
       const [pivot] = await client.getListings();
+      assert.isDefined(pivot);
       const [r1] = pivot.results;
+      assert.isDefined(r1);
 
       expect(r1.lineType).toBe("dash");
       expect(r1.lineWidth).toBe(1);
@@ -409,7 +412,9 @@ describe("createApiClient", () => {
       mockFetchOk(listings);
 
       const [stdev] = await client.getListings();
+      assert.isDefined(stdev);
       const [center] = stdev.results;
+      assert.isDefined(center);
 
       expect(center.lineType).toBe("dash");
       expect(center.segmented).toBe(true);
@@ -453,15 +458,19 @@ describe("createApiClient", () => {
       mockFetchOk(listings);
 
       const [bb, rolling] = await client.getListings();
+      const bbResult = bb?.results[0];
+      const rollingResult = rolling?.results[0];
+      assert.isDefined(bbResult);
+      assert.isDefined(rollingResult);
 
-      expect(bb.results[0].lineType).toBe("dash");
-      expect(bb.results[0].lineWidth).toBe(1);
-      expect(bb.results[0].defaultColor).toBe("#EF6C00");
+      expect(bbResult.lineType).toBe("dash");
+      expect(bbResult.lineWidth).toBe(1);
+      expect(bbResult.defaultColor).toBe("#EF6C00");
 
-      expect(rolling.results[0].lineType).toBe("dash");
-      expect(rolling.results[0].lineWidth).toBe(1);
-      expect(rolling.results[0].segmented).toBe(false);
-      expect(rolling.results[0].defaultColor).toBe("#DD2C00");
+      expect(rollingResult.lineType).toBe("dash");
+      expect(rollingResult.lineWidth).toBe(1);
+      expect(rollingResult.segmented).toBe(false);
+      expect(rollingResult.defaultColor).toBe("#DD2C00");
     });
   });
 
@@ -477,7 +486,7 @@ describe("createApiClient", () => {
 
       await client.getSelectionData(selection, listing);
 
-      const calledUrl = vi.mocked(fetch).mock.calls[0][0] as string;
+      const calledUrl = vi.mocked(fetch).mock.calls[0]?.[0] as string;
       expect(calledUrl).toContain(`${BASE_URL}/sma`);
     });
 
@@ -488,7 +497,7 @@ describe("createApiClient", () => {
 
       await client.getSelectionData(selection, listing);
 
-      const calledUrl = vi.mocked(fetch).mock.calls[0][0] as string;
+      const calledUrl = vi.mocked(fetch).mock.calls[0]?.[0] as string;
       const url = new URL(calledUrl);
       expect(url.searchParams.get("lookbackPeriods")).toBe("20");
       expect(url.searchParams.get("smaType")).toBe("1");
@@ -504,7 +513,7 @@ describe("createApiClient", () => {
 
       await client.getSelectionData(selection, listing);
 
-      const calledUrl = vi.mocked(fetch).mock.calls[0][0] as string;
+      const calledUrl = vi.mocked(fetch).mock.calls[0]?.[0] as string;
       const url = new URL(calledUrl);
       expect(url.searchParams.get("lookbackPeriods")).toBe("20");
       expect(url.searchParams.has("optional")).toBe(false);
@@ -550,7 +559,7 @@ describe("createApiClient", () => {
 
       await client.getSelectionData(makeSelection([]), listing);
 
-      const calledUrl = vi.mocked(fetch).mock.calls[0][0] as string;
+      const calledUrl = vi.mocked(fetch).mock.calls[0]?.[0] as string;
       expect(calledUrl).toContain("v2/indicators/bollinger");
     });
   });
@@ -730,7 +739,7 @@ describe("createApiClient", () => {
       const rows = await Promise.all(client.getSelectionsData(many));
 
       expect(rows.map(row => (row as Array<{ name: string }>)[0]?.name)).toEqual(
-        many.map((_, i) => `SMA?lookbackPeriods=${i + 1}`)
+        many.map((_, i) => `SMA?lookbackPeriods=${String(i + 1)}`)
       );
       expect(batchCalls().map(url => new URL(url).searchParams.getAll("s").length)).toEqual([
         BATCH_SIZE,
@@ -791,9 +800,7 @@ describe("createApiClient", () => {
 
       await Promise.all(custom.getSelectionsData(requests));
 
-      expect(new URL(String(vi.mocked(fetch).mock.calls[0]?.[0] as string)).pathname).toBe(
-        "/v2/batch"
-      );
+      expect(new URL(vi.mocked(fetch).mock.calls[0]?.[0] as string).pathname).toBe("/v2/batch");
     });
 
     it("keeps its cap and refusal set in step with the shared batch contract", () => {
@@ -933,7 +940,7 @@ describe("retry", () => {
 
     expect(fn).toHaveBeenCalledTimes(3);
     expect(result).toHaveLength(1);
-    expect(result[0].close).toBe(1.5);
+    expect(result[0]?.close).toBe(1.5);
   });
 
   it("retries on 429 and succeeds on the second attempt", async () => {
@@ -1169,7 +1176,7 @@ describe("staleCache", () => {
     const staleResult = await client.getQuotes();
 
     expect(staleResult).toHaveLength(1);
-    expect(staleResult[0].close).toBe(1.5);
+    expect(staleResult[0]?.close).toBe(1.5);
     expect(onStale).toHaveBeenCalledWith("quotes");
   });
 
@@ -1188,7 +1195,7 @@ describe("staleCache", () => {
     const staleResult = await client.getListings();
 
     expect(staleResult).toHaveLength(1);
-    expect(staleResult[0].name).toBe("SMA");
+    expect(staleResult[0]?.name).toBe("SMA");
     expect(onStale).toHaveBeenCalledWith("listings");
   });
 
@@ -1437,7 +1444,9 @@ describe("shared responses", () => {
       vi.fn().mockImplementation(
         (): Promise<Response> =>
           new Promise(resolve => {
-            resolvers.push(() => resolve(okResponse([makeListing({ uiid: "old" })])));
+            resolvers.push(() => {
+              resolve(okResponse([makeListing({ uiid: "old" })]));
+            });
           })
       )
     );

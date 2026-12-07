@@ -89,7 +89,7 @@ export function baseChartOptions(settings: ChartSettings): ChartOptions {
           lineWidth: 0.5,
           color: settings.isDarkTheme ? "#2E2E2E" : "#E0E0E0"
         }
-      } as ScaleOptions
+      }
     }
   };
 

@@ -63,7 +63,7 @@ describe("baseOverlayOptions volume axis", () => {
   it("replaces the generated ticks with the volume level", () => {
     const axis = volumeAxis();
     const scale = { max: 40_000_000, ticks: [{ value: 1 }] } as unknown as Scale;
-    axis.afterBuildTicks?.(scale);
+    axis.afterBuildTicks(scale);
     expect(scale.ticks).toEqual([{ value: 5_000_000 }]);
   });
 });

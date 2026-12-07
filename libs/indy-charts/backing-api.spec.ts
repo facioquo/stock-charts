@@ -90,7 +90,7 @@ interface OpenApiDocument {
 }
 
 const schemas = spec.components.schemas;
-const propertiesOf = (name: string): string[] => Object.keys(schemas[name].properties ?? {});
+const propertiesOf = (name: string): string[] => Object.keys(schemas[name]?.properties ?? {});
 
 describe("backing-api.yml ships with the package", () => {
   it("declares a version for the build to replace", () => {
@@ -134,7 +134,7 @@ describe("backing-api.yml documents the operations the client calls", () => {
 
 describe("schema shapes match the exported types", () => {
   it("Bar carries the OHLCV fields the client requires", () => {
-    expect(schemas.Bar.required).toEqual(BAR_FIELDS);
+    expect(schemas.Bar?.required).toEqual(BAR_FIELDS);
   });
 
   it("IndicatorListing marks every declared property required", () => {
@@ -142,7 +142,7 @@ describe("schema shapes match the exported types", () => {
     // included — it is nullable in value, not optional in presence. Both sides
     // of this comparison come from the document, so it catches a property added
     // without a matching `required` entry, nothing more.
-    expect(schemas.IndicatorListing.required).toEqual(propertiesOf("IndicatorListing"));
+    expect(schemas.IndicatorListing?.required).toEqual(propertiesOf("IndicatorListing"));
   });
 
   it("IndicatorListing declares every field the picker reads", () => {
@@ -154,7 +154,7 @@ describe("schema shapes match the exported types", () => {
   });
 
   it("chartType admits only the two panes the library renders", () => {
-    expect(schemas.IndicatorListing.properties?.chartType).toMatchObject({
+    expect(schemas.IndicatorListing?.properties?.chartType).toMatchObject({
       enum: ["overlay", "oscillator"]
     });
   });
@@ -162,7 +162,7 @@ describe("schema shapes match the exported types", () => {
   it("CandlestickShape declares the metrics the candle description promises", () => {
     // Wire-only, so this list has no type to bind to. The description listed
     // these before the schema did, so a schema-driven consumer saw none of them.
-    expect(schemas.CandlestickShape.required).toEqual([
+    expect(schemas.CandlestickShape?.required).toEqual([
       "size",
       "body",
       "upperWick",

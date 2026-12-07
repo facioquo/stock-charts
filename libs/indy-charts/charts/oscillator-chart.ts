@@ -32,6 +32,14 @@ import {
 /** Offset of the legend's first row below the top of the plot. */
 const LEGEND_TOP_OFFSET = 1;
 
+/**
+ * Listings arrive as JSON or from untyped callers, which may omit the
+ * thresholds `ChartConfig` declares, so a missing list reads as empty.
+ */
+function listedOrEmpty<T>(items: readonly T[] | undefined): readonly T[] {
+  return items ?? [];
+}
+
 /** The lines a pane actually draws; `none` results are hidden datasets. */
 function drawnResults(selection: IndicatorSelection): IndicatorResult[] {
   return selection.results.filter(result => result.lineType !== "none");
@@ -107,7 +115,7 @@ export class OscillatorChart {
     );
 
     const options = this._chart.options;
-    if (!options?.plugins?.annotation) return;
+    if (!options.plugins?.annotation) return;
 
     if (!this.showsSeriesLegend(selection)) {
       options.plugins.annotation.annotations = { annotation };
@@ -215,7 +223,7 @@ export class OscillatorChart {
 
     // Preserve y-axis suggested bounds (set by configureYAxis during render)
     type SuggestedBounds = { suggestedMin?: number; suggestedMax?: number };
-    const existingY = existingOptions?.scales?.["y"] as SuggestedBounds | undefined;
+    const existingY = existingOptions.scales?.["y"] as SuggestedBounds | undefined;
     const newY = newOptions.scales?.["y"] as SuggestedBounds | undefined;
     if (existingY && newY && typeof existingY.suggestedMin === "number") {
       newY.suggestedMin = existingY.suggestedMin;
@@ -242,7 +250,7 @@ export class OscillatorChart {
     // Slice threshold datasets (inserted before selection datasets in render)
     this.fullThresholdDatasets.forEach((fullDataset, i) => {
       if (!this._chart?.data.datasets[i]) return;
-      if (fullDataset.data && Array.isArray(fullDataset.data)) {
+      if (Array.isArray(fullDataset.data)) {
         this._chart.data.datasets[i].data = [...fullDataset.data.slice(startIndex, endIndex)];
       }
       if (fullDataset.backgroundColor && Array.isArray(fullDataset.backgroundColor)) {
@@ -253,10 +261,9 @@ export class OscillatorChart {
     });
 
     selection.results.forEach((result: IndicatorResult, resultIndex: number) => {
-      if (!result.dataset || !fullDatasets[resultIndex]) return;
-
-      const fullDataset = fullDatasets[resultIndex] as ExtendedChartDataset;
-      if (!fullDataset.data || !Array.isArray(fullDataset.data)) return;
+      const fullDataset = fullDatasets[resultIndex] as ExtendedChartDataset | undefined;
+      if (!fullDataset) return;
+      if (!Array.isArray(fullDataset.data)) return;
 
       result.dataset.data = [...fullDataset.data.slice(startIndex, endIndex)];
       const ext = result.dataset as ExtendedChartDataset;
@@ -326,14 +333,16 @@ export class OscillatorChart {
     selection: IndicatorSelection,
     listing: IndicatorListing
   ): void {
-    listing.chartConfig?.thresholds?.forEach((threshold: ChartThreshold, index: number) => {
-      const firstResult = selection.results?.[0];
-      if (!firstResult) return;
-      const thresholdDataset = createThresholdDataset(threshold, firstResult, index);
-      chartConfig.data.datasets.push(thresholdDataset);
-      // store a full (unsliced) copy for later dynamic slicing
-      this.fullThresholdDatasets.push(structuredClone(thresholdDataset));
-    });
+    listedOrEmpty(listing.chartConfig?.thresholds).forEach(
+      (threshold: ChartThreshold, index: number) => {
+        const firstResult = selection.results[0];
+        if (!firstResult) return;
+        const thresholdDataset = createThresholdDataset(threshold, firstResult, index);
+        chartConfig.data.datasets.push(thresholdDataset);
+        // store a full (unsliced) copy for later dynamic slicing
+        this.fullThresholdDatasets.push(structuredClone(thresholdDataset));
+      }
+    );
   }
 
   private configureYAxis(chartConfig: ChartConfiguration, listing: IndicatorListing): void {

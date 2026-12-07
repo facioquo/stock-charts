@@ -48,7 +48,8 @@ const manager = new ChartManager({
 });
 manager.initializeOverlay(priceCanvas, quotes, 250);
 
-const listing = listings.find(l => l.uiid === "EMA")!;
+const listing = listings.find(l => l.uiid === "EMA");
+if (!listing) throw new Error("EMA listing not found");
 const selection = createDefaultSelection(listing, { lookbackPeriods: 20 });
 manager.processSelectionData(selection, listing, loadStaticIndicatorData(rows));
 manager.displaySelection(selection, listing);
@@ -64,7 +65,7 @@ Do not add a zoom plugin or rebuild datasets to show older bars. The manager's w
 manager.panBy(-30);          // 30 bars toward older history
 manager.zoomBy(0.5, 0.5);    // half the bars, the centre bar stays put
 manager.setWindow(120, 60);  // 60 bars starting at history index 120
-manager.windowOffset;        // bars behind the newest bar; 0 when anchored
+export const offset = manager.windowOffset; // bars behind the newest bar; 0 when anchored
 ```
 
 Counts clamp to `MIN_BARS` (20) up to the history length (the whole history when it is shorter than 20), and the window never leaves the history. `clampWindow(start, count, length)` returns the window a request will become, so a caller can show the bounds before applying them. `setBarCount` re-anchors to the newest bar and drops any pan, so to resize without losing a pan, keep the right edge fixed with `setWindow(manager.windowStart + manager.currentBarCount - count, count)`; `setBarCount` also accepts counts below 20, which the next `panBy` or `zoomBy` raises to 20. The window is not persisted: `initializeOverlay` resets it, so reapply it after you re-initialize.

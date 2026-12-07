@@ -17,7 +17,13 @@ engines:
   # Testing Library (`within`, `fireEvent`), and the test setup stubs jsdom's
   # missing popover API on `HTMLElement.prototype`; neither builds markup. The
   # repo's own ESLint still lints both in CI.
+  #
+  # Codacy's ESLint never builds the workspace, so types imported from
+  # @facioquo/indy-charts resolve to `any` there, and PickConfigDialog's
+  # `IndicatorSelection | undefined` prop reads as a redundant union. The prop
+  # needs `undefined` under exactOptionalPropertyTypes.
   eslint-8:
     exclude_paths:
+      - "web/src/components/picker/PickConfigDialog.tsx"
       - "web/src/components/picker/SettingsDialog.spec.tsx"
       - "web/src/test-setup.ts"

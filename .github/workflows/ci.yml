@@ -10,7 +10,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  NODE_VERSION: 26
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
   TESTINGPLATFORM_TELEMETRY_OPTOUT: 1
 
@@ -50,12 +49,6 @@ jobs:
           --property:ContinuousIntegrationBuild=true
           -warnAsError
 
-      - name: Restore .NET tools
-        run: dotnet tool restore
-
-      - name: Run Roslynator analysis
-        run: dotnet tool run roslynator analyze
-
       - name: Check .NET code formatting
         run: dotnet format --verify-no-changes --severity info
 
@@ -84,6 +77,48 @@ jobs:
           path: server/test-results/*.trx
           reporter: dotnet-trx
 
+  # One root ESLint config and one Prettier run cover every workspace package,
+  # Markdown code fences included. Type-aware rules read the libraries'
+  # declarations, so they build first.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm, Node.js, and dependencies
+        uses: pnpm/setup@v3
+        with:
+          cache: true
+          save-cache: false
+          require-lockfile: true
+
+      - name: Build libraries
+        run: |
+          pnpm --filter @facioquo/chartjs-chart-financial run build
+          pnpm --filter @facioquo/indy-charts run build
+
+      - name: Lint TypeScript
+        run: pnpm run lint:ts
+
+      - name: Check formatting
+        run: pnpm run lint:prettier
+
+      - name: Lint Markdown
+        run: pnpm run lint:md
+
+      - name: Lint CSS
+        run: pnpm run lint:css
+
+      # Spec files and tooling configs sit outside the library build configs,
+      # so `build` alone never checks them; every package's tsconfig.json does.
+      - name: Typecheck
+        run: pnpm run typecheck
+
   test-libraries:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -98,8 +133,7 @@ jobs:
         uses: pnpm/setup@v3
         with:
           cache: true
-          save-cache: ${{ github.ref == 'refs/heads/main' }}  # Only this job saves, and only on main
-          runtime: node@${{ env.NODE_VERSION }}
+          save-cache: ${{ github.ref == 'refs/heads/main' }} # Only this job saves, and only on main
           require-lockfile: true
 
       - name: Build libraries
@@ -107,31 +141,11 @@ jobs:
           pnpm --filter @facioquo/chartjs-chart-financial run build
           pnpm --filter @facioquo/indy-charts run build
 
-      - name: Lint libraries
-        run: |
-          pnpm --filter '@facioquo/chartjs-chart-financial' run lint --max-warnings=0
-          pnpm --filter '@facioquo/indy-charts' run lint --max-warnings=0
-
-      # Spec files sit outside the build tsconfig, so `build` alone never checks
-      # them. This runs the config that includes them.
-      - name: Typecheck libraries
-        run: |
-          pnpm --filter '@facioquo/chartjs-chart-financial' run typecheck
-          pnpm --filter '@facioquo/indy-charts' run typecheck
-
       # The published interface contract. Structural validity is checked here;
       # its agreement with the types and the packed files is asserted in
       # libs/indy-charts/backing-api.spec.ts, which runs with the library tests.
       - name: Lint the indy-charts OpenAPI spec
         run: pnpm --filter '@facioquo/indy-charts' run lint:openapi
-
-      # The VitePress host and the Node build scripts have ESLint configs but no
-      # other job that runs them; they ride here because this job has the built
-      # libraries the VitePress host imports.
-      - name: Lint VitePress host and root scripts
-        run: |
-          pnpm --filter @stock-charts/vitepress-example run lint --max-warnings=0
-          pnpm run lint:scripts --max-warnings=0
 
       - name: Run library unit tests
         run: pnpm run test:libs
@@ -154,17 +168,7 @@ jobs:
         with:
           cache: true
           save-cache: false
-          runtime: node@${{ env.NODE_VERSION }}
           require-lockfile: true
-
-      - name: Check edge worker formatting
-        run: pnpm --filter @stock-charts/edge run format:check
-
-      - name: Lint edge worker
-        run: pnpm --filter @stock-charts/edge run lint --max-warnings=0
-
-      - name: Typecheck edge worker
-        run: pnpm --filter @stock-charts/edge run typecheck
 
       - name: Run edge worker unit tests
         run: pnpm --filter @stock-charts/edge run test
@@ -184,7 +188,6 @@ jobs:
         with:
           cache: true
           save-cache: false
-          runtime: node@${{ env.NODE_VERSION }}
           require-lockfile: true
 
       - name: Build libraries
@@ -193,18 +196,6 @@ jobs:
         run: |
           pnpm --filter @facioquo/chartjs-chart-financial run build
           pnpm --filter @facioquo/indy-charts run build
-
-      - name: Check web formatting
-        run: pnpm run format:web:check
-
-      - name: Lint web app
-        run: pnpm --filter @stock-charts/web run lint --max-warnings=0
-
-      - name: Typecheck web app
-        run: pnpm --filter @stock-charts/web run typecheck
-
-      - name: Lint CSS
-        run: pnpm run lint:css
 
       # Coverage here enforces the thresholds in web/vitest.config.ts.
       - name: Run web unit tests with coverage
@@ -231,7 +222,6 @@ jobs:
         with:
           cache: true
           save-cache: false
-          runtime: node@${{ env.NODE_VERSION }}
           require-lockfile: true
 
       - name: Build libraries
@@ -260,7 +250,7 @@ jobs:
   gate:
     runs-on: ubuntu-slim
     timeout-minutes: 5
-    needs: [test-backend, test-edge-worker, test-libraries, test-web, test-e2e]
+    needs: [lint, test-backend, test-edge-worker, test-libraries, test-web, test-e2e]
     if: always()
     steps:
       - name: Verify required jobs succeeded

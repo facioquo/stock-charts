@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import { applySelectionTokens, createDefaultSelection } from "@facioquo/indy-charts";
-import type { IndicatorListing, IndicatorSelection } from "@facioquo/indy-charts";
+import type { ChartManager, IndicatorListing, IndicatorSelection } from "@facioquo/indy-charts";
 
 import type { ApiClient } from "../api/apiClient";
 
@@ -58,7 +58,7 @@ type MockFn = ReturnType<typeof vi.fn>;
 
 interface MockManager {
   selections: Array<{ ucid: string; chartType?: string }>;
-  initializeOverlay: MockFn;
+  initializeOverlay: Mock<ChartManager["initializeOverlay"]>;
   processSelectionData: MockFn;
   displaySelection: MockFn;
   createOscillator: MockFn;
@@ -186,7 +186,7 @@ describe("ChartController", () => {
 
     const cm = manager(controller);
     expect(cm.initializeOverlay).toHaveBeenCalledTimes(1);
-    const [ctx, passedQuotes, barCount] = cm.initializeOverlay.mock.calls[0];
+    const [ctx, passedQuotes, barCount] = cm.initializeOverlay.mock.calls[0] ?? [];
     expect(ctx).toBeTruthy();
     expect(passedQuotes).toBe(quotes);
     expect(typeof barCount).toBe("number");
@@ -270,7 +270,8 @@ describe("ChartController", () => {
     const applied = vi.mocked(applySelectionTokens).mock.invocationCallOrder.at(-1);
     const processed = manager(controller).processSelectionData.mock.invocationCallOrder[0];
     expect(applied).toBeDefined();
-    expect(applied).toBeLessThan(processed);
+    expect(processed).toBeDefined();
+    expect(applied).toBeLessThan(processed ?? Number.NaN);
   });
 
   it("creates an oscillator DOM container for oscillator indicators", async () => {
@@ -329,7 +330,9 @@ describe("ChartController", () => {
     // The manager's list, and so the cached order, keeps the edited indicator first.
     expect(controller.selections.map(s => s.ucid)).toEqual([first.ucid, second.ucid]);
     expect(
-      JSON.parse(localStorage.getItem("selections") ?? "[]").map((s: { ucid: string }) => s.ucid)
+      (JSON.parse(localStorage.getItem("selections") ?? "[]") as Array<{ ucid: string }>).map(
+        s => s.ucid
+      )
     ).toEqual([first.ucid, second.ucid]);
     expect(manager(controller).removeSelection).toHaveBeenCalledWith(first.ucid);
     expect(controller.selections.filter(s => s.ucid === first.ucid)).toHaveLength(1);
@@ -579,6 +582,7 @@ describe("ChartController", () => {
       await controller.addSelection(makeSelection("A", "overlay"), makeListing("A", "overlay"));
       await controller.addSelection(makeSelection("B", "overlay"), makeListing("B", "overlay"));
       const [first] = controller.selections;
+      if (!first) throw new Error("expected a displayed selection");
       controller.moveSelection(first.ucid, 1);
 
       expect(savedUiids()).toEqual(["SLOW", "B", "A"]);
@@ -1093,6 +1097,7 @@ describe("ChartController", () => {
 
   it("propagates theme/tooltip settings to the chart manager", () => {
     const controller = new ChartController(makeApi());
+    const anyBoolean: unknown = expect.any(Boolean);
 
     controller.onSettingsChange();
 
@@ -1100,8 +1105,8 @@ describe("ChartController", () => {
     expect(cm.updateTheme).toHaveBeenCalledTimes(1);
     expect(cm.updateTheme).toHaveBeenCalledWith(
       expect.objectContaining({
-        isDarkTheme: expect.any(Boolean),
-        showTooltips: expect.any(Boolean),
+        isDarkTheme: anyBoolean,
+        showTooltips: anyBoolean,
         showSeriesLegend: false
       })
     );

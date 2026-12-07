@@ -68,6 +68,13 @@ export function ChartPage(): React.JSX.Element {
   const settingsFilter = useRef("");
   const idsBeforePick = useRef<ReadonlySet<string>>(new Set());
   const [addedNotice, setAddedNotice] = useState("");
+  // The place the dialog opens at, read from the refs when it opens.
+  const [settingsPlace, setSettingsPlace] = useState({ scrollTop: 0, filter: "" });
+
+  const openSettings = (): void => {
+    setSettingsPlace({ scrollTop: settingsScroll.current, filter: settingsFilter.current });
+    setSettingsOpen(true);
+  };
 
   useEffect(() => {
     void controller.loadCharts();
@@ -114,7 +121,7 @@ export function ChartPage(): React.JSX.Element {
     if (added.length > 0) setAddedNotice(`${added.map(s => s.label).join(", ")} added`);
     setPickListing(null);
     setEditUcid(null);
-    setSettingsOpen(true);
+    openSettings();
   };
 
   return (
@@ -219,7 +226,7 @@ export function ChartPage(): React.JSX.Element {
             className="fab"
             aria-label="edit settings"
             description="Change indicators and settings"
-            onClick={() => setSettingsOpen(true)}
+            onClick={openSettings}
           />
         </div>
       )}
@@ -267,11 +274,11 @@ export function ChartPage(): React.JSX.Element {
             setSettingsOpen(false);
           }}
           notice={addedNotice}
-          initialScrollTop={settingsScroll.current}
+          initialScrollTop={settingsPlace.scrollTop}
           onScrollChange={top => {
             settingsScroll.current = top;
           }}
-          initialFilter={settingsFilter.current}
+          initialFilter={settingsPlace.filter}
           onFilterChange={text => {
             settingsFilter.current = text;
           }}

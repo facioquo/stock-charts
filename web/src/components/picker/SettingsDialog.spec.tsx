@@ -79,6 +79,13 @@ function makeController(): FakeController {
   };
 }
 
+/** Points the displayed selection at another listing. */
+function setUiid(selections: IndicatorSelection[], index: number, uiid: string): void {
+  const selection = selections[index];
+  if (!selection) throw new Error(`no selection at ${String(index)}`);
+  selections[index] = { ...selection, uiid };
+}
+
 /** Primer's Banner renders its action once per responsive layout; jsdom shows both. */
 function clickUndo(): void {
   const undo = screen.getAllByRole("button", { name: "Undo" }).at(0);
@@ -636,7 +643,7 @@ describe("SettingsDialog", () => {
 
   it("reports a removal with the count and lets it be undone", async () => {
     const controller = makeController();
-    controller.selections[0] = { ...controller.selections[0], uiid: "RSI" };
+    setUiid(controller.selections, 0, "RSI");
     render(
       <SettingsDialog
         controller={controller as unknown as ChartController}
@@ -664,7 +671,7 @@ describe("SettingsDialog", () => {
 
   it("puts a restored indicator back at its removed position", async () => {
     const controller = makeController();
-    controller.selections[0] = { ...controller.selections[0], uiid: "RSI" };
+    setUiid(controller.selections, 0, "RSI");
     render(
       <SettingsDialog
         controller={controller as unknown as ChartController}
@@ -689,7 +696,7 @@ describe("SettingsDialog", () => {
     const controller = makeController();
     const sel = controller.selections;
     sel.push(makeSelection("u3", "EMA (20)"));
-    sel[0] = { ...sel[0], uiid: "RSI" };
+    setUiid(sel, 0, "RSI");
     // Adding appends, as the real controller does.
     controller.addSelection = vi.fn((selection: IndicatorSelection) => {
       sel.push(selection);
@@ -707,7 +714,7 @@ describe("SettingsDialog", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "select RSI (5)" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove selected(1)" }));
     // u3 moves above u2 after the removal: u3, u2.
-    sel.splice(0, sel.length, ...[sel[1], sel[0]].filter(Boolean));
+    sel.splice(0, sel.length, ...[sel[1], sel[0]].filter(selection => selection !== undefined));
     clickUndo();
 
     await screen.findByText("Restored RSI (5)");
@@ -774,7 +781,7 @@ describe("SettingsDialog", () => {
 
   it("says so when the removed indicator's listing is gone at undo", async () => {
     const controller = makeController();
-    controller.selections[0] = { ...controller.selections[0], uiid: "RSI" };
+    setUiid(controller.selections, 0, "RSI");
     render(
       <SettingsDialog
         controller={controller as unknown as ChartController}
@@ -794,7 +801,7 @@ describe("SettingsDialog", () => {
 
   it("says so when an undo cannot restore the indicator", async () => {
     const controller = makeController();
-    controller.selections[0] = { ...controller.selections[0], uiid: "RSI" };
+    setUiid(controller.selections, 0, "RSI");
     controller.addSelection.mockRejectedValue(new Error("gone"));
     render(
       <SettingsDialog

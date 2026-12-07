@@ -98,7 +98,8 @@ const manager = new ChartManager({
 manager.initializeOverlay(priceCanvas, quotes, 250);
 
 // Overlay indicator (EMA) renders on the price canvas.
-const ema = listings.find(l => l.uiid === "EMA")!;
+const ema = listings.find(l => l.uiid === "EMA");
+if (!ema) throw new Error("EMA listing not found");
 const emaSel = createDefaultSelection(ema, { lookbackPeriods: 20 });
 manager.processSelectionData(
   emaSel,
@@ -108,7 +109,8 @@ manager.processSelectionData(
 manager.displaySelection(emaSel, ema);
 
 // Oscillator indicator (RSI) renders in its own canvas.
-const rsi = listings.find(l => l.uiid === "RSI")!;
+const rsi = listings.find(l => l.uiid === "RSI");
+if (!rsi) throw new Error("RSI listing not found");
 const rsiSel = createDefaultSelection(rsi, { lookbackPeriods: 14 });
 manager.processSelectionData(
   rsiSel,

@@ -35,9 +35,11 @@ import {
 setupIndyCharts();
 
 const api = createApiClient({ baseUrl: "https://api.example.com" });
-const [quotes, listings] = await Promise.all([api.getQuotes(), api.getListings()]);
+// A standalone oscillator draws no price chart, so it needs no quotes.
+const listings = await api.getListings();
 
-const listing = listings.find(l => l.uiid === "RSI")!;
+const listing = listings.find(l => l.uiid === "RSI");
+if (!listing) throw new Error("RSI is not in the catalog");
 const selection = createDefaultSelection(listing, { lookbackPeriods: 14 });
 const rows = loadStaticIndicatorData(await api.getSelectionData(selection, listing));
 
@@ -96,7 +98,8 @@ setupIndyCharts();
 const api = createApiClient({ baseUrl: "https://api.example.com" });
 const [quotes, listings] = await Promise.all([api.getQuotes(), api.getListings()]);
 
-const listing = listings.find(l => l.uiid === "RSI")!;
+const listing = listings.find(l => l.uiid === "RSI");
+if (!listing) throw new Error("RSI is not in the catalog");
 const selection = createDefaultSelection(listing, { lookbackPeriods: 14 });
 const rows = loadStaticIndicatorData(await api.getSelectionData(selection, listing));
 
@@ -151,8 +154,10 @@ setupIndyCharts();
 const api = createApiClient({ baseUrl: "https://api.example.com" });
 const [quotes, listings] = await Promise.all([api.getQuotes(), api.getListings()]);
 
-const bbListing = listings.find(l => l.uiid === "BB")!;
-const pctbListing = listings.find(l => l.uiid === "BB-PCTB")!;
+const bbListing = listings.find(l => l.uiid === "BB");
+if (!bbListing) throw new Error("BB is not in the catalog");
+const pctbListing = listings.find(l => l.uiid === "BB-PCTB");
+if (!pctbListing) throw new Error("BB-PCTB is not in the catalog");
 const bb = createDefaultSelection(bbListing, { lookbackPeriods: 20, standardDeviations: 2 });
 const pctb = createDefaultSelection(pctbListing, { lookbackPeriods: 20, standardDeviations: 2 });
 
@@ -201,7 +206,7 @@ Use the `config` prop to override registered indicator parameters:
 For plain TypeScript, pass the same param overrides directly into `createDefaultSelection`:
 
 ```typescript
-const selection = createDefaultSelection(listing, { lookbackPeriods: 21 });
+export const selection = createDefaultSelection(listing, { lookbackPeriods: 21 });
 ```
 
 ## Notes

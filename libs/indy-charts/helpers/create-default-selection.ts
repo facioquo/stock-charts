@@ -10,6 +10,14 @@ import type {
 let localCounter = 0;
 
 /**
+ * Listings arrive as JSON or from untyped callers, which may omit the arrays
+ * `IndicatorListing` declares, so a missing list reads as empty.
+ */
+function listedOrEmpty<T>(items: readonly T[] | undefined): readonly T[] {
+  return items ?? [];
+}
+
+/**
  * Generate a unique ID for a chart selection.
  *
  * Uses `crypto.randomUUID()` when available, otherwise falls back to a
@@ -21,7 +29,7 @@ function nextId(prefix: string): string {
   }
 
   localCounter += 1;
-  return `${prefix}${Date.now()}-${localCounter}`;
+  return `${prefix}${String(Date.now())}-${String(localCounter)}`;
 }
 
 /**
@@ -49,7 +57,7 @@ export function createDefaultSelection(
   };
 
   // Hydrate default parameters from the listing, applying any overrides.
-  listing.parameters?.forEach((config: IndicatorParamConfig) => {
+  listedOrEmpty(listing.parameters).forEach((config: IndicatorParamConfig) => {
     const param: IndicatorParam = {
       paramName: config.paramName,
       displayName: config.displayName,
@@ -62,7 +70,7 @@ export function createDefaultSelection(
   });
 
   // Hydrate result placeholders with default colors, labels, and empty datasets.
-  listing.results?.forEach((config: IndicatorResultConfig) => {
+  listedOrEmpty(listing.results).forEach((config: IndicatorResultConfig) => {
     const result: IndicatorResult = {
       label: config.tooltipTemplate,
       color: config.defaultColor,

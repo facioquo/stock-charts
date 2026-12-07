@@ -136,7 +136,7 @@ export class FinancialController extends BarController {
             }
 
             const { o, h, l, c } = point;
-            return `O: ${o}  H: ${h}  L: ${l}  C: ${c}`;
+            return `O: ${String(o)}  H: ${String(h)}  L: ${String(l)}  C: ${String(c)}`;
           }
         }
       }
@@ -150,8 +150,8 @@ export class FinancialController extends BarController {
     const { o, h, l, c } = parsed;
 
     return {
-      label: `${controller._cachedMeta.iScale.getLabelForValue(parsed[axis] ?? 0)}`,
-      value: `O: ${o}  H: ${h}  L: ${l}  C: ${c}`
+      label: controller._cachedMeta.iScale.getLabelForValue(parsed[axis] ?? 0),
+      value: `O: ${String(o)}  H: ${String(h)}  L: ${String(l)}  C: ${String(c)}`
     };
   }
 
@@ -170,7 +170,7 @@ export class FinancialController extends BarController {
       // Fewer than two bars cannot describe a span, so claim no range at all.
       return parsed.length < 2
         ? EMPTY_RANGE
-        : { min: parsed[0][axis] ?? 0, max: parsed[parsed.length - 1][axis] ?? 0 };
+        : { min: parsed[0]?.[axis] ?? 0, max: parsed[parsed.length - 1]?.[axis] ?? 0 };
     }
 
     let min = Number.POSITIVE_INFINITY;
@@ -250,7 +250,7 @@ export class FinancialController extends BarController {
     const iPixels = controller._calculateBarIndexPixels(index, ruler, options);
 
     // Defensive check for data access
-    const data = controller.chart?.data?.datasets?.[controller.index]?.data?.[index];
+    const data = controller.chart.data.datasets[controller.index]?.data[index];
     if (
       !data ||
       typeof data.o !== "number" ||

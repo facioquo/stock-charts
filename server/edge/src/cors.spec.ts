@@ -22,11 +22,13 @@ function deployedAllowList(): string {
   const config = readFileSync(configPath, "utf8");
   const match = /"ALLOWED_ORIGINS":\s*"([^"]+)"/.exec(config);
 
-  if (match === null) {
+  const origins = match?.[1];
+
+  if (origins === undefined) {
     throw new Error("ALLOWED_ORIGINS not found in wrangler.jsonc");
   }
 
-  return match[1];
+  return origins;
 }
 
 describe("resolveAllowedOrigin", () => {

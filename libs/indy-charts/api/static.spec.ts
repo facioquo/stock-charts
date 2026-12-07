@@ -18,9 +18,9 @@ function createQuote(dateStr: string, close = 100): Bar {
   };
 }
 
-function assertDate(value: Date | string): Date {
+function assertDate(value: Date | string | undefined): Date {
   if (!(value instanceof Date)) {
-    throw new Error(`Expected normalized Date, got string "${value}"`);
+    throw new Error(`Expected normalized Date, got "${String(value)}"`);
   }
   return value;
 }
@@ -34,8 +34,8 @@ describe("loadStaticQuotes", () => {
     const quotes = [createQuote("2024-01-15T00:00:00Z")];
     const [q] = loadStaticQuotes(quotes);
 
-    expect(q.timestamp).toBeInstanceOf(Date);
-    expect(assertDate(q.timestamp).toISOString()).toBe("2024-01-15T00:00:00.000Z");
+    expect(q?.timestamp).toBeInstanceOf(Date);
+    expect(assertDate(q?.timestamp).toISOString()).toBe("2024-01-15T00:00:00.000Z");
   });
 
   it("preserves all OHLCV fields", () => {
@@ -66,8 +66,8 @@ describe("loadStaticQuotes", () => {
     const result = loadStaticQuotes(quotes);
 
     expect(result).toHaveLength(3);
-    expect(result[0].close).toBe(50);
-    expect(result[2].close).toBe(70);
+    expect(result[0]?.close).toBe(50);
+    expect(result[2]?.close).toBe(70);
   });
 
   it("accepts a Bar[] fixture with mixed string/Date timestamps", () => {
@@ -85,8 +85,8 @@ describe("loadStaticQuotes", () => {
     const result = loadStaticQuotes(fixture);
 
     expect(result).toHaveLength(2);
-    expect(assertDate(result[0].timestamp).toISOString()).toBe("2024-02-01T00:00:00.000Z");
-    expect(assertDate(result[1].timestamp).toISOString()).toBe("2024-02-02T00:00:00.000Z");
+    expect(assertDate(result[0]?.timestamp).toISOString()).toBe("2024-02-01T00:00:00.000Z");
+    expect(assertDate(result[1]?.timestamp).toISOString()).toBe("2024-02-02T00:00:00.000Z");
   });
 });
 

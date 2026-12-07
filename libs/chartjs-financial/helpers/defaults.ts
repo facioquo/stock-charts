@@ -65,7 +65,7 @@ export function setFinancialDefaults(palette: FinancialPalette = defaultPalette)
   elementDefaults.ohlc = merge({}, [
     elementDefaults.financial,
     { lineWidth: 2, armLength: null, armLengthRatio: 0.8 }
-  ]) as unknown as FinancialElementDefaults["ohlc"];
+  ]) as unknown as NonNullable<FinancialElementDefaults["ohlc"]>;
 
   elementDefaults.candlestick = merge({}, [
     elementDefaults.financial,
@@ -73,5 +73,5 @@ export function setFinancialDefaults(palette: FinancialPalette = defaultPalette)
       borderColor: { ...palette.candleBorder },
       borderWidth: 1
     }
-  ]) as unknown as FinancialElementDefaults["candlestick"];
+  ]) as unknown as NonNullable<FinancialElementDefaults["candlestick"]>;
 }

@@ -17,19 +17,24 @@ const wranglerPath = resolve(dirname(fileURLToPath(import.meta.url)), "../wrangl
 function configuredCrons(): string[] {
   const match = /"crons"\s*:\s*\[([^\]]*)\]/.exec(readFileSync(wranglerPath, "utf8"));
 
-  if (match === null) {
+  const list = match?.[1];
+
+  if (list === undefined) {
     throw new Error("No crons found in wrangler.jsonc");
   }
 
-  return [...match[1].matchAll(/"([^"]+)"/g)].map(entry => entry[1]);
+  return [...list.matchAll(/"([^"]+)"/g)].flatMap(entry => {
+    const cron = entry.at(1);
+    return cron === undefined ? [] : [cron];
+  });
 }
 
 /** Matches one cron field: `*`, `*\/n`, `a`, `a-b`, `a-b/n`, or a list of them. */
 function fieldMatches(field: string, value: number): boolean {
   return field.split(",").some(part => {
-    const [range, step] = part.includes("/") ? part.split("/") : [part, "1"];
+    const [range = "", step = "1"] = part.includes("/") ? part.split("/") : [part, "1"];
     const open = part.includes("/") && !range.includes("-");
-    const [low, high] =
+    const [low = Number.NaN, high = Number.NaN] =
       range === "*"
         ? [0, Number.MAX_SAFE_INTEGER]
         : range.includes("-")
@@ -54,7 +59,18 @@ function cloudflareWeekdays(field: string): string {
 }
 
 function cronMatches(cron: string, at: Date): boolean {
-  const [minute, hour, day, month, weekday] = cron.trim().split(/\s+/);
+  const fields = cron.trim().split(/\s+/);
+  const [minute, hour, day, month, weekday] = [0, 1, 2, 3, 4].map(index => fields.at(index));
+
+  if (
+    minute === undefined ||
+    hour === undefined ||
+    day === undefined ||
+    month === undefined ||
+    weekday === undefined
+  ) {
+    throw new Error(`Expected five cron fields in "${cron}"`);
+  }
 
   return (
     fieldMatches(minute, at.getUTCMinutes()) &&
@@ -75,6 +91,22 @@ const newYork = new Intl.DateTimeFormat("en-US", {
   minute: "numeric"
 });
 
+/** The New York wall-clock reading of `at`, expressed as if it were UTC. */
+function newYorkWallClock(at: Date): number {
+  const parts = new Map(newYork.formatToParts(at).map(part => [part.type, Number(part.value)]));
+  const part = (type: Intl.DateTimeFormatPartTypes): number => {
+    const value = parts.get(type);
+
+    if (value === undefined) {
+      throw new Error(`New York time is missing its ${type}`);
+    }
+
+    return value;
+  };
+
+  return Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"));
+}
+
 /** The UTC instant of a New York wall-clock time. */
 function newYorkTime(year: number, month: number, day: number, hour: number, minute: number): Date {
   const wall = Date.UTC(year, month - 1, day, hour, minute);
@@ -82,23 +114,14 @@ function newYorkTime(year: number, month: number, day: number, hour: number, min
 
   // Two passes settle the offset, including across a DST change.
   for (let pass = 0; pass < 2; pass++) {
-    const parts = Object.fromEntries(
-      newYork.formatToParts(new Date(instant)).map(part => [part.type, Number(part.value)])
-    );
-    const shown = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
-    instant += wall - shown;
+    instant += wall - newYorkWallClock(new Date(instant));
   }
 
   return new Date(instant);
 }
 
 function newYorkHourOffset(at: Date): number {
-  const parts = Object.fromEntries(
-    newYork.formatToParts(at).map(part => [part.type, Number(part.value)])
-  );
-  const shown = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
-
-  return (shown - at.getTime()) / (60 * 60_000);
+  return (newYorkWallClock(at) - at.getTime()) / (60 * 60_000);
 }
 
 /** True when some cron fires between `from` and the end of that New York day. */

@@ -17,7 +17,7 @@ An option marked **required** has no default; leave it out and TypeScript report
 | `background` | `string` | `#FAF9FD90` light, `#12131680` dark | Backdrop color behind axis labels and legend annotations. Match it to the page behind the chart. |
 
 ```typescript
-const settings: ChartSettings = {
+export const settings: ChartSettings = {
   isDarkTheme: true,
   showTooltips: true,
   showRightAxisLabels: true, // default

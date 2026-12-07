@@ -124,12 +124,13 @@ function getSessionStorage(): Storage | null {
   }
 }
 
-function tryStaleCacheRead<T>(url: string): T | null {
+/** Returns the parsed cache entry unvalidated; callers check its shape before use. */
+function tryStaleCacheRead(url: string): unknown {
   const storage = getSessionStorage();
   if (!storage) return null;
   try {
     const raw = storage.getItem(STALE_CACHE_PREFIX + url);
-    return raw !== null ? (JSON.parse(raw) as T) : null;
+    return raw !== null ? (JSON.parse(raw) as unknown) : null;
   } catch {
     return null;
   }
@@ -193,7 +194,7 @@ function fetchShared(url: string, maxAttempts: number, baseDelayMs: number): Sha
   const body = (async (): Promise<unknown> => {
     const response = await fetchWithRetry(url, maxAttempts, baseDelayMs);
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      throw new Error(`HTTP ${String(response.status)}: ${response.statusText}`);
     }
     return (await response.json()) as unknown;
   })();
@@ -204,7 +205,9 @@ function fetchShared(url: string, maxAttempts: number, baseDelayMs: number): Sha
     value => {
       if (sharedResponses.get(url) === entry) settledBodies.set(url, value);
     },
-    () => evictShared(url, entry)
+    () => {
+      evictShared(url, entry);
+    }
   );
   return entry;
 }
@@ -235,7 +238,7 @@ export function peekCachedListings(
 ): IndicatorListing[] | undefined {
   const url = listingsRequestUrl(config);
   const candidates: unknown[] = [settledBodies.get(url)];
-  if (config.staleCache) candidates.push(tryStaleCacheRead<unknown>(url));
+  if (config.staleCache) candidates.push(tryStaleCacheRead(url));
 
   for (const candidate of candidates) {
     if (!Array.isArray(candidate)) continue;
@@ -440,7 +443,7 @@ function normalizeQuotes(quotes: unknown[]): Bar[] {
   function asFiniteNumber(value: unknown, field: string, index: number): number {
     if (typeof value !== "number" || !Number.isFinite(value)) {
       throw new Error(
-        `Invalid quote at index ${index}: "${field}" must be a finite number, got ${typeof value}`
+        `Invalid quote at index ${String(index)}: "${field}" must be a finite number, got ${typeof value}`
       );
     }
     return value;
@@ -448,12 +451,12 @@ function normalizeQuotes(quotes: unknown[]): Bar[] {
 
   return quotes.map((q, index) => {
     if (!isRecord(q)) {
-      throw new Error(`Invalid quote at index ${index}: expected object, got ${typeof q}`);
+      throw new Error(`Invalid quote at index ${String(index)}: expected object, got ${typeof q}`);
     }
 
     const rawDate = q["timestamp"];
     if (rawDate === undefined || rawDate === null) {
-      throw new Error(`Invalid quote at index ${index}: missing 'timestamp' field`);
+      throw new Error(`Invalid quote at index ${String(index)}: missing 'timestamp' field`);
     }
 
     return {
@@ -469,7 +472,7 @@ function normalizeQuotes(quotes: unknown[]): Bar[] {
             ? parseQuoteDate(rawDate.trim(), index)
             : (() => {
                 throw new Error(
-                  `Invalid quote at index ${index}: 'timestamp' must be string or Date, got ${typeof rawDate}`
+                  `Invalid quote at index ${String(index)}: 'timestamp' must be string or Date, got ${typeof rawDate}`
                 );
               })()
     };
@@ -478,7 +481,7 @@ function normalizeQuotes(quotes: unknown[]): Bar[] {
 
 function normalizeQuoteDate(value: Date, index: number): Date {
   if (Number.isNaN(value.getTime())) {
-    throw new Error(`Invalid quote date at index ${index}: "${value.toString()}"`);
+    throw new Error(`Invalid quote date at index ${String(index)}: "${value.toString()}"`);
   }
   return value;
 }
@@ -486,7 +489,7 @@ function normalizeQuoteDate(value: Date, index: number): Date {
 function parseQuoteDate(value: string, index: number): Date {
   const date = new Date(value.trim());
   if (Number.isNaN(date.getTime())) {
-    throw new Error(`Invalid quote date at index ${index}: "${value}"`);
+    throw new Error(`Invalid quote date at index ${String(index)}: "${value}"`);
   }
   return date;
 }
@@ -718,7 +721,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         // Never keep a body that failed validation; the next call refetches.
         evictShared(url, shared);
         if (staleCache) {
-          const cached = tryStaleCacheRead<unknown[]>(url);
+          const cached = tryStaleCacheRead(url);
           // Guard against a tampered or corrupted cache entry before normalizing.
           if (Array.isArray(cached)) {
             try {
@@ -760,11 +763,11 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         // Never keep a body that failed validation; the next call refetches.
         evictShared(url, shared);
         if (staleCache) {
-          const cached = tryStaleCacheRead<IndicatorListing[]>(url);
+          const cached = tryStaleCacheRead(url);
           // Guard against a tampered or corrupted cache entry before normalizing.
           if (Array.isArray(cached)) {
             try {
-              const staleData = normalizeListings(cached);
+              const staleData = normalizeListings(cached as IndicatorListing[]);
               onError?.("Error fetching listings", error);
               onStale?.("listings");
               return staleData;
@@ -796,7 +799,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       try {
         const response = await fetchWithRetry(url, maxAttempts, baseDelayMs);
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+          throw new Error(`HTTP ${String(response.status)}: ${response.statusText}`);
         }
         const body = (await response.json()) as unknown;
         if (!Array.isArray(body)) {
@@ -807,12 +810,12 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         return result;
       } catch (error) {
         if (staleCache) {
-          const cached = tryStaleCacheRead<IndicatorDataRow[]>(url);
+          const cached = tryStaleCacheRead(url);
           // Guard against a tampered or corrupted cache entry, mirroring the live path.
           if (Array.isArray(cached)) {
             onError?.("Error fetching selection data", error);
             onStale?.("selection data");
-            return cached;
+            return cached as IndicatorDataRow[];
           }
         }
         const snapshot = await readOffline(url, body => {

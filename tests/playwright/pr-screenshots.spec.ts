@@ -40,7 +40,7 @@ async function chartSettled(page: Page): Promise<void> {
         const data = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
         let sum = 0;
         data?.forEach((value, i) => (sum = (sum + value * (i + 1)) % 2_147_483_647));
-        return `${top},${left},${canvas.width}x${canvas.height},${sum}`;
+        return `${String(top)},${String(left)},${String(canvas.width)}x${String(canvas.height)},${String(sum)}`;
       });
       const painted = canvases.length > 1 && !frame.some(entry => entry.endsWith(",0"));
       const state = window as unknown as { settled?: { frame: string; since: number } };
@@ -71,7 +71,9 @@ async function redrawWithFonts(page: Page): Promise<void> {
     await document.fonts.load("400 12px Roboto", "MACD(12,26,9) $760");
     await document.fonts.ready;
   });
-  const { width } = page.viewportSize()!;
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error("the page has no viewport size");
+  const { width } = viewport;
   const height = await page.evaluate(() => document.documentElement.scrollHeight);
   await page.setViewportSize({ width: width - 1, height });
   await chartSettled(page);

@@ -1,5 +1,5 @@
 import {
-  useEffect,
+  useDeferredValue,
   useId,
   useLayoutEffect,
   useReducer,
@@ -162,7 +162,9 @@ function SelectionGroup({
     const target = index + offset;
     if (target < 0 || target >= selections.length) return;
     onMove(selection.ucid, offset);
-    setMoveStatus(`${selection.label} moved to ${target + 1} of ${selections.length}`);
+    setMoveStatus(
+      `${selection.label} moved to ${String(target + 1)} of ${String(selections.length)}`
+    );
   };
 
   const draggedIndex = selections.findIndex(selection => selection.ucid === draggedUcid);
@@ -441,7 +443,7 @@ function DisplayedIndicators({
         <Button
           variant="danger"
           disabled={checked.size === 0}
-          count={checked.size > 0 ? checked.size : undefined}
+          {...(checked.size > 0 ? { count: checked.size } : {})}
           onClick={onRemove}
         >
           Remove selected
@@ -455,7 +457,7 @@ interface AvailableIndicatorsProps {
   listings: readonly IndicatorListing[];
   onPick: (listing: IndicatorListing) => void;
   initialFilter: string;
-  onFilterChange?: Dispatch<string>;
+  onFilterChange?: Dispatch<string> | undefined;
 }
 
 const listingOrders: readonly { value: ListingOrder; label: string }[] = [
@@ -545,7 +547,7 @@ function AvailableIndicators({
           {filtering
             ? matches.length === 0
               ? "No indicators match"
-              : `${matches.length} of ${listings.length} indicators`
+              : `${String(matches.length)} of ${String(listings.length)} indicators`
             : ""}
         </Text>
       </div>
@@ -678,8 +680,8 @@ function useSettingsControls(controller: ChartController): SettingsControls {
       setRemoval({
         text:
           removed.length === 1
-            ? `Removed ${removed[0]?.label}`
-            : `Removed ${removed.length} indicators`,
+            ? `Removed ${String(removed[0]?.label)}`
+            : `Removed ${String(removed.length)} indicators`,
         undo: () => {
           // One restore per removal: a second click would draw the same indicators twice.
           setRemoval({ text: "Restoring…" });
@@ -704,13 +706,13 @@ function useSettingsControls(controller: ChartController): SettingsControls {
                 ? {
                     text:
                       removed.length === 1
-                        ? `Restored ${removed[0]?.label}`
-                        : `Restored ${removed.length} indicators`
+                        ? `Restored ${String(removed[0]?.label)}`
+                        : `Restored ${String(removed.length)} indicators`
                   }
                 : failed === removed.length
                   ? { text: "Could not restore the removed indicators", tone: "critical" }
                   : {
-                      text: `Restored ${removed.length - failed} of ${removed.length} indicators`,
+                      text: `Restored ${String(removed.length - failed)} of ${String(removed.length)} indicators`,
                       tone: "warning"
                     }
             );
@@ -767,11 +769,9 @@ export function SettingsDialog({
     if (bodyRef.current) bodyRef.current.scrollTop = initialScrollTop;
   }, [initialScrollTop]);
 
-  // Filled after mount, so a screen reader announces it as an update to a live region.
-  const [announced, setAnnounced] = useState("");
-  useEffect(() => {
-    setAnnounced(notice);
-  }, [notice]);
+  // Empty on mount and filled by the background render that follows, so a screen reader
+  // announces it as an update to a live region.
+  const announced = useDeferredValue(notice, "");
   const status = controls.removal?.text ?? announced;
   const tone = controls.removal?.tone;
 

@@ -367,6 +367,7 @@ export class ChartManager {
     if (sx === -1) return;
 
     const [selection] = this._selections.splice(sx, 1);
+    if (!selection) return;
     this._allProcessedDatasets.delete(ucid);
 
     if (selection.chartType === CHART_TYPES.OVERLAY) {
@@ -492,10 +493,10 @@ export class ChartManager {
 
     // Overlay indicator datasets stay aligned with the windowed x-axis.
     let overlayIndicatorsUpdated = false;
-    this._selections.forEach(selection => {
-      if (selection.chartType !== CHART_TYPES.OVERLAY) return;
+    for (const selection of this._selections) {
+      if (selection.chartType !== CHART_TYPES.OVERLAY) continue;
       if (this.sliceOverlaySelection(selection)) overlayIndicatorsUpdated = true;
-    });
+    }
 
     // Trigger a single chart refresh after all overlay indicator data has been sliced.
     if (overlayIndicatorsUpdated && this._overlayChart) {
@@ -538,8 +539,8 @@ export class ChartManager {
     const endIndex = this.sliceEnd;
 
     selection.results.forEach((result, i) => {
-      const full = fullDatasets[i] as ExtendedChartDataset;
-      if (full && result.dataset) {
+      const full = fullDatasets[i] as ExtendedChartDataset | undefined;
+      if (full) {
         result.dataset.data = [...full.data.slice(startIndex, endIndex)];
         const ext = result.dataset as ExtendedChartDataset;
         // Chart.js permits Scriptable / scalar forms for these fields on
@@ -577,7 +578,9 @@ export class ChartManager {
   resize(): void {
     requestAnimationFrame(() => {
       this._overlayChart?.resize();
-      this._oscillators.forEach(oscillator => oscillator.resize());
+      this._oscillators.forEach(oscillator => {
+        oscillator.resize();
+      });
     });
   }
 
@@ -588,7 +591,9 @@ export class ChartManager {
     this._overlayChart?.destroy();
     this._overlayChart = undefined;
 
-    this._oscillators.forEach(oscillator => oscillator.destroy());
+    this._oscillators.forEach(oscillator => {
+      oscillator.destroy();
+    });
     this._oscillators.clear();
 
     this._selections = [];

@@ -80,7 +80,7 @@ export class OverlayChart {
     // Re-anchor annotations after Chart.js ResizeObserver has committed the
     // OHLC-derived scale bounds. queueMicrotask defers until after the
     // synchronous chart.update('resize') call completes, avoiding re-entrancy.
-    if (chartConfig.options) chartConfig.options.onResize = this._onResize;
+    chartConfig.options.onResize = this._onResize;
 
     if (this._chart) this._chart.destroy();
     this._chart = new Chart(this.ctx, chartConfig);
@@ -189,7 +189,7 @@ export class OverlayChart {
       .filter(selection => selection.results.length > 0 && selection.results[0] !== undefined);
 
     const options = this._chart.options;
-    if (!options?.plugins?.annotation) return;
+    if (!options.plugins?.annotation) return;
 
     if (this._chart.width > LEGEND_BLOCK_MAX_WIDTH) {
       this._applyInlineLegend(listed, xPos, yPos);
@@ -202,7 +202,8 @@ export class OverlayChart {
       this._legendWidth()
     );
 
-    const padding = (options.layout ??= {}).padding;
+    // Untyped callers can configure a null padding, so read it as unknown.
+    const padding: unknown = (options.layout ??= {}).padding;
     options.layout.padding =
       typeof padding === "object" && padding !== null
         ? { ...padding, top: height }
@@ -214,11 +215,12 @@ export class OverlayChart {
 
     // The padding changes the plot height, which can move the y-axis max the legend anchors to.
     this._chart.update("none");
-    yPos = this._chart.scales["y"]?.max ?? yPos;
+    yPos = this._chart.scales["y"].max;
 
     options.plugins.annotation.annotations = listed.flatMap((selection, index) => {
       const slot = slots[index];
-      if (!slot) return [];
+      const firstResult = selection.results[0];
+      if (!slot || !firstResult) return [];
 
       const label = commonLegendAnnotation(
         selection.label,
@@ -231,7 +233,7 @@ export class OverlayChart {
       label.xAdjust = slot.x + LEGEND_SWATCH_WIDTH;
 
       const swatch = legendSwatchAnnotation(
-        selection.results[0].color,
+        firstResult.color,
         xPos,
         yPos,
         rowCentre(slot.row),
@@ -257,7 +259,8 @@ export class OverlayChart {
     const options = chart?.options;
     if (!chart || !options?.plugins?.annotation) return;
 
-    const padding = (options.layout ??= {}).padding;
+    // Untyped callers can configure a null padding, so read it as unknown.
+    const padding: unknown = (options.layout ??= {}).padding;
     const hadBlock =
       typeof padding === "object" && padding !== null && "top" in padding && padding.top !== 0;
     options.layout.padding =
@@ -280,7 +283,8 @@ export class OverlayChart {
         this.settings
       );
       annotation.id = "legend" + (index + 1).toString();
-      annotation.color = selection.results[0].color;
+      const firstResult = selection.results[0];
+      if (firstResult) annotation.color = firstResult.color;
       return annotation;
     });
 

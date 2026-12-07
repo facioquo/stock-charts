@@ -7,7 +7,7 @@
 ```typescript
 import { createApiClient } from "@facioquo/indy-charts";
 
-const client = createApiClient({
+export const client = createApiClient({
   baseUrl: "https://api.example.com",
   onError: (context, error) => console.error(`[indy-charts] ${context}`, error)
 });
@@ -18,7 +18,7 @@ The `baseUrl` may include or omit a trailing slash — the client normalizes it.
 ## `ApiClientConfig`
 
 ```typescript
-interface ApiClientConfig {
+export interface ApiClientConfig {
   /** Root URL of the API. Trailing slash is optional. */
   baseUrl: string;
 
@@ -87,13 +87,13 @@ By default the client retries up to **3 times** with exponential back-off and fu
 
 ```typescript
 // Custom retry — more aggressive
-const client = createApiClient({
+export const client = createApiClient({
   baseUrl: "https://api.example.com",
   retry: { maxAttempts: 5, baseDelayMs: 200 }
 });
 
 // Disable retries entirely
-const client = createApiClient({
+export const clientWithoutRetry = createApiClient({
   baseUrl: "https://api.example.com",
   retry: false
 });
@@ -104,7 +104,7 @@ const client = createApiClient({
 When `staleCache: true`, each successful response is persisted in `sessionStorage`. If the API is momentarily unavailable and all retries fail, the last cached response is returned and `onStale` is called so the UI can display a "stale data" indicator.
 
 ```typescript
-const client = createApiClient({
+export const client = createApiClient({
   baseUrl: "https://api.example.com",
   staleCache: true,
   onStale: (context) => {
@@ -138,7 +138,7 @@ for (const { path, data } of files) {
 ```
 
 ```typescript
-const client = createApiClient({
+export const client = createApiClient({
   baseUrl: "https://api.example.com",
   offlineFallback: { baseUrl: "/chart-api" },
   onOffline: context => console.warn(`Serving ${context} from the offline snapshot`)
@@ -161,7 +161,7 @@ Parameters are sorted by name and percent-encoded. A missing or unreachable snap
 To read one snapshot file without trying the live API first, for a page that already knows its origin is down, call `fetchOfflineSnapshot`. `requestUrl` is the absolute URL the live client would request, query string included, under `apiBaseUrl`. It resolves to the parsed JSON (typed `unknown`), or `undefined` when the file is missing or unreadable.
 
 ```typescript
-const rows = await fetchOfflineSnapshot({
+export const rows = await fetchOfflineSnapshot({
   snapshotBaseUrl: "/chart-api",
   apiBaseUrl: "https://api.example.com",
   requestUrl: "https://api.example.com/SMA/?lookbackPeriods=20"
@@ -178,7 +178,7 @@ Successful `getQuotes()` and `getListings()` responses are shared, per resolved 
 import { clearApiClientCache } from "@facioquo/indy-charts";
 
 clearApiClientCache();
-const fresh = await client.getQuotes();
+export const fresh = await client.getQuotes();
 ```
 
 ### `getQuotes(): Promise<Bar[]>`
@@ -186,7 +186,7 @@ const fresh = await client.getQuotes();
 Fetches OHLCV history from `GET {baseUrl}/quotes` and normalizes the response into `Bar` objects (timestamps parsed to `Date`).
 
 ```typescript
-const quotes = await client.getQuotes();
+export const quotes = await client.getQuotes();
 ```
 
 ### `getListings(): Promise<IndicatorListing[]>`
@@ -195,7 +195,7 @@ Fetches the indicator catalog from `GET {baseUrl}/indicators`. Each listing desc
 
 ```typescript
 const listings = await client.getListings();
-const ema = listings.find(l => l.uiid === "EMA");
+export const ema = listings.find(l => l.uiid === "EMA");
 ```
 
 ### `getSelectionData(selection, listing): Promise<unknown[]>`
@@ -207,7 +207,7 @@ import { createDefaultSelection, loadStaticIndicatorData } from "@facioquo/indy-
 
 const selection = createDefaultSelection(emaListing, { lookbackPeriods: 20 });
 const rawRows = await client.getSelectionData(selection, emaListing);
-const rows = loadStaticIndicatorData(rawRows);
+export const rows = loadStaticIndicatorData(rawRows);
 ```
 
 Wrap the result in `loadStaticIndicatorData()` to get a typed `IndicatorDataRow[]`.
@@ -217,7 +217,7 @@ Wrap the result in `loadStaticIndicatorData()` to get a typed `IndicatorDataRow[
 Fetches the rows for several selections with one `GET {baseUrl}/indicators/batch` request. Pass `{ selection, listing }` pairs; it returns one promise per pair, in order. On success every promise settles together once the batch answers; only a selection that falls back to its own request settles later.
 
 ```typescript
-const rows = await Promise.all(
+export const rows = await Promise.all(
   client.getSelectionsData([
     { selection: emaSelection, listing: emaListing },
     { selection: rsiSelection, listing: rsiListing }
@@ -232,7 +232,7 @@ The batch is optional for a server. On a `404`, `405`, `400`, `413` or `414` the
 After normalization, quote data conforms to:
 
 ```typescript
-interface Bar {
+export interface Bar {
   timestamp: Date;
   open: number;
   high: number;
@@ -257,7 +257,8 @@ const client = createApiClient({
 
 try {
   const quotes = await client.getQuotes();
-} catch (err) {
+  console.info(`Loaded ${quotes.length} bars`);
+} catch {
   // onError already fired — handle the failure (fallback, retry, UI state).
 }
 ```
@@ -269,7 +270,7 @@ try {
 If your deployment mounts the API under a non-default route:
 
 ```typescript
-const client = createApiClient({
+export const client = createApiClient({
   baseUrl: "https://api.example.com",
   endpoints: {
     quotes: "v2/market/quotes",

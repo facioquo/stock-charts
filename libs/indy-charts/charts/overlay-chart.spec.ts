@@ -33,7 +33,7 @@ function withDatasets(datasets: StubDataset[]): {
 }
 
 /** The overlay's fixed dataset order: price candles first, volume second. */
-function priceAndVolume(): StubDataset[] {
+function priceAndVolume(): [StubDataset, StubDataset] {
   return [
     { label: "Price", type: "candlestick" },
     { label: "Volume", type: "bar" }
@@ -67,7 +67,7 @@ describe("OverlayChart.setPriceVisibility", () => {
   });
 
   it("leaves the datasets alone when the first one is not the price candles", () => {
-    const datasets: StubDataset[] = [{ label: "Volume", type: "bar" }];
+    const datasets: [StubDataset] = [{ label: "Volume", type: "bar" }];
     const { overlay, update } = withDatasets(datasets);
 
     overlay.setPriceVisibility(false);
@@ -79,7 +79,9 @@ describe("OverlayChart.setPriceVisibility", () => {
   it("no-ops before the chart is rendered", () => {
     const overlay = new OverlayChart({} as CanvasRenderingContext2D, settings);
 
-    expect(() => overlay.setPriceVisibility(false)).not.toThrow();
+    expect(() => {
+      overlay.setPriceVisibility(false);
+    }).not.toThrow();
   });
 });
 
@@ -105,7 +107,9 @@ describe("OverlayChart.reorderIndicatorDatasets", () => {
   it("no-ops before the chart is rendered", () => {
     const overlay = new OverlayChart({} as CanvasRenderingContext2D, settings);
 
-    expect(() => overlay.reorderIndicatorDatasets([])).not.toThrow();
+    expect(() => {
+      overlay.reorderIndicatorDatasets([]);
+    }).not.toThrow();
   });
 });
 
@@ -262,7 +266,9 @@ describe("OverlayChart legend layout", () => {
       const chart = (overlay as unknown as { _chart: Record<string, unknown> })._chart;
       chart["ctx"] = { measureText: () => ({ width: 10 }) };
 
-      expect(() => overlay.updateLegends(listed(1))).not.toThrow();
+      expect(() => {
+        overlay.updateLegends(listed(1));
+      }).not.toThrow();
       expect(options.layout.padding.top).toBe(LEGEND_ROW_HEIGHT + LEGEND_BOTTOM_GAP);
     });
   });
@@ -388,12 +394,13 @@ describe("OverlayChart.applySlicedData", () => {
         data: [...history.map((y, x) => ({ x, y })), { x: 8, y: Number.NaN }]
       }
     ];
-    const apply = (start: number, end?: number): void =>
+    const apply = (start: number, end?: number): void => {
       overlay.applySlicedData(
         full as unknown as Parameters<OverlayChart["applySlicedData"]>[0],
         start,
         end
       );
+    };
 
     apply(0, 4);
     expect(volumeAxis.max).toBe(20 * 100);

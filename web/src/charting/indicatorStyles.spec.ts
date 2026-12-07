@@ -16,14 +16,18 @@ describe("indicatorStyles", () => {
     });
 
     it("uses valid 6-digit hex format", () => {
-      presetColors.forEach(color => expect(color).toMatch(/^#[A-F0-9]{6}$/));
+      presetColors.forEach(color => {
+        expect(color).toMatch(/^#[A-F0-9]{6}$/);
+      });
     });
 
     it("includes essential UI and grayscale colors", () => {
-      ["#DD2C00", "#1E88E5", "#009688", "#6A1B9A", "#2E7D32"].forEach(c =>
-        expect(presetColors).toContain(c)
-      );
-      ["#616161", "#9E9E9E", "#BDBDBD"].forEach(c => expect(presetColors).toContain(c));
+      ["#DD2C00", "#1E88E5", "#009688", "#6A1B9A", "#2E7D32"].forEach(c => {
+        expect(presetColors).toContain(c);
+      });
+      ["#616161", "#9E9E9E", "#BDBDBD"].forEach(c => {
+        expect(presetColors).toContain(c);
+      });
     });
   });
 

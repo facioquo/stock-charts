@@ -34,28 +34,21 @@ export class CandlestickElement extends FinancialElement {
 
     const candleDefaults = (defaults.elements as unknown as { candlestick: CandlestickElementLike })
       .candlestick;
+    const defaultBorderColors =
+      typeof candleDefaults.borderColor === "object" ? candleDefaults.borderColor : undefined;
 
     const isUp = me.direction === "up" || (me.direction == null && close < open);
     const isDown = me.direction === "down" || (me.direction == null && close > open);
 
     let borderColor: string | undefined;
     if (isUp) {
-      borderColor = valueOrDefault(
-        borderColors?.up,
-        (candleDefaults.borderColor as FinancialColorSet)?.up
-      );
+      borderColor = valueOrDefault(borderColors?.up, defaultBorderColors?.up);
       ctx.fillStyle = valueOrDefault(me.color?.up, candleDefaults.color?.up) ?? "#000000";
     } else if (isDown) {
-      borderColor = valueOrDefault(
-        borderColors?.down,
-        (candleDefaults.borderColor as FinancialColorSet)?.down
-      );
+      borderColor = valueOrDefault(borderColors?.down, defaultBorderColors?.down);
       ctx.fillStyle = valueOrDefault(me.color?.down, candleDefaults.color?.down) ?? "#000000";
     } else {
-      borderColor = valueOrDefault(
-        borderColors?.unchanged,
-        (candleDefaults.borderColor as FinancialColorSet)?.unchanged
-      );
+      borderColor = valueOrDefault(borderColors?.unchanged, defaultBorderColors?.unchanged);
       ctx.fillStyle =
         valueOrDefault(me.color?.unchanged, candleDefaults.color?.unchanged) ?? "#000000";
     }

@@ -29,7 +29,7 @@ interface PickConfigDialogProps {
   listing: IndicatorListing;
   controller: ChartController;
   /** A displayed selection to edit in place; omit to add a new indicator. */
-  selection?: IndicatorSelection;
+  selection?: IndicatorSelection | undefined;
   onClose: () => void;
 }
 
@@ -37,6 +37,11 @@ type TabId = "params" | "styles";
 type ResultPatch = Partial<
   Pick<IndicatorSelection["results"][number], "color" | "lineType" | "lineWidth">
 >;
+
+/** The parameter with a typed entry; an emptied field leaves it without a value. */
+function withRawValue(param: IndicatorParam, raw: string): IndicatorParam {
+  return { ...param, value: raw === "" ? undefined : Number(raw) };
+}
 
 function paramInvalid(param: IndicatorParam): boolean {
   const { value, minimum, maximum } = param;
@@ -93,14 +98,14 @@ function ParamsPanel({ params, onUpdate }: ParamsPanelProps): React.JSX.Element 
         return (
           // A valid field keeps the error line's height free, so showing it does not
           // move the fields below while the visitor types.
-          <FormControl key={p.paramName} className={invalid ? undefined : "reserve-validation"}>
+          <FormControl key={p.paramName} {...(invalid ? {} : { className: "reserve-validation" })}>
             <FormControl.Label>{p.displayName}</FormControl.Label>
             <TextInput
               type="number"
               block
               min={p.minimum}
               max={p.maximum}
-              validationStatus={invalid ? "error" : undefined}
+              {...(invalid ? { validationStatus: "error" as const } : {})}
               aria-invalid={invalid}
               value={p.value ?? ""}
               onChange={event => {
@@ -175,14 +180,18 @@ function StyleSelects({ result, index, onUpdate }: StyleRowProps): React.JSX.Ele
         label="Line type"
         value={result.lineType}
         options={lineTypes}
-        onChange={value => onUpdate(index, { lineType: value })}
+        onChange={value => {
+          onUpdate(index, { lineType: value });
+        }}
       />
       <LabeledSelect
         label="Line width"
         value={result.lineWidth}
         disabled={!userSpecifiedWidth(result.lineType)}
         options={lineWidths}
-        onChange={value => onUpdate(index, { lineWidth: Number(value) })}
+        onChange={value => {
+          onUpdate(index, { lineWidth: Number(value) });
+        }}
       />
     </>
   );
@@ -196,7 +205,9 @@ function StyleColor({ result, index, onUpdate }: StyleRowProps): React.JSX.Eleme
         value={result.color}
         presetColors={presetColors}
         disabled={result.lineType === "none"}
-        onChange={hex => onUpdate(index, { color: hex })}
+        onChange={hex => {
+          onUpdate(index, { color: hex });
+        }}
       />
       <div className="line-sample" style={getLineSample(result)} aria-hidden="true" />
     </>
@@ -291,9 +302,7 @@ function usePickConfig(
   const updateParam = (index: number, raw: string): void => {
     setSelection(prev => ({
       ...prev,
-      params: prev.params.map((p, i) =>
-        i === index ? { ...p, value: raw === "" ? undefined : Number(raw) } : p
-      )
+      params: prev.params.map((p, i) => (i === index ? withRawValue(p, raw) : p))
     }));
   };
 

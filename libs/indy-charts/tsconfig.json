@@ -1,25 +1,20 @@
 {
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "outDir": "./dist",
-    "rootDir": ".",
-    "declaration": true,
-    "declarationMap": true,
-    "sourceMap": true,
     "module": "ES2022",
     "target": "ES2022",
     "lib": ["ES2022", "DOM"],
     "moduleResolution": "bundler",
     "esModuleInterop": true,
-    "skipLibCheck": true,
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
-    "types": []
+    "noImplicitReturns": true,
+    "noEmit": true,
+    // Specs and tooling configs read the file system and `import.meta.dirname`.
+    // tsconfig.build.json sets `types: []`, so none of this reaches the
+    // shipped library.
+    "types": ["node"]
   },
   "include": ["**/*.ts"],
-  "exclude": ["node_modules", "dist", "**/*.spec.ts", "eslint.config.ts", "tsdown.config.ts", "vitest.config.ts"]
+  "exclude": ["node_modules", "dist", "coverage"]
 }

@@ -10,28 +10,18 @@
     "build": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "clean": "rm -rf .wrangler node_modules/.vite",
-    "format": "prettier --write \"src/**/*.ts\" wrangler.jsonc",
-    "format:check": "prettier --check \"src/**/*.ts\" wrangler.jsonc",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "clean": "rm -rf .wrangler node_modules/.vite"
   },
   "dependencies": {
     "@cloudflare/containers": "^0.3.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261124.1",
-    "@eslint/js": "^10.0.1",
-    "@types/node": "^26.6.6",
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@types/node": "^26.6.11",
     "@typescript/native": "npm:typescript@~7.0.2",
-    "@vitest/eslint-plugin": "1.6.28",
-    "eslint": "^10.15.0",
-    "eslint-config-prettier": "^10.1.8",
-    "jiti": "^2.7.0",
     "typescript": "npm:@typescript/typescript6@~6.0.2",
-    "typescript-eslint": "^8.74.0",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1",
-    "wrangler": "^4.167.0"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.1"
   }
 }

@@ -36,7 +36,8 @@ setupIndyCharts();
 const api = createApiClient({ baseUrl: "https://api.example.com" });
 const [quotes, listings] = await Promise.all([api.getQuotes(), api.getListings()]);
 
-const listing = listings.find(l => l.uiid === "EMA")!;
+const listing = listings.find(l => l.uiid === "EMA");
+if (!listing) throw new Error("EMA is not in the catalog");
 const selection = createDefaultSelection(listing, { lookbackPeriods: 20 });
 const rows = loadStaticIndicatorData(await api.getSelectionData(selection, listing));
 

@@ -1,5 +1,5 @@
 import { createRenderer, nextTick } from "vue";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vitest";
 
 import { clearApiClientCache, createApiClient } from "../api";
 import { getThemeColors } from "../config";
@@ -74,7 +74,7 @@ function createTestText(text: string): TestText {
 const renderer = createRenderer<TestNode, TestElement>({
   patchProp(element, key, _previousValue, nextValue) {
     if (nextValue === null || nextValue === undefined) {
-      delete element.props[key];
+      Reflect.deleteProperty(element.props, key);
       return;
     }
 
@@ -222,7 +222,8 @@ describe("StockIndicatorChart", () => {
 
     const error = findByTestId(root, "stock-indicator-chart-rsi-error");
     expect(error).toBeDefined();
-    expect(textContent(error!)).toContain("setupIndyChartsForVue() has not been called.");
+    assert.isDefined(error);
+    expect(textContent(error)).toContain("setupIndyChartsForVue() has not been called.");
 
     app.unmount();
   });
@@ -261,11 +262,12 @@ describe("StockIndicatorChart", () => {
     await vi.waitFor(() => {
       const error = findByTestId(root, "stock-indicator-chart-rsi-error");
       expect(error).toBeDefined();
-      expect(textContent(error!)).toContain(
+      assert.isDefined(error);
+      expect(textContent(error)).toContain(
         "Chart data is currently unavailable. Check the API service and try again."
       );
-      expect(textContent(error!)).not.toContain("ECONNREFUSED");
-      expect(error?.props["data-error-kind"]).toBe("data");
+      expect(textContent(error)).not.toContain("ECONNREFUSED");
+      expect(error.props["data-error-kind"]).toBe("data");
     });
 
     app.unmount();
@@ -367,7 +369,8 @@ describe("StockIndicatorChart", () => {
     await vi.waitFor(() => {
       const error = findByTestId(root, "stock-indicator-chart-rsi-error");
       expect(error).toBeDefined();
-      expect(textContent(error!)).toContain('Indicator listing not found for uiid "RSI".');
+      assert.isDefined(error);
+      expect(textContent(error)).toContain('Indicator listing not found for uiid "RSI".');
     });
 
     app.unmount();
@@ -561,6 +564,7 @@ describe("StockIndicatorChart composition (with prop)", () => {
     // Exactly one ChartManager backs both panels.
     expect(managerSpies.instances).toHaveLength(1);
     const mgr = managerSpies.instances[0];
+    assert.isDefined(mgr);
     expect(mgr.initializeOverlay).toHaveBeenCalledTimes(1);
     // Both indicators registered; only the oscillator gets a createOscillator call.
     expect(mgr.displaySelection).toHaveBeenCalledTimes(2);
@@ -588,6 +592,7 @@ describe("StockIndicatorChart composition (with prop)", () => {
     expect(findByTestId(root, "stock-indicator-chart-pctb-only-overlay-canvas")).toBeUndefined();
     expect(managerSpies.instances).toHaveLength(1);
     const mgr = managerSpies.instances[0];
+    assert.isDefined(mgr);
     expect(mgr.initializeOverlay).not.toHaveBeenCalled();
     expect(mgr.createOscillator).toHaveBeenCalledTimes(1);
 
@@ -613,6 +618,7 @@ describe("StockIndicatorChart composition (with prop)", () => {
 
     expect(managerSpies.instances).toHaveLength(1);
     const mgr = managerSpies.instances[0];
+    assert.isDefined(mgr);
     // BB (overlay) + %B (oscillator) only — duplicates collapse away.
     expect(mgr.displaySelection).toHaveBeenCalledTimes(2);
     expect(mgr.createOscillator).toHaveBeenCalledTimes(1);
@@ -639,7 +645,7 @@ describe("StockIndicatorChart registry entries", () => {
         findByTestId(root, "stock-indicator-chart-bb-registry-oscillator-canvas")
       ).toBeDefined();
     });
-    expect(managerSpies.instances[0].createOscillator).toHaveBeenCalledTimes(1);
+    expect(managerSpies.instances[0]?.createOscillator).toHaveBeenCalledTimes(1);
 
     app.unmount();
   });
@@ -666,7 +672,7 @@ describe("StockIndicatorChart registry entries", () => {
       await vi.waitFor(() => {
         expect(managerSpies.instances).toHaveLength(1);
       });
-      expect(managerSpies.instances[0].config.settings.background).toBe(expected);
+      expect(managerSpies.instances[0]?.config.settings.background).toBe(expected);
 
       app.unmount();
     }
@@ -844,26 +850,36 @@ describe("StockIndicatorChart data sharing and accessibility", () => {
     const fetchMock = bollingerFetch();
     vi.stubGlobal("fetch", fetchMock);
 
-    const roots = [createTestElement("root"), createTestElement("root")];
-    const apps = [
-      renderer.createApp(StockIndicatorChart, { indicator: "bb", id: "one" }),
-      renderer.createApp(StockIndicatorChart, { indicator: "bbPctB", id: "two" })
+    const rootOne = createTestElement("root");
+    const rootTwo = createTestElement("root");
+    const mounts = [
+      {
+        root: rootOne,
+        app: renderer.createApp(StockIndicatorChart, { indicator: "bb", id: "one" })
+      },
+      {
+        root: rootTwo,
+        app: renderer.createApp(StockIndicatorChart, { indicator: "bbPctB", id: "two" })
+      }
     ];
-    apps.forEach((app, index) => {
+    const apps = mounts.map(({ app }) => app);
+    mounts.forEach(({ root, app }) => {
       app.provide(indyChartsVueOptionsKey, bollingerOptions);
-      app.mount(roots[index]);
+      app.mount(root);
     });
 
     await vi.waitFor(() => {
-      expect(findByTestId(roots[0], "stock-indicator-chart-one-overlay-canvas")).toBeDefined();
-      expect(findByTestId(roots[1], "stock-indicator-chart-two-oscillator-canvas")).toBeDefined();
+      expect(findByTestId(rootOne, "stock-indicator-chart-one-overlay-canvas")).toBeDefined();
+      expect(findByTestId(rootTwo, "stock-indicator-chart-two-oscillator-canvas")).toBeDefined();
     });
 
     const urls = fetchMock.mock.calls.map(([input]) => requestUrl(input));
     expect(urls.filter(url => url.endsWith("/indicators"))).toHaveLength(1);
     expect(urls.filter(url => url.endsWith("/quotes"))).toHaveLength(1);
 
-    apps.forEach(app => app.unmount());
+    apps.forEach(app => {
+      app.unmount();
+    });
   });
 
   it("names each canvas from the indicator title", async () => {
