@@ -4,9 +4,9 @@
     "net11.0": {
       "FacioQuo.Stock.Indicators": {
         "type": "Direct",
-        "requested": "[3.1.0, )",
-        "resolved": "3.1.0",
-        "contentHash": "CjtuWQ0jYcyqu7qRMu8baCUW8CU7OVqz//fCXY8sAupOJmhGf81sUumspXAB8fn6iyZtiERee6R2dgSYTKbLDw=="
+        "requested": "[3.1.1, )",
+        "resolved": "3.1.1",
+        "contentHash": "MBLAZ2aCseCA7kr9rO4XF+9KNP4z1+brj+M8V90LeTsA72r8xqCs2W+30mMkOr1bJmXcQoHxhYni7CDz3brqUQ=="
       },
       "Roslynator.Analyzers": {
         "type": "Direct",

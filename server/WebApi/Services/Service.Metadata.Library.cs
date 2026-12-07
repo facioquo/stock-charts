@@ -52,6 +52,8 @@ public static class LibraryCatalog
     /// </summary>
     internal static readonly HashSet<(string Route, string LibraryName)> NotServed = [
         ("DYN", "kFactor"),
+        ("STO", "dFactor"),
+        ("STO", "kFactor"),
         ("STO", "smoothPeriods")
     ];
 
