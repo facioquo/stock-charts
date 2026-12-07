@@ -46,7 +46,7 @@ public class HttpQuoteStoreTests
 
         Mock<IHttpClientFactory> factoryMock = new();
         factoryMock
-            .Setup(f => f.CreateClient(HttpQuoteStore.HttpClientName))
+            .Setup(static f => f.CreateClient(HttpQuoteStore.HttpClientName))
             .Returns(client);
 
         return new HttpQuoteStore(factoryMock.Object, Mock.Of<ILogger<HttpQuoteStore>>());
@@ -70,7 +70,7 @@ public class HttpQuoteStoreTests
     public async Task OpenQuotesAsync_WhenPublished_ReturnsReadableStream()
     {
         // Arrange
-        const string payload = """[{"Timestamp":"2026-07-31T04:00:00Z"}]""";
+        const string payload = /*lang=json,strict*/ """[{"Timestamp":"2026-07-31T04:00:00Z"}]""";
         using StubHandler handler = new(HttpStatusCode.OK, payload);
         HttpQuoteStore store = CreateStore(handler);
 
@@ -110,7 +110,7 @@ public class HttpQuoteStoreTests
 
         Mock<IHttpClientFactory> factoryMock = new();
         factoryMock
-            .Setup(f => f.CreateClient(HttpQuoteStore.HttpClientName))
+            .Setup(static f => f.CreateClient(HttpQuoteStore.HttpClientName))
             .Returns(client);
 
         HttpQuoteStore store = new(factoryMock.Object, Mock.Of<ILogger<HttpQuoteStore>>());

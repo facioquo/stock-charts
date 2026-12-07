@@ -89,7 +89,7 @@ public static class LibraryCatalog
     };
 
     internal static readonly Dictionary<string, LibraryListing> LibraryListings
-        = Catalog.Get(Style.Series).ToDictionary(listing => listing.Uiid, StringComparer.Ordinal);
+        = Catalog.Get(Style.Series).ToDictionary(static listing => listing.Uiid, StringComparer.Ordinal);
 
     /// <summary>
     /// Builds the listing the API serves from the library listing the chart's route maps to.
@@ -106,6 +106,7 @@ public static class LibraryCatalog
     /// library does not list has no display name, or the chart type is unset and no result is one
     /// the library lists.
     /// </exception>
+    /// <param name="chart">How the demo charts the listing.</param>
     public static IndicatorListing Build(ChartListing chart)
     {
         ArgumentNullException.ThrowIfNull(chart);
@@ -167,12 +168,15 @@ public static class LibraryCatalog
     /// <summary>
     /// The library's category as the API names it: <c>VolumeBased</c> → <c>volume-based</c>.
     /// </summary>
+    /// <param name="source">The library listing.</param>
     internal static string CategoryOf(LibraryListing source)
         => JsonNamingPolicy.KebabCaseLower.ConvertName(source.Category.ToString());
 
     /// <summary>
     /// The library result a chart result draws, matched on its data name as the API serializes it.
     /// </summary>
+    /// <param name="source">The library listing.</param>
+    /// <param name="dataName">The chart result's data name, as the API serializes it.</param>
     internal static IndicatorResult? ResultOf(LibraryListing source, string dataName)
         => source.Results.FirstOrDefault(
             result => JsonNamingPolicy.CamelCase.ConvertName(result.DataName) == dataName);
@@ -181,6 +185,8 @@ public static class LibraryCatalog
     /// <c>overlay</c> when every charted result the library lists draws on price, otherwise
     /// <c>oscillator</c>; <c>null</c> when the library lists none of them.
     /// </summary>
+    /// <param name="source">The library listing.</param>
+    /// <param name="results">The results the chart draws.</param>
     internal static string? ChartTypeOf(LibraryListing source, IEnumerable<ChartResult> results)
     {
         List<string> panes = [.. results
@@ -196,6 +202,8 @@ public static class LibraryCatalog
     /// The library's description of the one pane besides price that the chart's results draw in,
     /// or <c>null</c> when the library does not list it.
     /// </summary>
+    /// <param name="source">The library listing.</param>
+    /// <param name="results">The results the chart draws.</param>
     internal static IndicatorPane? PaneOf(LibraryListing source, IEnumerable<ChartResult> results)
     {
         List<string> panes = [.. results
@@ -212,6 +220,7 @@ public static class LibraryCatalog
     /// <summary>
     /// The route segment of an endpoint, absolute or relative: <c>https://host/SMA/</c> → <c>SMA</c>.
     /// </summary>
+    /// <param name="endpoint">The endpoint URL.</param>
     internal static string RouteOf(string endpoint)
     {
         string path = endpoint.TrimEnd('/');

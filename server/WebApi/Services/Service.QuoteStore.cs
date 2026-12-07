@@ -25,6 +25,8 @@ public interface IQuoteStore
 /// resolves to an R2 bucket exposed to the container by the edge Worker's
 /// outbound handler, so no storage credentials ever enter the container.
 /// </summary>
+/// <param name="httpClientFactory">Creates the named quote-store client.</param>
+/// <param name="logger">Logger for fallbacks to the bundled dataset.</param>
 public sealed partial class HttpQuoteStore(
     IHttpClientFactory httpClientFactory,
     ILogger<HttpQuoteStore> logger) : IQuoteStore

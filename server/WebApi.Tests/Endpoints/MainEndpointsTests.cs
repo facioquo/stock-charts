@@ -24,7 +24,7 @@ public class MainEndpointsTests
             _quoteServiceMock.Object,
             Options.Create(new CacheSettings()),
             Options.Create(new ApiSettings()),
-            Mock.Of<IHostEnvironment>(e => e.EnvironmentName == Environments.Development),
+            Mock.Of<IHostEnvironment>(static e => e.EnvironmentName == Environments.Development),
             Mock.Of<ILogger<Main>>());
     }
 
@@ -50,7 +50,7 @@ public class MainEndpointsTests
         };
 
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         // Setup HttpContext for the controller
@@ -72,7 +72,7 @@ public class MainEndpointsTests
     {
         // Arrange
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync([new Bar(DateTime.UtcNow, 100m, 102m, 99m, 101m, 1_000_000)]);
 
         DefaultHttpContext httpContext = new();
@@ -101,7 +101,7 @@ public class MainEndpointsTests
         // Arrange — the service hands out the failover dataset itself when
         // stored quotes cannot be read.
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(QuoteBackup.BackupQuotes);
 
         DefaultHttpContext httpContext = new();
@@ -121,7 +121,7 @@ public class MainEndpointsTests
     {
         // Arrange
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(QuoteBackup.BackupQuotes);
 
         DefaultHttpContext httpContext = new();
@@ -143,7 +143,7 @@ public class MainEndpointsTests
         // Arrange — out of order, so the header must name the newest bar
         // rather than the last one listed.
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync([
                 new Bar(new DateTime(2026, 10, 6, 4, 0, 0, DateTimeKind.Utc), 100m, 102m, 99m, 101m, 1_000_000),
                 new Bar(new DateTime(2026, 10, 5, 4, 0, 0, DateTimeKind.Utc), 99m, 101m, 98m, 100m, 900_000)
@@ -166,7 +166,7 @@ public class MainEndpointsTests
     {
         // Arrange — the bundled backup dataset parses without a UTC marker.
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync([new Bar(new DateTime(2018, 12, 31), 100m, 102m, 99m, 101m, 1_000_000)]);
 
         DefaultHttpContext httpContext = new();
@@ -186,7 +186,7 @@ public class MainEndpointsTests
     {
         // Arrange
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
         DefaultHttpContext httpContext = new();
@@ -232,7 +232,7 @@ public class MainEndpointsTests
             _quoteServiceMock.Object,
             Options.Create(new CacheSettings()),
             Options.Create(new ApiSettings { PublicBaseUrl = "https://charts.stockindicators.dev/" }),
-            Mock.Of<IHostEnvironment>(e => e.EnvironmentName == Environments.Development),
+            Mock.Of<IHostEnvironment>(static e => e.EnvironmentName == Environments.Development),
             Mock.Of<ILogger<Main>>());
 
         DefaultHttpContext httpContext = new();
@@ -251,7 +251,7 @@ public class MainEndpointsTests
         OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
         List<Models.IndicatorListing> listings = Assert.IsType<IEnumerable<Models.IndicatorListing>>(okResult.Value, exactMatch: false).ToList();
         Assert.NotEmpty(listings);
-        Assert.All(listings, l => Assert.StartsWith("https://charts.stockindicators.dev/", l.Endpoint, StringComparison.Ordinal));
+        Assert.All(listings, static l => Assert.StartsWith("https://charts.stockindicators.dev/", l.Endpoint, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -260,7 +260,7 @@ public class MainEndpointsTests
         // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(50);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         DefaultHttpContext httpContext = new();
@@ -281,7 +281,7 @@ public class MainEndpointsTests
         // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(50);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         DefaultHttpContext httpContext = new();
@@ -302,7 +302,7 @@ public class MainEndpointsTests
         // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(50);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         DefaultHttpContext httpContext = new();
@@ -323,7 +323,7 @@ public class MainEndpointsTests
         // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(50);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         DefaultHttpContext httpContext = new();
@@ -344,7 +344,7 @@ public class MainEndpointsTests
         // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(50);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         DefaultHttpContext httpContext = new();
@@ -365,7 +365,7 @@ public class MainEndpointsTests
         // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(50);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         DefaultHttpContext httpContext = new();
@@ -386,7 +386,7 @@ public class MainEndpointsTests
         // Arrange — generate enough quotes so TakeLast(limitLast) has a first element
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         DefaultHttpContext httpContext = new();
@@ -404,7 +404,7 @@ public class MainEndpointsTests
         OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
         List<VwapResult> vwap = Assert.IsType<IEnumerable<VwapResult>>(okResult.Value, exactMatch: false).ToList();
         Assert.Equal(120, vwap.Count);
-        Assert.All(vwap, r => Assert.NotNull(r.Vwap));
+        Assert.All(vwap, static r => Assert.NotNull(r.Vwap));
         // Anchor contract: the line must begin at the first candle of the visible
         // window. A regression that anchors at the dataset origin (the prior bug
         // that stretched the shared x-axis and crushed every chart) would surface
@@ -418,7 +418,7 @@ public class MainEndpointsTests
         // Arrange — fewer quotes than the limitLast window; all should be visible
         List<Bar> sampleQuotes = GenerateSampleQuotes(50);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         DefaultHttpContext httpContext = new();
@@ -434,7 +434,7 @@ public class MainEndpointsTests
         OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
         List<VwapResult> vwap = Assert.IsType<IEnumerable<VwapResult>>(okResult.Value, exactMatch: false).ToList();
         Assert.Equal(50, vwap.Count);
-        Assert.All(vwap, r => Assert.NotNull(r.Vwap));
+        Assert.All(vwap, static r => Assert.NotNull(r.Vwap));
         // With fewer quotes than the window, the anchor falls on the very first quote.
         Assert.Equal(sampleQuotes.First().Timestamp, vwap.First().Timestamp);
     }
@@ -444,7 +444,7 @@ public class MainEndpointsTests
     {
         // Arrange
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
         DefaultHttpContext httpContext = new();
@@ -468,7 +468,7 @@ public class MainEndpointsTests
         // (high = base + 2, low = base - 2) the median collapses to base.
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         _controller.ControllerContext = new ControllerContext {
@@ -483,7 +483,7 @@ public class MainEndpointsTests
         OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
         List<TimeValue> values = Assert.IsType<IEnumerable<TimeValue>>(okResult.Value, exactMatch: false).ToList();
         Assert.Equal(120, values.Count);
-        Assert.All(values.Zip(sampleQuotes.TakeLast(120)), pair =>
+        Assert.All(values.Zip(sampleQuotes.TakeLast(120)), static pair =>
             Assert.Equal((double)(pair.Second.High + pair.Second.Low) / 2, pair.First.Value, 6));
     }
 
@@ -493,7 +493,7 @@ public class MainEndpointsTests
         // Arrange — HLC3 = (high + low + close) / 3.
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         _controller.ControllerContext = new ControllerContext {
@@ -507,7 +507,7 @@ public class MainEndpointsTests
         OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
         List<TimeValue> values = Assert.IsType<IEnumerable<TimeValue>>(okResult.Value, exactMatch: false).ToList();
         Assert.Equal(120, values.Count);
-        Assert.All(values.Zip(sampleQuotes.TakeLast(120)), pair =>
+        Assert.All(values.Zip(sampleQuotes.TakeLast(120)), static pair =>
             Assert.Equal((double)(pair.Second.High + pair.Second.Low + pair.Second.Close) / 3, pair.First.Value, 6));
     }
 
@@ -517,7 +517,7 @@ public class MainEndpointsTests
         // Arrange — OC2 = (open + close) / 2.
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         _controller.ControllerContext = new ControllerContext {
@@ -531,7 +531,7 @@ public class MainEndpointsTests
         OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
         List<TimeValue> values = Assert.IsType<IEnumerable<TimeValue>>(okResult.Value, exactMatch: false).ToList();
         Assert.Equal(120, values.Count);
-        Assert.All(values.Zip(sampleQuotes.TakeLast(120)), pair =>
+        Assert.All(values.Zip(sampleQuotes.TakeLast(120)), static pair =>
             Assert.Equal((double)(pair.Second.Open + pair.Second.Close) / 2, pair.First.Value, 6));
     }
 
@@ -541,7 +541,7 @@ public class MainEndpointsTests
         // Arrange — OHL3 = (open + high + low) / 3.
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         _controller.ControllerContext = new ControllerContext {
@@ -555,7 +555,7 @@ public class MainEndpointsTests
         OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
         List<TimeValue> values = Assert.IsType<IEnumerable<TimeValue>>(okResult.Value, exactMatch: false).ToList();
         Assert.Equal(120, values.Count);
-        Assert.All(values.Zip(sampleQuotes.TakeLast(120)), pair =>
+        Assert.All(values.Zip(sampleQuotes.TakeLast(120)), static pair =>
             Assert.Equal((double)(pair.Second.Open + pair.Second.High + pair.Second.Low) / 3, pair.First.Value, 6));
     }
 
@@ -565,7 +565,7 @@ public class MainEndpointsTests
         // Arrange — OHLC4 = (open + high + low + close) / 4.
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         _controller.ControllerContext = new ControllerContext {
@@ -579,7 +579,7 @@ public class MainEndpointsTests
         OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
         List<TimeValue> values = Assert.IsType<IEnumerable<TimeValue>>(okResult.Value, exactMatch: false).ToList();
         Assert.Equal(120, values.Count);
-        Assert.All(values.Zip(sampleQuotes.TakeLast(120)), pair =>
+        Assert.All(values.Zip(sampleQuotes.TakeLast(120)), static pair =>
             Assert.Equal((double)(pair.Second.Open + pair.Second.High + pair.Second.Low + pair.Second.Close) / 4, pair.First.Value, 6));
     }
 
@@ -590,7 +590,7 @@ public class MainEndpointsTests
         // of warmup, so generate well beyond that.
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         _controller.ControllerContext = new ControllerContext {
@@ -613,7 +613,7 @@ public class MainEndpointsTests
         // Arrange — monthly pivot points need at least two windows of warmup.
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         _controller.ControllerContext = new ControllerContext {
@@ -635,7 +635,7 @@ public class MainEndpointsTests
         // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         _controller.ControllerContext = new ControllerContext {
@@ -657,7 +657,7 @@ public class MainEndpointsTests
         // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         _controller.ControllerContext = new ControllerContext {
@@ -678,7 +678,7 @@ public class MainEndpointsTests
         // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         _controller.ControllerContext = new ControllerContext {
@@ -700,7 +700,7 @@ public class MainEndpointsTests
         // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         _controller.ControllerContext = new ControllerContext {
@@ -716,7 +716,7 @@ public class MainEndpointsTests
         OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
         List<HeikinAshiResult> ha = Assert.IsType<IEnumerable<HeikinAshiResult>>(okResult.Value, exactMatch: false).ToList();
         Assert.Equal(120, ha.Count);
-        Assert.All(ha, r => {
+        Assert.All(ha, static r => {
             Assert.NotEqual(default, r.Open);
             Assert.NotEqual(default, r.High);
             Assert.NotEqual(default, r.Low);
@@ -733,7 +733,7 @@ public class MainEndpointsTests
         // transform replaces them rather than coexisting (#498).
         Models.IndicatorListing listing = Metadata
             .IndicatorListing("https://localhost")
-            .Single(l => l.Uiid == "HEIKIN-ASHI");
+            .Single(static l => l.Uiid == "HEIKIN-ASHI");
 
         Assert.Equal("overlay", listing.ChartType);
         Models.IndicatorResultConfig result = Assert.Single(listing.Results);
@@ -747,7 +747,7 @@ public class MainEndpointsTests
         // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         _controller.ControllerContext = new ControllerContext {
@@ -763,7 +763,7 @@ public class MainEndpointsTests
         OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
         List<SmaAnalysisResult> analysis = Assert.IsType<IEnumerable<SmaAnalysisResult>>(okResult.Value, exactMatch: false).ToList();
         Assert.Equal(120, analysis.Count);
-        Assert.All(analysis, r => {
+        Assert.All(analysis, static r => {
             Assert.NotNull(r.Mad);
             Assert.NotNull(r.Mse);
             Assert.NotNull(r.Mape);
@@ -776,7 +776,7 @@ public class MainEndpointsTests
         // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
         _controller.ControllerContext = new ControllerContext {
@@ -818,12 +818,12 @@ public class MainEndpointsTests
         // renders one horizontal segment per month, so every result opts in.
         Models.IndicatorListing listing = Metadata
             .IndicatorListing("https://localhost")
-            .Single(l => l.Uiid == "PIVOT-POINTS");
+            .Single(static l => l.Uiid == "PIVOT-POINTS");
 
         // assert the count first so Assert.All cannot pass vacuously on an
         // empty result set (7 levels: R3-R1, PP, S1-S3).
         Assert.Equal(7, listing.Results.Count);
-        Assert.All(listing.Results, r => {
+        Assert.All(listing.Results, static r => {
             Assert.True(r.Segmented);
             Assert.Equal("step", r.SegmentMode);
         });
@@ -836,12 +836,12 @@ public class MainEndpointsTests
         // as ordinary continuous lines and must not be segmented.
         Models.IndicatorListing listing = Metadata
             .IndicatorListing("https://localhost")
-            .Single(l => l.Uiid == "ROLLING-PIVOTS");
+            .Single(static l => l.Uiid == "ROLLING-PIVOTS");
 
         // assert the count first so Assert.All cannot pass vacuously on an
         // empty result set (7 levels: R3-R1, PP, S1-S3).
         Assert.Equal(7, listing.Results.Count);
-        Assert.All(listing.Results, r => Assert.False(r.Segmented));
+        Assert.All(listing.Results, static r => Assert.False(r.Segmented));
     }
 
     [Fact]
@@ -849,11 +849,11 @@ public class MainEndpointsTests
     {
         Models.IndicatorListing listing = Metadata
             .IndicatorListing("https://localhost")
-            .Single(l => l.Uiid == "STDEV-CH");
+            .Single(static l => l.Uiid == "STDEV-CH");
 
         // upper, centerline, lower
         Assert.Equal(3, listing.Results.Count);
-        Assert.All(listing.Results, r => {
+        Assert.All(listing.Results, static r => {
             Assert.True(r.Segmented);
             Assert.Equal("slope", r.SegmentMode);
         });
@@ -888,7 +888,7 @@ public class MainEndpointsTests
         // the default feed.
         Assert.IsType<OkObjectResult>(result);
         _quoteServiceMock.Verify(
-            q => q.Get("SPY", It.IsAny<CancellationToken>()),
+            static q => q.GetQuotes("SPY", It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -912,13 +912,13 @@ public class MainEndpointsTests
             = Assert.IsType<IEnumerable<CorrResult>>(okResult.Value, exactMatch: false);
 
         List<double> correlations = results
-            .Where(r => r.Correlation is not null)
-            .Select(r => r.Correlation!.Value)
+            .Where(static r => r.Correlation is not null)
+            .Select(static r => r.Correlation!.Value)
             .ToList();
 
         Assert.NotEmpty(correlations);
-        Assert.All(correlations, c => Assert.InRange(c, -1d, 1d));
-        Assert.Contains(correlations, c => Math.Abs(c - 1d) > 1e-9);
+        Assert.All(correlations, static c => Assert.InRange(c, -1d, 1d));
+        Assert.Contains(correlations, static c => Math.Abs(c - 1d) > 1e-9);
     }
 
     [Fact]
@@ -940,12 +940,12 @@ public class MainEndpointsTests
             = Assert.IsType<IEnumerable<PrsResult>>(okResult.Value, exactMatch: false);
 
         List<double> percents = results
-            .Where(r => r.PrsPercent is not null)
-            .Select(r => r.PrsPercent!.Value)
+            .Where(static r => r.PrsPercent is not null)
+            .Select(static r => r.PrsPercent!.Value)
             .ToList();
 
         Assert.NotEmpty(percents);
-        Assert.Contains(percents, p => Math.Abs(p) > 1e-9);
+        Assert.Contains(percents, static p => Math.Abs(p) > 1e-9);
     }
 
     [Fact]
@@ -965,12 +965,12 @@ public class MainEndpointsTests
             = Assert.IsType<IEnumerable<BetaResult>>(okResult.Value, exactMatch: false);
 
         List<double> betas = results
-            .Where(r => r.Beta is not null)
-            .Select(r => r.Beta!.Value)
+            .Where(static r => r.Beta is not null)
+            .Select(static r => r.Beta!.Value)
             .ToList();
 
         Assert.NotEmpty(betas);
-        Assert.Contains(betas, b => Math.Abs(b - 1d) > 1e-9);
+        Assert.Contains(betas, static b => Math.Abs(b - 1d) > 1e-9);
     }
 
     // When storage is unreachable the benchmark symbol has no failover dataset,
@@ -1027,11 +1027,11 @@ public class MainEndpointsTests
     private void SetupBenchmarkQuotes(IReadOnlyList<Bar> evaluated, IReadOnlyList<Bar> benchmark)
     {
         _quoteServiceMock
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(evaluated);
 
         _quoteServiceMock
-            .Setup(q => q.Get("SPY", It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes("SPY", It.IsAny<CancellationToken>()))
             .ReturnsAsync(benchmark);
 
         _controller.ControllerContext = new ControllerContext {

@@ -293,7 +293,7 @@
     },
     {
       "label": "Lint: Backend .NET (check)",
-      "detail": "Verify .NET formatting and style with dotnet format (Roslynator analyzers run in the build)",
+      "detail": "Verify .NET formatting and style with dotnet format (every analyzer finding, hidden severity up)",
       "dependsOn": ["Lint: Backend .NET format"],
       "group": "test",
       "problemMatcher": "$msCompile"
@@ -309,7 +309,7 @@
       "label": "Lint: Backend .NET format",
       "detail": "Verify code formatting and style with 'dotnet format'",
       "type": "shell",
-      "command": "dotnet format --verify-no-changes --severity info --no-restore",
+      "command": "dotnet format --verify-no-changes --severity hidden --no-restore",
       "group": "test",
       "problemMatcher": "$msCompile"
     },
@@ -317,7 +317,7 @@
       "label": "Lint: Backend .NET format (fix)",
       "detail": "Fix code formatting and style with 'dotnet format'",
       "type": "shell",
-      "command": "dotnet format --severity info --no-restore",
+      "command": "dotnet format --severity hidden --no-restore",
       "group": "none",
       "problemMatcher": "$msCompile"
     },

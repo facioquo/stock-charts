@@ -26,14 +26,14 @@ public class BatchEndpointTests
     {
         Mock<IQuoteService> quoteService = _quoteService;
         quoteService
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(Quotes(120));
 
         _controller = new Main(
             quoteService.Object,
             Options.Create(new CacheSettings()),
             Options.Create(new ApiSettings()),
-            Mock.Of<IHostEnvironment>(e => e.EnvironmentName == Environments.Development),
+            Mock.Of<IHostEnvironment>(static e => e.EnvironmentName == Environments.Development),
             Mock.Of<ILogger<Main>>()) {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -43,24 +43,28 @@ public class BatchEndpointTests
     private Task<IActionResult> Batch(string[]? selections)
     {
         _controller.Request.QueryString = QueryString.Create(
-            (selections ?? []).Select(value => new KeyValuePair<string, string?>("s", value)));
+            (selections ?? []).Select(static value => new KeyValuePair<string, string?>("s", value)));
         return _controller.GetIndicatorBatch();
     }
 
     private static List<Bar> Quotes(int count)
         => [.. Enumerable.Range(0, count)
-            .Select(i => new Bar(
+            .Select(static i => new Bar(
                 new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(i),
                 100m + i, 102m + i, 99m + i, 101m + i, 1_000_000 + i))];
 
     private static List<object> Items(object? value)
         => [.. ((IEnumerable)value!).Cast<object>()];
 
+    /// <summary>One batch item's rows, serialized so two items compare by value.</summary>
+    private static string Rows(List<object> items, int index)
+        => JsonSerializer.Serialize(Property(items[index], "Data"));
+
     private static object? Property(object item, string name)
         => item.GetType().GetProperty(name)!.GetValue(item);
 
     private static List<object?> Statuses(IEnumerable<object> items)
-        => [.. items.Select(item => Property(item, "Status"))];
+        => [.. items.Select(static item => Property(item, "Status"))];
 
     [Fact]
     public async Task Batch_ReturnsEverySelectionInRequestOrder()
@@ -81,7 +85,7 @@ public class BatchEndpointTests
         using JsonDocument json = JsonDocument.Parse(JsonSerializer.Serialize(ok.Value, WebJson));
         JsonElement[] items = [.. json.RootElement.EnumerateArray()];
 
-        Assert.Equal(selections, items.Select(item => item.GetProperty("selection").GetString()));
+        Assert.Equal(selections, items.Select(static item => item.GetProperty("selection").GetString()));
         Assert.True(items[0].GetProperty("data")[0].TryGetProperty("slope", out _));
         Assert.True(items[1].GetProperty("data")[0].TryGetProperty("adx", out _));
         Assert.True(items[2].GetProperty("data")[0].TryGetProperty("rsi", out _));
@@ -130,7 +134,7 @@ public class BatchEndpointTests
     public async Task Batch_FromFailover_IsNotStored()
     {
         _quoteService
-            .Setup(q => q.Get(It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(QuoteBackup.BackupQuotes);
 
         IActionResult result = await Batch(["ADX?lookbackPeriods=14", "ADL"]);
@@ -181,7 +185,7 @@ public class BatchEndpointTests
     public async Task Batch_BindsEnumParametersByName()
     {
         _quoteService
-            .Setup(q => q.Get(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Quotes(120));
 
         IActionResult result = await Batch(
@@ -195,7 +199,7 @@ public class BatchEndpointTests
     public async Task Batch_RejectsAnUndefinedEnumNumberAndAnOverflowingNumber()
     {
         _quoteService
-            .Setup(q => q.Get(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(static q => q.GetQuotes(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Quotes(120));
 
         // "99" parses as an enum but names no member; the second overflows int.
@@ -248,11 +252,10 @@ public class BatchEndpointTests
 
         List<object> items = Items(ok.Value);
         Assert.Equal(4, items.Count);
-        string rows(int i) => JsonSerializer.Serialize(Property(items[i], "Data"));
-        Assert.Equal(rows(0), rows(1));
-        Assert.Equal(rows(0), rows(3));
-        Assert.NotEqual(rows(0), rows(2));
-        _quoteService.Verify(q => q.Get(It.IsAny<CancellationToken>()), Times.Exactly(2));
+        Assert.Equal(Rows(items, 0), Rows(items, 1));
+        Assert.Equal(Rows(items, 0), Rows(items, 3));
+        Assert.NotEqual(Rows(items, 0), Rows(items, 2));
+        _quoteService.Verify(static q => q.GetQuotes(It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
     [Fact]
@@ -297,14 +300,14 @@ public class BatchEndpointTests
     public void Batch_RunsExactlyTheCatalogsIndicatorRoutes()
     {
         string[] advertised = [.. Metadata.IndicatorListing(string.Empty)
-            .Select(listing => listing.Endpoint.Trim('/'))
+            .Select(static listing => listing.Endpoint.Trim('/'))
             .Distinct(StringComparer.OrdinalIgnoreCase)];
 
         string[] actions = [.. typeof(Main).GetMethods()
-            .Where(m => m.DeclaringType == typeof(Main) && m.ReturnType == typeof(Task<IActionResult>))
-            .Select(m => m.GetCustomAttributes(typeof(HttpGetAttribute), false).Cast<HttpGetAttribute>().SingleOrDefault()?.Template)
+            .Where(static m => m.DeclaringType == typeof(Main) && m.ReturnType == typeof(Task<IActionResult>))
+            .Select(static m => m.GetCustomAttributes(typeof(HttpGetAttribute), false).Cast<HttpGetAttribute>().SingleOrDefault()?.Template)
             .OfType<string>()
-            .Where(route => route is not ("" or "quotes" or "indicators" or "indicators/batch"))];
+            .Where(static route => route is not ("" or "quotes" or "indicators" or "indicators/batch"))];
 
         Assert.Empty(advertised.Except(actions, StringComparer.OrdinalIgnoreCase));
         Assert.Empty(actions.Except(advertised, StringComparer.OrdinalIgnoreCase));

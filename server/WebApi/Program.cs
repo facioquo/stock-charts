@@ -33,9 +33,9 @@ if (allowedOrigins.Length > 0)
             // No AllowCredentials: the API is fully anonymous (no cookies or
             // auth), so advertising credentialed CORS would only widen what a
             // compromised allowed origin could attempt.
-            cors.AllowAnyHeader();
-            cors.AllowAnyMethod();
-            cors.WithOrigins(allowedOrigins)
+            cors.AllowAnyHeader()
+                .AllowAnyMethod()
+                .WithOrigins(allowedOrigins)
                 .SetIsOriginAllowedToAllowWildcardSubdomains()
                 .WithExposedHeaders(WebApi.Controllers.Main.QuotesAsOfHeader);
         });

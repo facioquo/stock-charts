@@ -50,7 +50,7 @@ public class UtilitiesTests
         const BarInterval unsupportedPeriod = BarInterval.Month;
 
         // Act & Assert
-        ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() => Utilities.ToTimeSpan(unsupportedPeriod));
+        ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(static () => Utilities.ToTimeSpan(unsupportedPeriod));
         Assert.Equal("periodSize", exception.ParamName);
         Assert.Contains("Unsupported BarInterval value", exception.Message);
         Assert.Contains("Month", exception.Message);

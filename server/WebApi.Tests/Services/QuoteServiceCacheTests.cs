@@ -22,7 +22,7 @@ public class QuoteServiceCacheTests
     {
         Mock<IQuoteStore> storeMock = new();
         storeMock
-            .Setup(s => s.OpenQuotesAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(static s => s.OpenQuotesAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((Stream?)null);
 
         return storeMock;
@@ -42,15 +42,15 @@ public class QuoteServiceCacheTests
             Options.Create(new CacheSettings()));
 
         // Act
-        IEnumerable<Bar> first = await service.Get("QQQ", CancellationToken.None);
-        IEnumerable<Bar> second = await service.Get("QQQ", CancellationToken.None);
+        IEnumerable<Bar> first = await service.GetQuotes("QQQ", CancellationToken.None);
+        IEnumerable<Bar> second = await service.GetQuotes("QQQ", CancellationToken.None);
 
         // Assert — both calls return the same cached instance, and storage was
         // consulted exactly once across the two requests.
         Assert.NotEmpty(first);
         Assert.Same(first, second);
         storeMock.Verify(
-            s => s.OpenQuotesAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            static s => s.OpenQuotesAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -68,19 +68,19 @@ public class QuoteServiceCacheTests
             Options.Create(new CacheSettings()));
 
         // Act — each distinct symbol is loaded once; repeats are cache hits.
-        await service.Get("QQQ", CancellationToken.None);
-        await service.Get("SPY", CancellationToken.None);
-        await service.Get("QQQ", CancellationToken.None);
-        await service.Get("SPY", CancellationToken.None);
+        await service.GetQuotes("QQQ", CancellationToken.None);
+        await service.GetQuotes("SPY", CancellationToken.None);
+        await service.GetQuotes("QQQ", CancellationToken.None);
+        await service.GetQuotes("SPY", CancellationToken.None);
 
         // Assert — two distinct symbols means two storage reads, not four, and
         // each read is for the symbol it was cached under (not e.g. both reads
         // for the same symbol by coincidence of count).
         storeMock.Verify(
-            s => s.OpenQuotesAsync("QQQ", It.IsAny<CancellationToken>()),
+            static s => s.OpenQuotesAsync("QQQ", It.IsAny<CancellationToken>()),
             Times.Once);
         storeMock.Verify(
-            s => s.OpenQuotesAsync("SPY", It.IsAny<CancellationToken>()),
+            static s => s.OpenQuotesAsync("SPY", It.IsAny<CancellationToken>()),
             Times.Once);
     }
 }

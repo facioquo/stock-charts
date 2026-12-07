@@ -6,8 +6,8 @@ namespace WebApi.Services;
 
 public interface IQuoteService
 {
-    Task<IEnumerable<Bar>> Get(CancellationToken ct);
-    Task<IEnumerable<Bar>> Get(string symbol, CancellationToken ct);
+    Task<IEnumerable<Bar>> GetQuotes(CancellationToken ct);
+    Task<IEnumerable<Bar>> GetQuotes(string symbol, CancellationToken ct);
 }
 
 public partial class QuoteService(
@@ -30,9 +30,10 @@ public partial class QuoteService(
     /// <summary>
     /// Get default quotes
     /// </summary>
+    /// <param name="ct">Cancellation token</param>
     /// <returns cref="Bar">List of default quotes</returns>
-    public async Task<IEnumerable<Bar>> Get(CancellationToken ct)
-        => await Get(defaultSymbol, ct);
+    public async Task<IEnumerable<Bar>> GetQuotes(CancellationToken ct)
+        => await GetQuotes(defaultSymbol, ct);
 
     /// <summary>
     /// Get quotes for a specific symbol, served from an in-memory cache so the
@@ -41,7 +42,9 @@ public partial class QuoteService(
     /// </summary>
     /// <param name="symbol">"SPY" or "QQQ" only, for now</param>
     /// <param name="ct">Cancellation token</param>
-    public async Task<IEnumerable<Bar>> Get(string symbol, CancellationToken ct)
+    /// <exception cref="ArgumentNullException"><paramref name="symbol"/> is <c>null</c>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="symbol"/> is not <c>SPY</c> or <c>QQQ</c>.</exception>
+    public async Task<IEnumerable<Bar>> GetQuotes(string symbol, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(symbol);
 
@@ -121,7 +124,7 @@ public partial class QuoteService(
             return null;
         }
 
-        return quotes.OrderBy(x => x.Timestamp).ToList();
+        return quotes.OrderBy(static x => x.Timestamp).ToList();
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "No quotes found in stored dataset for {Symbol}")]
