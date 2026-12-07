@@ -21,7 +21,7 @@ const RESTORE_TIMEOUT_MS = 15_000;
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
-      reject(new Error(`Timed out after ${ms} ms`));
+      reject(new Error(`Timed out after ${String(ms)} ms`));
     }, ms);
     promise.then(
       value => {
@@ -87,7 +87,9 @@ export class ChartController {
   constructor(api: ApiClient = apiClient) {
     this.api = api;
     this.chartManager = new ChartManager({ settings: this.chartSettings });
-    this.unsubscribeResize = subscribeResize(dimensions => this.onWindowResize(dimensions));
+    this.unsubscribeResize = subscribeResize(dimensions => {
+      this.onWindowResize(dimensions);
+    });
   }
 
   private get chartSettings(): ChartSettings {
@@ -115,7 +117,9 @@ export class ChartController {
 
   private setState(patch: Partial<ChartState>): void {
     this.state = { ...this.state, ...patch };
-    this.listeners.forEach(l => l());
+    this.listeners.forEach(l => {
+      l();
+    });
   }
 
   destroy(): void {
@@ -157,7 +161,7 @@ export class ChartController {
       results: edited.results.map(result => ({
         ...result,
         label:
-          listing.results?.find(config => config.dataName === result.dataName)?.tooltipTemplate ??
+          listing.results.find(config => config.dataName === result.dataName)?.tooltipTemplate ??
           result.label
       }))
     };

@@ -1,11 +1,14 @@
 {
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "strict": true,
-    "skipLibCheck": true,
-    "lib": ["ES2022", "DOM"]
+    "lib": ["ES2022", "DOM"],
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true
   },
-  "include": ["**/*.ts", "**/*.vue", "env.d.ts", ".vitepress/**/*.ts"]
+  "include": ["env.d.ts", ".vitepress/**/*.ts", "examples/**/*.ts"]
 }

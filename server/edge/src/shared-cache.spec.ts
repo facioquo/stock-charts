@@ -96,7 +96,7 @@ function envWith(
               customMetadata: {
                 computedAt: String(entry.computedAt),
                 headers: JSON.stringify([
-                  ["cache-control", `public, max-age=${entry.maxAge / 1000}`],
+                  ["cache-control", `public, max-age=${String(entry.maxAge / 1000)}`],
                   ["vary", "Origin"]
                 ])
               }

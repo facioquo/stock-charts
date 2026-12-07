@@ -68,7 +68,7 @@ export function inRange(
   if (!bounds) return false;
 
   return (
-    (skipX || (x != null && x >= bounds.left && x <= bounds.right)) &&
-    (skipY || (y != null && y >= bounds.top && y <= bounds.bottom))
+    (skipX || (x >= bounds.left && x <= bounds.right)) &&
+    (skipY || (y >= bounds.top && y <= bounds.bottom))
   );
 }

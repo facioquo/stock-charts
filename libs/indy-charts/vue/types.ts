@@ -5,7 +5,7 @@ export type IndyChartsVueApiOptions = ApiClientConfig;
 
 export interface StockIndicatorChartConfig {
   id?: string;
-  uiid?: string;
+  uiid?: string | undefined;
   title?: string;
   params?: Record<string, number>;
   results?: string[];
@@ -107,7 +107,7 @@ export function chartSettingsFromOptions(
     showTooltips: options.defaults?.showTooltips ?? DEFAULT_SHOW_TOOLTIPS,
     showRightAxisLabels: options.defaults?.showRightAxisLabels,
     showSeriesLegend: options.defaults?.showSeriesLegend,
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- intentional: treats empty string as absent (consistent with getThemeColors falsy check)
-    background: background || themeBg
+    // An empty string counts as absent, matching getThemeColors.
+    background: background === undefined || background === "" ? themeBg : background
   };
 }

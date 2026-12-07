@@ -355,7 +355,17 @@ components:
 
         Documented from observed responses. The library's own `IndicatorDataRow.candle` is typed `Bar`, which these fields extend rather than contradict — a consumer reading the type alone would not know they arrive.
       required:
-        [size, body, upperWick, lowerWick, bodyPct, upperWickPct, lowerWickPct, isBullish, isBearish]
+        [
+          size,
+          body,
+          upperWick,
+          lowerWick,
+          bodyPct,
+          upperWickPct,
+          lowerWickPct,
+          isBullish,
+          isBearish
+        ]
       properties:
         size:
           type: number

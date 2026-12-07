@@ -9,22 +9,31 @@ export default defineConfig({
     outDir: "dist/app",
     sourcemap: true,
     chunkSizeWarningLimit: 1000,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes("node_modules")) {
-            if (id.includes("react") || id.includes("react-dom") || id.includes("react-router")) {
-              return "vendor-react";
+        codeSplitting: {
+          groups: [
+            {
+              name(id) {
+                if (!id.includes("node_modules")) return null;
+                if (
+                  id.includes("react") ||
+                  id.includes("react-dom") ||
+                  id.includes("react-router")
+                ) {
+                  return "vendor-react";
+                }
+                if (
+                  id.includes("@facioquo/indy-charts") ||
+                  id.includes("chart.js") ||
+                  id.includes("chartjs")
+                ) {
+                  return "vendor-charting";
+                }
+                return "vendor";
+              }
             }
-            if (
-              id.includes("@facioquo/indy-charts") ||
-              id.includes("chart.js") ||
-              id.includes("chartjs")
-            ) {
-              return "vendor-charting";
-            }
-            return "vendor";
-          }
+          ]
         }
       }
     }

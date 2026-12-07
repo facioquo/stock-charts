@@ -239,12 +239,12 @@ export class ApiClient {
     if (!response.ok) {
       let body: string | undefined;
       try {
-        body = (await response.text())?.trim() || undefined;
+        body = (await response.text()).trim() || undefined;
       } catch {
         // Body may be unreadable (already consumed, or test stub without text()).
         body = undefined;
       }
-      throw new ApiError(`Request failed: ${response.status}`, response.status, url, body);
+      throw new ApiError(`Request failed: ${String(response.status)}`, response.status, url, body);
     }
     return (await response.json()) as T;
   }
@@ -252,7 +252,9 @@ export class ApiClient {
   private buildApiUrl(endpoint: string, params: URLSearchParams): string {
     const baseUrl = env.api.endsWith("/") ? env.api : `${env.api}/`;
     const url = new URL(endpoint, baseUrl);
-    params.forEach((value, key) => url.searchParams.set(key, value));
+    params.forEach((value, key) => {
+      url.searchParams.set(key, value);
+    });
     return url.toString();
   }
 

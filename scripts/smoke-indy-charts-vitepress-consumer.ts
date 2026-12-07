@@ -1,19 +1,23 @@
-import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "fs";
-import { tmpdir } from "os";
-import path from "path";
-import { spawnSync } from "child_process";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 const workspaceRoot = path.resolve(import.meta.dirname, "..");
 const tempRoot = mkdtempSync(path.join(tmpdir(), "indy-charts-consumer-"));
 const packDir = path.join(tempRoot, "tarballs");
 const consumerDir = path.join(tempRoot, "consumer");
-const pnpmCli = process.env["npm_execpath"];
+const pnpmCli = locatePnpmCli();
 
-if (!pnpmCli) {
-  throw new Error("Unable to locate the pnpm CLI. Run this smoke test through pnpm.");
+function locatePnpmCli(): string {
+  const execPath = process.env["npm_execpath"];
+  if (!execPath) {
+    throw new Error("Unable to locate the pnpm CLI. Run this smoke test through pnpm.");
+  }
+  return execPath;
 }
 
-function runPnpm(args, cwd = workspaceRoot) {
+function runPnpm(args: string[], cwd = workspaceRoot): void {
   // pnpm may be a native binary (e.g. @pnpm/exe) rather than a JS wrapper.
   // Run it directly in that case; otherwise invoke it via Node.js.
   const isJsWrapper =
@@ -30,16 +34,18 @@ function runPnpm(args, cwd = workspaceRoot) {
   }
 
   if (result.status !== 0) {
-    throw new Error(`pnpm ${args.join(" ")} failed with exit code ${result.status ?? "unknown"}`);
+    throw new Error(
+      `pnpm ${args.join(" ")} failed with exit code ${String(result.status ?? "unknown")}`
+    );
   }
 }
 
-function packageFileSpec(fromDir, filePath) {
+function packageFileSpec(fromDir: string, filePath: string): string {
   const relativePath = path.relative(fromDir, filePath).replaceAll(path.sep, "/");
   return `file:${relativePath.startsWith(".") ? relativePath : `./${relativePath}`}`;
 }
 
-function packedTarball(packageName) {
+function packedTarball(packageName: string): string {
   const fileNamePrefix = packageName.replace("@", "").replace("/", "-");
   const match = readdirSync(packDir).find(
     fileName => fileName.startsWith(fileNamePrefix) && fileName.endsWith(".tgz")

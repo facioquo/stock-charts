@@ -21,12 +21,10 @@ export function applyFinancialElementTheme(palette: FinancialPalette): void {
 
 /** Applies baseline performance-safe financial chart options. */
 export function buildFinancialChartOptions(base: ChartOptions): ChartOptions {
+  const { tooltip, ...otherPlugins } = base.plugins ?? {};
   const options: ChartOptions = {
     ...base,
-    plugins: {
-      ...base.plugins,
-      tooltip: base.plugins?.tooltip ? { ...base.plugins.tooltip } : undefined
-    }
+    plugins: tooltip ? { ...otherPlugins, tooltip: { ...tooltip } } : otherPlugins
   };
 
   options.animation = false;

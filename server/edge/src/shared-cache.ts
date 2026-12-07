@@ -122,7 +122,7 @@ export async function readShared(
     return undefined;
   }
 
-  headers.set("cache-control", cacheControl.replace(/max-age=\d+/, `max-age=${seconds}`));
+  headers.set("cache-control", cacheControl.replace(/max-age=\d+/, `max-age=${String(seconds)}`));
   return new Response(object.body, { status: 200, headers });
 }
 

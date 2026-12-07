@@ -50,7 +50,7 @@ export function ColorSwatchPicker({
           value={value}
           disabled={disabled}
           leadingVisual={<ColorSwatch color={value} />}
-          validationStatus={showError ? "error" : undefined}
+          {...(showError ? { validationStatus: "error" as const } : {})}
           aria-invalid={showError}
           aria-describedby={showError ? errorId : undefined}
           pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3}|[A-Fa-f0-9]{8})$"

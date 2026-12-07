@@ -45,6 +45,8 @@ permissions:
   contents: read
 
 env:
+  # Node.js for the plan and publish jobs, which have no checkout to read
+  # devEngines.runtime from. Keep it equal to package.json's.
   NODE_VERSION: 26
   # The PR screenshot tool (`facioquo-pr-screenshots` in @facioquo/design-system),
   # installed by both plan and publish. One value, because plan computes the
@@ -90,22 +92,28 @@ jobs:
       current: ${{ steps.plan.outputs.current }}
 
     steps:
-      - name: Setup Node.js
+      # No checkout, so no package.json to read the pins from: the latest
+      # pnpm and NODE_VERSION, which only install the screenshot tool.
+      - name: Setup pnpm and Node.js
         continue-on-error: true
         timeout-minutes: 2
-        uses: actions/setup-node@v7
+        uses: pnpm/setup@v3
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          registry-url: https://npm.pkg.github.com
-          scope: "@facioquo"
+          version: latest
+          runtime: node@${{ env.NODE_VERSION }}
+          install: false
 
-      # The same pinned tool as the publish job, installed the same way.
+      # The same pinned tool as the publish job, installed the same way: in an
+      # empty directory, with install scripts and peers off.
       - name: Install the screenshot tool
         continue-on-error: true
         timeout-minutes: 2
         env:
-          NODE_AUTH_TOKEN: ${{ github.token }}
-        run: npm install --ignore-scripts --omit=peer --no-audit --no-fund --prefix "$RUNNER_TEMP/tool" "@facioquo/design-system@$SCREENSHOT_TOOL_VERSION"
+          pnpm_config__auth: |
+            {"https://npm.pkg.github.com": {"@facioquo": {"authToken": ${{ toJSON(github.token) }}}}}
+        run: |
+          mkdir -p "$RUNNER_TEMP/tool"
+          pnpm add --dir "$RUNNER_TEMP/tool" --ignore-scripts --config.auto-install-peers=false "@facioquo/design-system@$SCREENSHOT_TOOL_VERSION"
 
       # What the scenes render from: the React site with its bundled snapshot,
       # the chart libraries it builds, the capture spec and its config, the
@@ -154,21 +162,16 @@ jobs:
           ref: ${{ matrix.side == 'before' && github.event.pull_request.base.sha || '' }}
           persist-credentials: false
 
-      - name: Setup pnpm
+      # pnpm and Node.js come from `packageManager` and `devEngines.runtime`
+      # in the checked-out package.json, so each side uses its own pins.
+      - name: Setup pnpm and Node.js
         id: setup-pnpm
         continue-on-error: ${{ matrix.side == 'before' }}
-        uses: pnpm/action-setup@v6
+        uses: pnpm/setup@v3
         with:
-          run_install: false
-
-      - name: Setup Node.js
-        id: setup-node-js
-        continue-on-error: ${{ matrix.side == 'before' }}
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
+          cache: true
+          save-cache: false
+          install: false
 
       - name: Install dependencies
         id: install-dependencies
@@ -252,19 +255,23 @@ jobs:
           name: pr-screenshots-before
           path: ${{ runner.temp }}/pr-screenshots/before
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
+      # No checkout here either: the latest pnpm and NODE_VERSION.
+      - name: Setup pnpm and Node.js
+        uses: pnpm/setup@v3
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          registry-url: https://npm.pkg.github.com
-          scope: "@facioquo"
+          version: latest
+          runtime: node@${{ env.NODE_VERSION }}
+          install: false
 
       # Installed in a step of its own with install scripts off, so no
       # dependency runs code while installing.
       - name: Install the screenshot tool
         env:
-          NODE_AUTH_TOKEN: ${{ github.token }}
-        run: npm install --ignore-scripts --omit=peer --no-audit --no-fund --prefix "$RUNNER_TEMP/tool" "@facioquo/design-system@$SCREENSHOT_TOOL_VERSION"
+          pnpm_config__auth: |
+            {"https://npm.pkg.github.com": {"@facioquo": {"authToken": ${{ toJSON(github.token) }}}}}
+        run: |
+          mkdir -p "$RUNNER_TEMP/tool"
+          pnpm add --dir "$RUNNER_TEMP/tool" --ignore-scripts --config.auto-install-peers=false "@facioquo/design-system@$SCREENSHOT_TOOL_VERSION"
 
       # Plan's keys: the base's scenes are stored and read by content key, and
       # both keys are recorded in the description for the next push's plan.

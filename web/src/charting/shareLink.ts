@@ -96,7 +96,7 @@ function decodeEntry(entry: unknown, listings: readonly IndicatorListing[]): Ind
 
   const values = new Map(pairs.filter(isParamPair));
   const overrides: Record<string, number> = {};
-  for (const config of listing.parameters ?? []) {
+  for (const config of listing.parameters) {
     const value = values.get(config.paramName);
     if (value === undefined || !Number.isFinite(value)) continue;
     if (config.dataType === "int" && !Number.isInteger(value)) continue;

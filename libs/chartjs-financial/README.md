@@ -32,7 +32,7 @@ Chart.register(...registerables);
 registerFinancialCharts();
 
 // Create a candlestick chart
-const chart = new Chart(ctx, {
+export const chart = new Chart(ctx, {
   type: "candlestick",
   data: {
     datasets: [
@@ -54,7 +54,7 @@ const chart = new Chart(ctx, {
 ### Candlestick
 
 ```typescript
-const chart = new Chart(ctx, {
+export const chart = new Chart(ctx, {
   type: "candlestick",
   data: {
     datasets: [
@@ -67,7 +67,7 @@ const chart = new Chart(ctx, {
 ### OHLC
 
 ```typescript
-const chart = new Chart(ctx, {
+export const chart = new Chart(ctx, {
   type: "ohlc",
   data: {
     datasets: [

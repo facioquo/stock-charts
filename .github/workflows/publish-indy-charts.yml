@@ -19,9 +19,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  NODE_VERSION: 26
-
 permissions:
   contents: read
 
@@ -44,23 +41,18 @@ jobs:
         with:
           fetch-depth: 0 # changesets diffs against the base branch
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          run_install: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-          cache-dependency-path: pnpm-lock.yaml
-          registry-url: https://npm.pkg.github.com
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      # No cache: a store restored into a job holding `packages: write` is a
+      # path from any branch that can write the cache into a release.
+      # pnpm and Node.js come from `packageManager` and `devEngines.runtime`.
+      # `pnpm_config__auth` carries the @facioquo scope's token, read from the
+      # environment, so no .npmrc holds it.
+      - name: Setup pnpm, Node.js, and dependencies
+        uses: pnpm/setup@v3
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          pnpm_config__auth: |
+            {"https://npm.pkg.github.com": {"@facioquo": {"authToken": ${{ toJSON(secrets.GITHUB_TOKEN) }}}}}
+        with:
+          require-lockfile: true
 
       # indy-charts bundles chartjs-financial into its dist, so that builds first.
       - name: Build and test the package
@@ -71,15 +63,18 @@ jobs:
 
       # v2 is required by @changesets/cli v3, and renames every input v1 used.
       # The token goes to `github-token`; v2 dropped the GITHUB_TOKEN env var.
-      # npm auth comes from actions/setup-node's registry-url above, since v2
-      # no longer writes .npmrc from NPM_TOKEN.
+      # `pnpm exec`, never a package.json script: pnpm 12 drops
+      # `pnpm_config__auth` from a script's environment, so `changeset publish`
+      # run through the root `changeset` script would reach the registry with
+      # no token.
       - name: Open the version pull request, or publish
         uses: changesets/action@v2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          version-script: pnpm changeset version
-          publish-script: pnpm changeset publish
+          version-script: pnpm exec changeset version
+          publish-script: pnpm exec changeset publish
           commit-message: "chore: Version packages"
           pr-title: "chore: Version packages"
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          pnpm_config__auth: |
+            {"https://npm.pkg.github.com": {"@facioquo": {"authToken": ${{ toJSON(secrets.GITHUB_TOKEN) }}}}}

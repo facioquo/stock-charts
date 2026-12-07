@@ -17,7 +17,9 @@ export class FinancialElement extends Element {
   declare high: number;
   declare open: number;
   declare close: number;
-  declare direction: "up" | "down" | "unchanged";
+  // Unset until the controller first updates the element; draw() then
+  // falls back to comparing open and close.
+  declare direction: "up" | "down" | "unchanged" | undefined;
   declare width: number;
 
   height(): number {

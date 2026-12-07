@@ -46,7 +46,7 @@ chart.chart?.update("none");
 Without an API to compute indicators server-side, you can do it inline. EMA is just a recurrence:
 
 ```typescript
-function computeEma(closes: number[], period: number): number[] {
+export function computeEma(closes: number[], period: number): number[] {
   if (!Number.isInteger(period) || period <= 0) {
     throw new Error(`EMA period must be a positive integer, got ${period}`);
   }
@@ -72,7 +72,7 @@ Then wrap the result into a Chart.js line dataset on the price y-axis:
 ```typescript
 import type { ChartDataset, ScatterDataPoint } from "chart.js";
 
-function buildEmaDataset(quotes: Bar[], period: number): ChartDataset<"line", ScatterDataPoint[]> {
+export function buildEmaDataset(quotes: Bar[], period: number): ChartDataset<"line", ScatterDataPoint[]> {
   const ema = computeEma(quotes.map(q => q.close), period);
   return {
     type: "line",

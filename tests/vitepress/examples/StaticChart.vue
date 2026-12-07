@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from "vue";
 
-import {
-  OverlayChart,
-  loadStaticQuotes,
-  setupIndyCharts,
-  type Bar
-} from "@facioquo/indy-charts";
+import { OverlayChart, loadStaticQuotes, setupIndyCharts, type Bar } from "@facioquo/indy-charts";
 
 import type { ChartDataset, ScatterDataPoint } from "chart.js";
 

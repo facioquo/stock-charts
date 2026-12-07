@@ -1,5 +1,6 @@
 import { useSyncExternalStore, type ReactNode } from "react";
-import { BaseStyles, ThemeProvider } from "@primer/react";
+import { BaseStyles } from "@primer/react";
+import { ThemeProvider } from "@primer/react/next";
 
 import { getSettings, subscribeToTheme } from "../services/userPrefs";
 

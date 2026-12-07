@@ -1,9 +1,33 @@
-import { createDefaultSelection } from "@facioquo/indy-charts";
+import {
+  createDefaultSelection,
+  type IndicatorParamConfig,
+  type IndicatorResultConfig
+} from "@facioquo/indy-charts";
 import { describe, expect, it } from "vitest";
 
 import type { IndicatorListing } from "../types/chart.types";
 
 import { buildShareUrl, decodeSelections, encodeSelections, SHARE_PARAM } from "./shareLink";
+
+const smaParameter: IndicatorParamConfig = {
+  paramName: "lookbackPeriods",
+  displayName: "Lookback",
+  dataType: "int",
+  minimum: 1,
+  maximum: 250,
+  defaultValue: 20
+};
+
+const smaResult: IndicatorResultConfig = {
+  displayName: "SMA",
+  tooltipTemplate: "SMA",
+  dataName: "sma",
+  dataType: "number",
+  lineType: "solid",
+  stack: "",
+  defaultColor: "#0000ff",
+  lineWidth: 2
+};
 
 const sma: IndicatorListing = {
   name: "SMA",
@@ -14,28 +38,9 @@ const sma: IndicatorListing = {
   chartType: "overlay",
   order: 1,
   chartConfig: null,
-  parameters: [
-    {
-      paramName: "lookbackPeriods",
-      displayName: "Lookback",
-      dataType: "int",
-      minimum: 1,
-      maximum: 250,
-      defaultValue: 20
-    }
-  ],
-  results: [
-    {
-      displayName: "SMA",
-      tooltipTemplate: "SMA",
-      dataName: "sma",
-      dataType: "number",
-      lineType: "solid",
-      defaultColor: "#0000ff",
-      lineWidth: 2
-    }
-  ]
-} as unknown as IndicatorListing;
+  parameters: [smaParameter],
+  results: [smaResult]
+};
 
 const obv: IndicatorListing = {
   ...sma,
@@ -50,7 +55,7 @@ const bands: IndicatorListing = {
   ...sma,
   uiid: "BANDS",
   parameters: ["a", "b"].map(paramName => ({
-    ...(sma.parameters?.[0] ?? {}),
+    ...smaParameter,
     paramName,
     minimum: 1,
     maximum: 10,
@@ -63,7 +68,7 @@ const duo: IndicatorListing = {
   uiid: "DUO",
   parameters: [],
   results: ["one", "two"].map(dataName => ({
-    ...(sma.results?.[0] ?? {}),
+    ...smaResult,
     dataName
   }))
 };
@@ -183,7 +188,7 @@ describe("share link encoding", () => {
     const encoded = encodeSelections([createDefaultSelection(bands, { b: 7, a: 3 })], [bands]);
     const reordered: IndicatorListing = {
       ...bands,
-      parameters: [...(bands.parameters ?? [])].reverse()
+      parameters: [...bands.parameters].reverse()
     };
 
     const [decoded] = decodeSelections(encoded, [reordered]);
@@ -201,7 +206,7 @@ describe("share link encoding", () => {
     const encoded = encodeSelections([selection], [duo]);
     const reordered: IndicatorListing = {
       ...duo,
-      results: [...(duo.results ?? [])].reverse()
+      results: [...duo.results].reverse()
     };
 
     const [decoded] = decodeSelections(encoded, [reordered]);
@@ -213,7 +218,7 @@ describe("share link encoding", () => {
   it("compares a style with the default of the same result when the catalog reordered results", () => {
     const colored: IndicatorListing = {
       ...duo,
-      results: (duo.results ?? []).map((result, index) => ({
+      results: duo.results.map((result, index) => ({
         ...result,
         defaultColor: index === 0 ? "#111111" : "#222222"
       }))
@@ -224,7 +229,7 @@ describe("share link encoding", () => {
     if (one) one.color = "#222222";
     const reordered: IndicatorListing = {
       ...colored,
-      results: [...(colored.results ?? [])].reverse()
+      results: [...colored.results].reverse()
     };
 
     const [decoded] = decodeSelections(encodeSelections([saved], [reordered]), [colored]);

@@ -33,26 +33,16 @@
     "NOTICE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "format": "prettier --write \"**/*.{ts,json}\"",
-    "format:check": "prettier --check \"**/*.{ts,json}\"",
-    "typecheck": "tsc --noEmit -p tsconfig.eslint.json",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
     "chart.js": "^4.5.1"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
-    "@vitest/eslint-plugin": "1.6.28",
-    "eslint": "^10.16.0",
-    "eslint-config-prettier": "^10.1.9",
-    "jiti": "^2.7.0",
-    "typescript-eslint": "^8.74.0",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
   }

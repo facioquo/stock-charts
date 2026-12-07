@@ -73,7 +73,7 @@ export function baseOverlayOptions(volumeAxisSize: number, settings: ChartSettin
   if (y) {
     y.ticks.callback = (value, index, values) => {
       if (index === 0 || index === values.length - 1) return null;
-      return "$" + value;
+      return "$" + String(value);
     };
   }
 

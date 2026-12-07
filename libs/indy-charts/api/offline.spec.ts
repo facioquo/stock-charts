@@ -38,7 +38,8 @@ function listing(uiid: string, endpoint: string, defaultValue?: number): Indicat
 const quotes = [
   { timestamp: "2024-01-02T00:00:00.000Z", open: 1, high: 2, low: 0.5, close: 1.5, volume: 10 }
 ];
-const catalog = [listing("SMA", `${API}/SMA/`, 20), listing("OBV", `${API}/OBV/`)];
+const smaListing = listing("SMA", `${API}/SMA/`, 20);
+const catalog = [smaListing, listing("OBV", `${API}/OBV/`)];
 
 /** A fetch stub serving fixed JSON bodies by URL; any other URL rejects like a dead origin. */
 function serve(routes: Record<string, unknown>): void {
@@ -69,12 +70,19 @@ function stubSession(seed: Record<string, unknown> = {}): void {
   });
 }
 
+const smaParam = {
+  paramName: "lookbackPeriods",
+  displayName: "L",
+  minimum: 1,
+  maximum: 9,
+  value: 20
+};
 const smaSelection = {
   ucid: "u",
   uiid: "SMA",
   label: "SMA",
   chartType: "overlay" as const,
-  params: [{ paramName: "lookbackPeriods", displayName: "L", minimum: 1, maximum: 9, value: 20 }],
+  params: [smaParam],
   results: []
 };
 
@@ -187,7 +195,7 @@ describe("offlineFallback", () => {
       ],
       results: []
     };
-    expect(await client.getSelectionData(selection, catalog[0])).toHaveLength(1);
+    expect(await client.getSelectionData(selection, smaListing)).toHaveLength(1);
 
     expect(onOffline.mock.calls.map(([context]) => context)).toEqual([
       "quotes",
@@ -269,7 +277,7 @@ describe("offlineFallback", () => {
       file: `${SNAPSHOT}/SMA/lookbackPeriods=20.json`,
       good: [{ timestamp: "x", sma: 1 }],
       run: (client: ReturnType<typeof createApiClient>) =>
-        client.getSelectionData(smaSelection, catalog[0])
+        client.getSelectionData(smaSelection, smaListing)
     }
   ];
 
@@ -532,7 +540,7 @@ describe("createOfflineSnapshot", () => {
     const selection = {
       ...smaSelection,
       uiid: "WIDE",
-      params: [{ ...smaSelection.params[0], maximum: 1e22, value: 1e21 }]
+      params: [{ ...smaParam, maximum: 1e22, value: 1e21 }]
     };
 
     expect(await client.getSelectionData(selection, wide)).toHaveLength(1);

@@ -41,7 +41,8 @@ describe("RouteError", () => {
   it("explains a stale chunk after a deploy and reloads on click", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const reload = vi.fn();
-    vi.stubGlobal("location", { ...window.location, reload });
+    // Copies the location's own fields; a spread would read the same ones.
+    vi.stubGlobal("location", Object.assign({}, window.location, { reload }));
 
     renderFailingRoute(new TypeError("Failed to fetch dynamically imported module: /assets/x.js"));
 

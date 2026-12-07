@@ -52,7 +52,9 @@ describe("isApiRoute", () => {
     // The controller is the source of truth for what the API serves; any route
     // this check refused would 404 at the edge without reaching it.
     const source = readFileSync(endpointsPath, "utf8") + readFileSync(batchEndpointsPath, "utf8");
-    const named = [...source.matchAll(/\[HttpGet\("([^"]*)"\)\]/g)].map(match => `/${match[1]}`);
+    const named = [...source.matchAll(/\[HttpGet\("([^"]*)"\)\]/g)].map(
+      match => `/${match[1] ?? ""}`
+    );
     const routes = source.includes("[HttpGet]") ? ["/", ...named] : named;
 
     expect(routes.length).toBeGreaterThan(50);

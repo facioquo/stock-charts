@@ -79,7 +79,7 @@ export function getLineSample(
 
   return {
     borderBottomColor: result.color,
-    borderBottomWidth: `${width}px`,
+    borderBottomWidth: `${String(width)}px`,
     borderBottomStyle: style
   };
 }

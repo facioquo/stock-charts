@@ -42,7 +42,7 @@ export class ApiContainer extends Container<Env> {
     // `env`, which is only available once the base constructor has run.
     this.envVars = {
       ASPNETCORE_ENVIRONMENT: "Production",
-      ASPNETCORE_URLS: `http://+:${this.defaultPort}`,
+      ASPNETCORE_URLS: `http://+:${String(this.defaultPort)}`,
       // ASP.NET Core binds `__` to configuration section separators.
       Quotes__BaseUrl: `http://${QUOTES_HOST}/`,
       Api__PublicBaseUrl: env.PUBLIC_BASE_URL ?? ""

@@ -13,7 +13,7 @@ const settings: ChartSettings = { isDarkTheme: false, showTooltips: true };
 function yTickCallback() {
   const options = baseOscillatorOptions(settings);
   const y = options.scales?.["y"];
-  const raw = y && "ticks" in y ? y.ticks?.callback : undefined;
+  const raw = y && "ticks" in y ? y.ticks.callback : undefined;
   if (typeof raw !== "function") {
     throw new Error("y-axis tick callback is not configured");
   }

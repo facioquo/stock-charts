@@ -17,6 +17,9 @@ Enable developers to quickly evaluate and understand the FacioQuo.Stock.Indicato
 ```text
 stock-charts/
 ├── package.json              # Root workspace config
+├── eslint.config.ts          # The one ESLint config for every package, script, and Markdown fence
+├── tsconfig.base.json        # Strictness every package tsconfig extends
+├── tsconfig.json             # Root tooling: eslint.config.ts and scripts/
 ├── pnpm-workspace.yaml       # pnpm workspace definition
 ├── .changeset/               # Pending release notes for @facioquo/indy-charts
 ├── Charts.sln                # .NET solution file
@@ -50,7 +53,7 @@ stock-charts/
 │   ├── playwright/           # End-to-end tests against web + VitePress
 │   └── vitepress/            # Docs site (Cloudflare Pages) + indy-charts integration host
 ├── docs/                     # Documentation
-├── scripts/                  # Setup and utility scripts
+├── scripts/                  # TypeScript utility scripts, run by tsx from package.json scripts
 └── .github/
     └── workflows/            # CI/CD configs
 ```
@@ -76,11 +79,12 @@ pnpm run build:prod           # Production build with optimizations
 dotnet build Charts.sln       # Build .NET solution
 
 # Code quality
-pnpm run format               # Format all code (Prettier for frontend, dotnet format for backend)
+pnpm run format               # Format all code (Prettier for code, JSON, and YAML; dotnet format for .NET)
 pnpm run format:check         # Check formatting without changes
-pnpm run lint                 # Lint all workspaces (ESLint, Roslynator, markdownlint)
+pnpm run lint                 # lint:ts, lint:prettier, lint:md, lint:css, lint:dotnet, then typecheck
 pnpm run lint:fix             # Auto-fix linting issues
-pnpm run typecheck            # Typecheck every TypeScript workspace, spec files included
+pnpm run lint:ts              # ESLint over the whole repository, warnings fail
+pnpm run typecheck            # Typecheck the root tooling and every workspace, spec files included
 
 # Testing
 pnpm run test                 # Run all tests (frontend + backend)
@@ -102,11 +106,20 @@ pnpm --filter @stock-charts/web run <command>      # Run command in web workspac
 
 ## Code style
 
+### Lint and TypeScript baseline
+
+- **One ESLint config**: the root `eslint.config.ts` lints every package, script, and TypeScript fence in Markdown. It uses typescript-eslint's `strictTypeChecked` with the project service, so every linted file belongs to its package's `tsconfig.json`. Packages have no ESLint config or `lint` script of their own.
+- **One strictness baseline**: every `tsconfig.json` extends `tsconfig.base.json`, which adds `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` to `strict`. A library's `tsconfig.build.json` narrows its `tsconfig.json` to the shipped files.
+- **No suppressions**: no `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, or `prettier-ignore`. Fix the code instead of loosening a rule.
+- **Formatting split**: Prettier formats code, JSON, and YAML; markdownlint formats Markdown, so `.prettierignore` skips `*.md`.
+- **pnpm for every Node.js command**: `pnpm run <script>`, `pnpm exec <declared tool>`, or `pnpm dlx <tool>` for an ad hoc one; never `npx` or `npm exec`. Repository scripts are TypeScript run by `tsx` from a `package.json` script, which CI steps and VS Code tasks call.
+- **Workflows**: actionlint, with ShellCheck, checks `.github/workflows/` in CI. Each job sets up with `pnpm/setup`, which reads Node.js from `devEngines.runtime`, and takes registry auth from a step-level `pnpm_config__auth`.
+
 ### Frontend (TypeScript/React)
 
 **Good example:**
 
-```typescript
+```tsx
 // ✅ Hooks-based state, strict types, explicit error handling
 import { useState, useEffect } from "react";
 
@@ -135,13 +148,13 @@ export function ChartComponent({ symbol }: ChartProps) {
     };
   }, [symbol]);
 
-  return <canvas id="chartOverlay" />;
+  return isLoading ? <p>Loading…</p> : <canvas id="chartOverlay" data-bars={data.length} />;
 }
 ```
 
 **Bad example:**
 
-```typescript
+```tsx
 // ❌ No types, vague names, no cleanup, no error handling
 export function Chart({ s }) {
   const [data, setData] = useState();
@@ -149,6 +162,8 @@ export function Chart({ s }) {
   useEffect(() => {
     api.get("/data/" + s).then(r => setData(r));
   }, []);
+
+  return <pre>{data}</pre>;
 }
 ```
 
@@ -382,7 +397,7 @@ Typical lifecycle:
 ## VS Code integration
 
 - **Tasks**: `Ctrl+Shift+P` → "Tasks: Run Task" for common operations
-- **Formatting**: Auto-format on save (Prettier for frontend, dotnet format for backend)
+- **Formatting**: Auto-format on save (Prettier for code, JSON, and YAML; dotnet format for .NET)
 - **Extensions**: ESLint, Prettier, C# Dev Kit, Containers (Docker tooling for `wrangler dev`)
 - **Debugging**: F5 launches the Web API directly on <https://localhost:5001>; "Attach to .NET process" attaches to an already-running host.
 - **Problem panel**: Navigate errors and warnings efficiently

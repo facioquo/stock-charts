@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { assert, describe, it, expect } from "vitest";
 import { type ScatterDataPoint } from "chart.js";
 import {
   processQuoteData,
@@ -138,7 +138,7 @@ describe("processQuoteData", () => {
     const quotes = [makeQuote("2024-06-15T00:00:00Z")];
     const { priceData } = processQuoteData(quotes);
 
-    expect(priceData[0].x).toBe(new Date("2024-06-15T00:00:00Z").valueOf());
+    expect(priceData[0]?.x).toBe(new Date("2024-06-15T00:00:00Z").valueOf());
   });
 
   it("calculates volumeAxisSize as 20× average volume", () => {
@@ -165,8 +165,8 @@ describe("processQuoteData", () => {
     const { priceData } = processQuoteData(quotes);
 
     expect(priceData).toHaveLength(3);
-    expect(priceData[0].c).toBe(50);
-    expect(priceData[2].c).toBe(70);
+    expect(priceData[0]?.c).toBe(50);
+    expect(priceData[2]?.c).toBe(70);
   });
 
   it("handles zero volume correctly without division error", () => {
@@ -191,7 +191,7 @@ describe("buildDataPoints", () => {
     const { dataPoints } = buildDataPoints(data, result, listing);
 
     expect(dataPoints).toHaveLength(1);
-    expect(dataPoints[0].y).toBe(55.5);
+    expect(dataPoints[0]?.y).toBe(55.5);
   });
 
   it("uses NaN for null/undefined values", () => {
@@ -206,7 +206,9 @@ describe("buildDataPoints", () => {
     const { dataPoints } = buildDataPoints(data, result, listing);
 
     expect(dataPoints).toHaveLength(3);
-    dataPoints.forEach(dp => expect(dp.y).toBeNaN());
+    dataPoints.forEach(dp => {
+      expect(dp.y).toBeNaN();
+    });
   });
 
   it("converts date strings to epoch timestamps", () => {
@@ -216,7 +218,7 @@ describe("buildDataPoints", () => {
 
     const { dataPoints } = buildDataPoints(data, result, listing);
 
-    expect(dataPoints[0].x).toBe(new Date("2024-06-15T00:00:00Z").valueOf());
+    expect(dataPoints[0]?.x).toBe(new Date("2024-06-15T00:00:00Z").valueOf());
   });
 
   it("returns empty arrays for empty data", () => {
@@ -285,7 +287,7 @@ describe("buildDataPoints", () => {
     const { dataPoints, pointColor, pointRotation } = buildDataPoints(data, result, listing);
 
     // match=100 → bullish → green, rotation 0, yValue = 0.99 * candle.low
-    expect(dataPoints[0].y).toBeCloseTo(0.99 * candle.low);
+    expect(dataPoints[0]?.y).toBeCloseTo(0.99 * candle.low);
     expect(pointColor[0]).toBe("#2E7D32"); // COLORS.GREEN
     expect(pointRotation[0]).toBe(0);
   });
@@ -299,7 +301,7 @@ describe("buildDataPoints", () => {
     const { dataPoints, pointColor, pointRotation } = buildDataPoints(data, result, listing);
 
     // match=-100 → bearish → red, rotation 180, yValue = 1.01 * candle.high
-    expect(dataPoints[0].y).toBeCloseTo(1.01 * candle.high);
+    expect(dataPoints[0]?.y).toBeCloseTo(1.01 * candle.high);
     expect(pointColor[0]).toBe("#DD2C00"); // COLORS.RED
     expect(pointRotation[0]).toBe(180);
   });
@@ -591,8 +593,8 @@ describe("addExtraBars", () => {
 
     addExtraBars(dataPoints, 2);
 
-    expect(dataPoints[1].y).toBeNaN();
-    expect(dataPoints[2].y).toBeNaN();
+    expect(dataPoints[1]?.y).toBeNaN();
+    expect(dataPoints[2]?.y).toBeNaN();
   });
 
   it("handles empty dataPoints array (falls back to today)", () => {
@@ -621,7 +623,7 @@ describe("addExtraBars", () => {
     addExtraBars(dataPoints, 5);
 
     for (let i = 1; i < dataPoints.length; i++) {
-      expect(dataPoints[i].x as number).toBeGreaterThan(dataPoints[i - 1].x as number);
+      expect(dataPoints[i]?.x as number).toBeGreaterThan(dataPoints[i - 1]?.x as number);
     }
   });
 
@@ -633,7 +635,7 @@ describe("addExtraBars", () => {
 
     addExtraBars(dataPoints, 1);
 
-    const nextDate = new Date(dataPoints[1].x as number);
+    const nextDate = new Date(dataPoints[1]?.x as number);
     // Should be Monday (day 1) in UTC — addExtraBars advances via setUTCDate.
     expect(nextDate.getUTCDay()).toBe(1);
   });
@@ -723,11 +725,11 @@ describe("buildFinancialDataPoints", () => {
     const points = buildFinancialDataPoints(rows, result);
 
     expect(points).toHaveLength(2);
-    expect(points[0].o).toBeNaN();
-    expect(points[0].h).toBeNaN();
-    expect(points[0].l).toBeNaN();
-    expect(points[0].c).toBeNaN();
-    expect(points[1].c).toBe(103);
+    expect(points[0]?.o).toBeNaN();
+    expect(points[0]?.h).toBeNaN();
+    expect(points[0]?.l).toBeNaN();
+    expect(points[0]?.c).toBeNaN();
+    expect(points[1]?.c).toBe(103);
   });
 
   it("treats explicit null OHLC as a gap, the same as a missing field", () => {
@@ -741,8 +743,8 @@ describe("buildFinancialDataPoints", () => {
     const points = buildFinancialDataPoints(rows, result);
 
     expect(points).toHaveLength(2);
-    expect(points[0].l).toBeNaN();
-    expect(points[1].l).toBe(99);
+    expect(points[0]?.l).toBeNaN();
+    expect(points[1]?.l).toBe(99);
   });
 
   it("keeps every slot when a single bar in a long series is unusable", () => {
@@ -757,16 +759,17 @@ describe("buildFinancialDataPoints", () => {
       close: 103 + i
     }));
     const holed = rows[150];
-    rows[150] = { timestamp: holed.timestamp, open: null, high: null, low: null, close: null };
+    assert.isDefined(holed);
+    rows[150] = { ...holed, open: null, high: null, low: null, close: null };
 
     const points = buildFinancialDataPoints(rows, result);
 
     expect(points).toHaveLength(300);
-    expect(points[150].l).toBeNaN();
+    expect(points[150]?.l).toBeNaN();
     expect(points.filter(p => Number.isNaN(p.l))).toHaveLength(1);
     // Neighbours keep their own values, and every slot keeps its own x.
-    expect(points[149].l).toBe(99 + 149);
-    expect(points[151].l).toBe(99 + 151);
+    expect(points[149]?.l).toBe(99 + 149);
+    expect(points[151]?.l).toBe(99 + 151);
     expect(points.map(p => p.x)).toEqual(rows.map(r => new Date(r.timestamp as string).valueOf()));
   });
 
@@ -797,13 +800,13 @@ describe("addExtraFinancialBars", () => {
 
     expect(points).toHaveLength(3);
     // Friday → Monday → Tuesday (weekend skipped)
-    expect(points[1].x).toBe(new Date("2024-06-17T00:00:00Z").valueOf());
-    expect(points[2].x).toBe(new Date("2024-06-18T00:00:00Z").valueOf());
+    expect(points[1]?.x).toBe(new Date("2024-06-17T00:00:00Z").valueOf());
+    expect(points[2]?.x).toBe(new Date("2024-06-18T00:00:00Z").valueOf());
     [points[1], points[2]].forEach(p => {
-      expect(p.o).toBeNaN();
-      expect(p.h).toBeNaN();
-      expect(p.l).toBeNaN();
-      expect(p.c).toBeNaN();
+      expect(p?.o).toBeNaN();
+      expect(p?.h).toBeNaN();
+      expect(p?.l).toBeNaN();
+      expect(p?.c).toBeNaN();
     });
   });
 

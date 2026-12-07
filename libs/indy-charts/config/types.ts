@@ -76,14 +76,14 @@ export interface ChartSettings {
    * Whether to render mirrored right-axis tick labels.
    * Gridlines still render when disabled.
    */
-  showRightAxisLabels?: boolean;
+  showRightAxisLabels?: boolean | undefined;
   /**
    * Name each line of a multi-line oscillator pane in its legend, after the
    * indicator label. Single-line panes keep the indicator label alone.
    */
-  showSeriesLegend?: boolean;
+  showSeriesLegend?: boolean | undefined;
   /** Optional override for annotation and axis-label backdrop background color. */
-  background?: string;
+  background?: string | undefined;
 }
 
 // LISTING
@@ -133,7 +133,7 @@ export interface IndicatorResultConfig {
   stack: string;
   lineWidth: number | null;
   defaultColor: string;
-  fill?: ChartFill | null;
+  fill?: ChartFill | null | undefined;
   /**
    * Optional per-result z-order override (Chart.js dataset `order`: lower draws
    * on top, higher draws behind). The API does not currently emit this, so it is
@@ -179,7 +179,7 @@ export interface IndicatorParam {
   displayName: string;
   minimum: number;
   maximum: number;
-  value?: number;
+  value?: number | undefined;
 }
 
 export interface IndicatorResult {

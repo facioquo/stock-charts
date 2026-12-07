@@ -21,7 +21,7 @@ Create an API client pointed at your stock-charts API endpoint:
 ```typescript
 import { createApiClient } from "@facioquo/indy-charts";
 
-const api = createApiClient({
+export const api = createApiClient({
   baseUrl: "https://api.example.com"
 });
 ```
@@ -73,7 +73,8 @@ Overlay indicators (EMA, SMA, Bollinger Bands, …) render on the same canvas as
 import { createDefaultSelection, loadStaticIndicatorData } from "@facioquo/indy-charts";
 
 const listings = await api.getListings();
-const emaListing = listings.find(l => l.uiid === "EMA")!;
+const emaListing = listings.find(l => l.uiid === "EMA");
+if (!emaListing) throw new Error("EMA is not in the catalog");
 const emaSelection = createDefaultSelection(emaListing, { lookbackPeriods: 20 });
 
 const emaRows = loadStaticIndicatorData(
@@ -97,7 +98,8 @@ Oscillators (RSI, MACD, Stochastic, …) render in their **own** canvas. Add a s
 The setup is identical until the last call — instead of `displaySelection` drawing on the overlay, you also call `createOscillator` with the oscillator canvas:
 
 ```typescript
-const rsiListing = listings.find(l => l.uiid === "RSI")!;
+const rsiListing = listings.find(l => l.uiid === "RSI");
+if (!rsiListing) throw new Error("RSI is not in the catalog");
 const rsiSelection = createDefaultSelection(rsiListing, { lookbackPeriods: 14 });
 
 const rsiRows = loadStaticIndicatorData(

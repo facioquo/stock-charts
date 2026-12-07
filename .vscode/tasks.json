@@ -219,9 +219,9 @@
       "label": "Lint: All (check)",
       "detail": "Run all linting and formatting checks (ESLint, Prettier, Roslynator, dotnet format, markdownlint, stylelint)",
       "dependsOn": [
-        "Lint: Website (check)",
-        "Lint: Indy-Charts (check)",
-        "Lint: Edge worker (check)",
+        "Lint: TypeScript (check)",
+        "Lint: Prettier (check)",
+        "Lint: Typecheck",
         "Lint: Backend .NET (check)",
         "Lint: Markdown (check)",
         "Lint: Stylelint (check)"
@@ -240,11 +240,10 @@
     },
     {
       "label": "Lint: All code (fix)",
-      "detail": "Auto-fix Website (ESLint + Prettier), Backend (Roslynator + dotnet format), and CSS (stylelint) code",
+      "detail": "Auto-fix TypeScript (ESLint), formatting (Prettier), Backend (Roslynator + dotnet format), and CSS (stylelint)",
       "dependsOn": [
-        "Lint: Website (fix)",
-        "Lint: Indy-Charts (fix)",
-        "Lint: Edge worker (fix)",
+        "Lint: TypeScript (fix)",
+        "Lint: Prettier (fix)",
         "Lint: Backend .NET (fix)",
         "Lint: Stylelint (fix)"
       ],
@@ -253,51 +252,43 @@
       "problemMatcher": ["$tsc", "$markdownlint"]
     },
     {
-      "label": "Lint: Website (check)",
-      "detail": "Check web formatting and CSS with Prettier and stylelint",
+      "label": "Lint: TypeScript (check)",
+      "detail": "Check every package, script, and Markdown code fence with the root ESLint config",
       "type": "shell",
-      "command": "pnpm run format:web:check && pnpm run lint:css",
+      "command": "pnpm run lint:ts",
       "group": "test",
       "problemMatcher": "$eslint-stylish"
     },
     {
-      "label": "Lint: Website (fix)",
-      "detail": "Auto-format web code with Prettier and fix CSS with stylelint",
+      "label": "Lint: TypeScript (fix)",
+      "detail": "Auto-fix ESLint findings across the repository",
       "type": "shell",
-      "command": "pnpm run format:web && pnpm run lint:css:fix",
-      "group": "none",
-      "problemMatcher": "$tsc"
-    },
-    {
-      "label": "Lint: Indy-Charts (check)",
-      "detail": "Check indy-charts TypeScript library code with ESLint",
-      "type": "shell",
-      "command": "pnpm --filter @facioquo/indy-charts run lint --max-warnings=0",
-      "group": "test",
-      "problemMatcher": "$eslint-stylish"
-    },
-    {
-      "label": "Lint: Indy-Charts (fix)",
-      "detail": "Auto-fix indy-charts TypeScript library code with ESLint",
-      "type": "shell",
-      "command": "pnpm --filter @facioquo/indy-charts run lint:fix",
+      "command": "pnpm run lint:ts:fix",
       "group": "none",
       "problemMatcher": "$eslint-stylish"
     },
     {
-      "label": "Lint: Edge worker (check)",
-      "detail": "Check edge worker formatting (Prettier) and types (tsc)",
+      "label": "Lint: Prettier (check)",
+      "detail": "Check formatting of code, JSON, and YAML with Prettier",
       "type": "shell",
-      "command": "pnpm --filter @stock-charts/edge run format:check && pnpm --filter @stock-charts/edge run typecheck",
+      "command": "pnpm run lint:prettier",
       "group": "test",
-      "problemMatcher": "$tsc"
+      "problemMatcher": []
     },
     {
-      "label": "Lint: Edge worker (fix)",
-      "detail": "Auto-format edge worker code with Prettier",
+      "label": "Lint: Prettier (fix)",
+      "detail": "Format code, JSON, and YAML with Prettier",
       "type": "shell",
-      "command": "pnpm --filter @stock-charts/edge run format",
+      "command": "pnpm run lint:prettier:fix",
       "group": "none",
+      "problemMatcher": []
+    },
+    {
+      "label": "Lint: Typecheck",
+      "detail": "Typecheck the root tooling and every workspace package",
+      "type": "shell",
+      "command": "pnpm run typecheck",
+      "group": "test",
       "problemMatcher": "$tsc"
     },
     {
@@ -638,8 +629,8 @@
       "label": "Stop: Edge worker",
       "detail": "Stop the local Worker dev server (frees default port 8787)",
       "type": "shell",
-      "command": "npx",
-      "args": ["kill-port", "8787"],
+      "command": "pnpm",
+      "args": ["dlx", "kill-port", "8787"],
       "presentation": {
         "clear": false,
         "reveal": "silent"
@@ -650,8 +641,8 @@
       "label": "Stop: Website dev server",
       "detail": "Stop the React (Vite) dev server (attempts to free default port 4200)",
       "type": "shell",
-      "command": "npx",
-      "args": ["kill-port", "4200"],
+      "command": "pnpm",
+      "args": ["dlx", "kill-port", "4200"],
       "presentation": {
         "clear": true,
         "reveal": "always"
@@ -662,8 +653,8 @@
       "label": "Stop: VitePress chart demo dev server",
       "detail": "Stop VitePress demo servers (dev port 4300, preview port 4301, test preview port 4302)",
       "type": "shell",
-      "command": "npx",
-      "args": ["kill-port", "4300", "4301", "4302"],
+      "command": "pnpm",
+      "args": ["dlx", "kill-port", "4300", "4301", "4302"],
       "presentation": {
         "clear": true,
         "reveal": "always"

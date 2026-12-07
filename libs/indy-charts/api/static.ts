@@ -20,7 +20,7 @@ export function loadStaticQuotes(quotes: Bar[]): Bar[] {
 function normalizeTimestamp(value: Date | string, index: number): Date {
   if (value instanceof Date) {
     if (Number.isNaN(value.getTime())) {
-      throw new Error(`Invalid timestamp at index ${index}: "${value.toString()}"`);
+      throw new Error(`Invalid timestamp at index ${String(index)}: "${value.toString()}"`);
     }
     return value;
   }
@@ -30,7 +30,7 @@ function normalizeTimestamp(value: Date | string, index: number): Date {
 function parseTimestamp(value: string, index: number): Date {
   const date = new Date(value.trim());
   if (Number.isNaN(date.getTime())) {
-    throw new Error(`Invalid timestamp at index ${index}: "${value}"`);
+    throw new Error(`Invalid timestamp at index ${String(index)}: "${value}"`);
   }
   return date;
 }

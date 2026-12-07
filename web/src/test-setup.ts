@@ -2,17 +2,29 @@ import "@testing-library/jest-dom/vitest";
 
 // jsdom lacks the layout APIs Primer's overlays and responsive hooks call; these
 // stand-ins report no media match and no size changes.
+class InertMediaQueryList implements MediaQueryList {
+  readonly matches = false;
+  onchange = null;
+  constructor(readonly media: string) {}
+  addListener(): void {
+    // Never matches, so never notifies.
+  }
+  removeListener(): void {
+    // Nothing was registered.
+  }
+  addEventListener(): void {
+    // Never matches, so never notifies.
+  }
+  removeEventListener(): void {
+    // Nothing was registered.
+  }
+  dispatchEvent(): boolean {
+    return false;
+  }
+}
+
 if (typeof window.matchMedia !== "function") {
-  window.matchMedia = (query: string): MediaQueryList => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    dispatchEvent: () => false
-  });
+  window.matchMedia = (query: string): MediaQueryList => new InertMediaQueryList(query);
 }
 
 // Primer's tooltips use the popover API; without it they load a polyfill that

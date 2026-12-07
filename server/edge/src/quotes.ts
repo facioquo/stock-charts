@@ -161,7 +161,7 @@ async function fetchBars(
     });
 
     if (!response.ok) {
-      throw new Error(`Alpaca responded ${response.status}: ${await response.text()}`);
+      throw new Error(`Alpaca responded ${String(response.status)}: ${await response.text()}`);
     }
 
     const payload = await response.json<AlpacaBarsResponse>();
@@ -179,7 +179,7 @@ async function fetchBars(
   // never fire — say so loudly if it does rather than publish partial data.
   if (pageToken != null && pageToken !== "") {
     throw new Error(
-      `Alpaca pagination exceeded ${MAX_PAGES} pages; refusing to publish a truncated dataset`
+      `Alpaca pagination exceeded ${String(MAX_PAGES)} pages; refusing to publish a truncated dataset`
     );
   }
 
@@ -229,14 +229,14 @@ export async function refreshQuotes(env: Env): Promise<void> {
       const current = await env.QUOTES.get(key);
 
       if (current !== null && (await current.text()) === body) {
-        console.log(`Unchanged dataset: ${key} (${bars.length} bars)`);
+        console.log(`Unchanged dataset: ${key} (${String(bars.length)} bars)`);
         return;
       }
 
       await env.QUOTES.put(key, body, {
         httpMetadata: { contentType: "application/json" }
       });
-      console.log(`Updated dataset: ${key} (${bars.length} bars)`);
+      console.log(`Updated dataset: ${key} (${String(bars.length)} bars)`);
     })
   );
 
@@ -246,10 +246,13 @@ export async function refreshQuotes(env: Env): Promise<void> {
   // at least one symbol did not update.
   const failedSymbols: string[] = [];
 
-  results.forEach((result, index) => {
-    if (result.status === "rejected") {
-      failedSymbols.push(symbols[index]);
-      console.error(`Failed to update dataset for ${symbols[index]}:`, result.reason);
+  // allSettled preserves input order, so each result lines up with its symbol.
+  symbols.forEach((symbol, index) => {
+    const result = results[index];
+
+    if (result?.status === "rejected") {
+      failedSymbols.push(symbol);
+      console.error(`Failed to update dataset for ${symbol}:`, result.reason);
     }
   });
 

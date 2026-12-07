@@ -43,7 +43,7 @@ describe("toStoredBars", () => {
   it("uses PascalCase keys the .NET deserializer matches case-sensitively", () => {
     const [bar] = toStoredBars([{ t: "2026-07-31T04:00:00Z", o: 1, h: 2, l: 0.5, c: 1.5, v: 100 }]);
 
-    expect(Object.keys(bar)).toEqual(["Timestamp", "Open", "High", "Low", "Close", "Volume"]);
+    expect(Object.keys(bar ?? {})).toEqual(["Timestamp", "Open", "High", "Low", "Close", "Volume"]);
   });
 
   it("sorts ascending by timestamp regardless of feed order", () => {
@@ -150,34 +150,37 @@ describe("refreshQuotes", () => {
   const now = new Date("2026-10-14T15:00:00Z");
 
   /** An R2 stub backed by a Map, so what a run writes is what it reads back. */
-  function makeEnv(overrides?: Partial<Env>): { env: Env; stored: Map<string, string> } {
+  function makeEnv(overrides?: { [K in keyof Env]?: Env[K] | undefined }) {
     const stored = new Map<string, string>();
+    // Kept apart from `env` so tests can assert on the mocks directly.
+    const quotes = {
+      put: vi.fn((key: string, body: string) => {
+        stored.set(key, body);
+        return Promise.resolve();
+      }),
+      get: vi.fn((key: string) => {
+        const body = stored.get(key);
+        return Promise.resolve(
+          body === undefined
+            ? null
+            : {
+                json: () => Promise.resolve(JSON.parse(body)),
+                text: () => Promise.resolve(body)
+              }
+        );
+      })
+    };
+    // The R2 stub covers only get and put; the full R2Bucket type cannot be built here.
     const env = {
       ALPACA_KEY: "key",
       ALPACA_SECRET: "secret",
       QUOTE_SYMBOLS: "SPY,QQQ",
       QUOTE_HISTORY_DAYS: "800",
-      QUOTES: {
-        put: vi.fn((key: string, body: string) => {
-          stored.set(key, body);
-          return Promise.resolve();
-        }),
-        get: vi.fn((key: string) => {
-          const body = stored.get(key);
-          return Promise.resolve(
-            body === undefined
-              ? null
-              : {
-                  json: () => Promise.resolve(JSON.parse(body)),
-                  text: () => Promise.resolve(body)
-                }
-          );
-        })
-      },
+      QUOTES: quotes,
       ...overrides
     } as unknown as Env;
 
-    return { env, stored };
+    return { env, stored, quotes };
   }
 
   function alpacaBars(newestBySymbol: Record<string, string>): Response {
@@ -251,12 +254,12 @@ describe("refreshQuotes", () => {
         Promise.resolve(alpacaBars({ SPY: "2026-10-13T04:00:00Z", QQQ: "2026-10-14T04:00:00Z" }))
       )
     );
-    const { env } = makeEnv();
-    vi.mocked(env.QUOTES.put).mockRejectedValueOnce(new Error("R2 down"));
+    const { env, quotes } = makeEnv();
+    quotes.put.mockRejectedValueOnce(new Error("R2 down"));
 
     await expect(refreshQuotes(env)).rejects.toThrow("Failed to refresh dataset(s) for: SPY");
     // One read per symbol to compare before writing; the freshness check never runs.
-    expect(env.QUOTES.get).toHaveBeenCalledTimes(2);
+    expect(quotes.get).toHaveBeenCalledTimes(2);
   });
 
   it("rewrites a dataset only when its content changed", async () => {
@@ -266,7 +269,7 @@ describe("refreshQuotes", () => {
         Promise.resolve(alpacaBars({ SPY: "2026-10-13T04:00:00Z", QQQ: "2026-10-14T04:00:00Z" }))
       )
     );
-    const { env, stored } = makeEnv();
+    const { env, stored, quotes } = makeEnv();
     stored.set(
       "SPY-DAILY.json",
       JSON.stringify([
@@ -276,16 +279,16 @@ describe("refreshQuotes", () => {
 
     await refreshQuotes(env);
 
-    expect(vi.mocked(env.QUOTES.put).mock.calls.map(([key]) => key)).toEqual(["QQQ-DAILY.json"]);
+    expect(quotes.put.mock.calls.map(([key]) => key)).toEqual(["QQQ-DAILY.json"]);
   });
 
   it("skips the run, freshness check included, without credentials", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
-    const { env } = makeEnv({ ALPACA_KEY: undefined });
+    const { env, quotes } = makeEnv({ ALPACA_KEY: undefined });
 
     await expect(refreshQuotes(env)).resolves.toBeUndefined();
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(env.QUOTES.get).not.toHaveBeenCalled();
+    expect(quotes.get).not.toHaveBeenCalled();
   });
 });

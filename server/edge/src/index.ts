@@ -202,9 +202,10 @@ export default {
     const selections = selectionCount(url);
 
     if (selections > MAX_BATCH_SELECTIONS) {
-      const refused = new Response(`At most ${MAX_BATCH_SELECTIONS} selections per request.`, {
-        status: 400
-      });
+      const refused = new Response(
+        `At most ${String(MAX_BATCH_SELECTIONS)} selections per request.`,
+        { status: 400 }
+      );
       applyCors(refused.headers, allowedOrigin);
       return refused;
     }

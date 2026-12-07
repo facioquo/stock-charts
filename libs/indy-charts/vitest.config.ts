@@ -15,14 +15,7 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "html"],
       include: ["**/*.ts"],
-      exclude: [
-        "**/*.spec.ts",
-        "**/*.d.ts",
-        "dist/**",
-        "eslint.config.ts",
-        "tsdown.config.ts",
-        "vitest.config.ts"
-      ],
+      exclude: ["**/*.spec.ts", "**/*.d.ts", "dist/**", "tsdown.config.ts", "vitest.config.ts"],
       // Set just under measured coverage so a drop fails CI; raise them as coverage grows.
       thresholds: {
         statements: 83,

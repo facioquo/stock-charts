@@ -65,7 +65,7 @@ describe("ApiClient", () => {
     const quotes = await api.getQuotes();
 
     expect(quotes).toHaveLength(1);
-    expect(quotes[0].timestamp).toBeInstanceOf(Date);
+    expect(quotes[0]?.timestamp).toBeInstanceOf(Date);
     expect(api.isBackupActive).toBe(false);
   });
 
@@ -77,7 +77,7 @@ describe("ApiClient", () => {
     const listings = await api.getListings();
 
     expect(quotes.length).toBeGreaterThan(0);
-    expect(quotes[0].timestamp).toBeInstanceOf(Date);
+    expect(quotes[0]?.timestamp).toBeInstanceOf(Date);
     expect(listings.length).toBeGreaterThan(0);
     expect(api.isBackupActive).toBe(true);
   });
@@ -448,7 +448,7 @@ describe("ApiClient", () => {
       const rows = await Promise.all(new ApiClient().getSelectionsData(many));
 
       expect(rows.map(row => (row as Array<{ name: string }>)[0]?.name)).toEqual(
-        many.map((_, i) => `ADX?lookbackPeriods=${i + 1}`)
+        many.map((_, i) => `ADX?lookbackPeriods=${String(i + 1)}`)
       );
       expect(
         fetchMock.mock.calls.map(([url]) => new URL(url).searchParams.getAll("s").length)

@@ -1,8 +1,10 @@
-# Dependencies
+# Dependencies and lockfiles
 node_modules
 */node_modules
 package-lock.json
 **/package-lock.json
+pnpm-lock.yaml
+pnpm-workspace.yaml
 
 # Build outputs
 dist
@@ -11,12 +13,23 @@ build
 */build
 coverage
 */coverage
+playwright-report
+test-results
+.wrangler
+tests/vitepress/.vitepress/cache
+tests/vitepress/.vitepress/dist
 
-# Server files
-server
+# Generated from the API by `pnpm run generate:offline-snapshot`
+web/public/data
 
-# GitHub files (configuration and metadata)
-.github
+# .NET sources, formatted by `dotnet format`; the edge Worker is TypeScript and
+# formatted here
+server/WebApi
+server/WebApi.Tests
+server/*.json
+
+# Written by `dotnet tool`
+dotnet-tools.json
 
 # Generated files
 *.min.js
@@ -33,7 +46,7 @@ server
 # Test results
 junit.xml
 
-# Markdown files handled separately
+# markdownlint formats Markdown; Prettier would pad table delimiter rows
 **/*.md
 
 # Temporary files

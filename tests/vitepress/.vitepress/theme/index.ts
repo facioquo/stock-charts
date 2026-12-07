@@ -3,7 +3,6 @@ import type { App } from "vue";
 
 import { setupIndyChartsForVue } from "@facioquo/indy-charts/vue";
 
-// @ts-expect-error - CSS file import for side effects
 import "./custom.css";
 
 // Cloudflare Worker fronting the indicator API container (see server/edge).
@@ -13,9 +12,7 @@ const LOCAL_API_URL = "https://localhost:5001";
 // VITE_API_URL is for local development only; production always uses the live API
 // (guards against CF Pages dashboard env var misconfiguration). Dev defaults to
 // the locally-hosted WebApi so `pnpm dev` works without setting VITE_API_URL.
-const apiUrl = import.meta.env.DEV
-  ? ((import.meta.env.VITE_API_URL as string | undefined) ?? LOCAL_API_URL)
-  : PROD_API_URL;
+const apiUrl = import.meta.env.DEV ? (import.meta.env.VITE_API_URL ?? LOCAL_API_URL) : PROD_API_URL;
 
 export default {
   extends: DefaultTheme,

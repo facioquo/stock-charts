@@ -4,7 +4,9 @@ import { createDefaultSelection } from "./create-default-selection";
 import type { IndicatorListing } from "../config";
 
 /** Minimal listing fixture for testing. */
-function makeListing(overrides?: Partial<IndicatorListing>): IndicatorListing {
+function makeListing(overrides?: {
+  [K in keyof IndicatorListing]?: IndicatorListing[K] | undefined;
+}): IndicatorListing {
   return {
     uiid: "SMA",
     name: "Simple Moving Average",
@@ -51,25 +53,25 @@ describe("createDefaultSelection", () => {
     expect(selection.ucid).toBeDefined();
     expect(selection.ucid.length).toBeGreaterThan(0);
     expect(selection.params).toHaveLength(1);
-    expect(selection.params[0].paramName).toBe("lookbackPeriods");
-    expect(selection.params[0].value).toBe(20);
+    expect(selection.params[0]?.paramName).toBe("lookbackPeriods");
+    expect(selection.params[0]?.value).toBe(20);
     expect(selection.results).toHaveLength(1);
-    expect(selection.results[0].dataName).toBe("sma");
-    expect(selection.results[0].color).toBe("#1E88E5");
+    expect(selection.results[0]?.dataName).toBe("sma");
+    expect(selection.results[0]?.color).toBe("#1E88E5");
   });
 
   it("applies parameter overrides", () => {
     const listing = makeListing();
     const selection = createDefaultSelection(listing, { lookbackPeriods: 50 });
 
-    expect(selection.params[0].value).toBe(50);
+    expect(selection.params[0]?.value).toBe(50);
   });
 
   it("uses default values when override key does not match", () => {
     const listing = makeListing();
     const selection = createDefaultSelection(listing, { notAParam: 99 });
 
-    expect(selection.params[0].value).toBe(20);
+    expect(selection.params[0]?.value).toBe(20);
   });
 
   it("handles listings with no parameters", () => {
@@ -99,9 +101,9 @@ describe("createDefaultSelection", () => {
     const listing = makeListing();
     const selection = createDefaultSelection(listing);
 
-    expect(selection.results[0].dataset).toBeDefined();
-    expect(selection.results[0].dataset.type).toBe("line");
-    expect(selection.results[0].dataset.data).toEqual([]);
+    expect(selection.results[0]?.dataset).toBeDefined();
+    expect(selection.results[0]?.dataset.type).toBe("line");
+    expect(selection.results[0]?.dataset.data).toEqual([]);
   });
 
   it("applies lineWidth fallback when listing has non-numeric lineWidth", () => {
@@ -122,6 +124,6 @@ describe("createDefaultSelection", () => {
     });
     const selection = createDefaultSelection(listing);
 
-    expect(selection.results[0].lineWidth).toBe(2);
+    expect(selection.results[0]?.lineWidth).toBe(2);
   });
 });

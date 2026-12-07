@@ -201,6 +201,11 @@ export const StockIndicatorChart = defineComponent({
     let manager: ChartManager | undefined;
     let loadToken = 0;
     let disposed = false;
+    /**
+     * Whether a load has been superseded or the component unmounted. A function
+     * rather than an inline check, because both values change across awaits.
+     */
+    const isStale = (token: number): boolean => disposed || token !== loadToken;
     let themeObserver: MutationObserver | undefined;
 
     function setOscillatorCanvas(key: string, el: unknown): void {
@@ -246,7 +251,7 @@ export const StockIndicatorChart = defineComponent({
 
       const indicator = props.indicator ?? options.defaults?.indicator;
       const registered = registryConfig(options, indicator) ?? {};
-      const config = props.config ?? {};
+      const config = props.config;
       return {
         ...registered,
         ...config,
@@ -259,13 +264,13 @@ export const StockIndicatorChart = defineComponent({
      * The primary merges registry defaults with the `config` prop; companions
      * resolve from the registry (falling back to the name as a uiid).
      */
-    function resolvedIndicators(): ResolvedIndicator[] {
+    function resolvedIndicators(): [ResolvedIndicator, ...ResolvedIndicator[]] {
       if (!options) {
         throw new Error(MISSING_SETUP_ERROR_MESSAGE);
       }
 
       const primary = resolvedConfig();
-      const indicators: ResolvedIndicator[] = [
+      const indicators: [ResolvedIndicator, ...ResolvedIndicator[]] = [
         { config: primary, name: props.indicator ?? options.defaults?.indicator ?? "chart" }
       ];
 
@@ -333,7 +338,7 @@ export const StockIndicatorChart = defineComponent({
         if (filtered.length === 0) {
           console.warn(
             `[indy-charts] None of the requested results [${config.results.join(", ")}] ` +
-              `match available result names for uiid "${config.uiid}". ` +
+              `match available result names for uiid "${String(config.uiid)}". ` +
               `Available: [${selection.results.map(r => r.dataName).join(", ")}].`
           );
         }
@@ -366,11 +371,11 @@ export const StockIndicatorChart = defineComponent({
         // Publish listings as soon as they arrive so the reserved frames are
         // corrected before quotes and selection data finish loading.
         const listingsRequest = client.getListings().then(result => {
-          if (!disposed && token === loadToken) knownListings.value = result;
+          if (!isStale(token)) knownListings.value = result;
           return result;
         });
         const [quotes, listings] = await Promise.all([client.getQuotes(), listingsRequest]);
-        if (disposed || token !== loadToken) return;
+        if (isStale(token)) return;
 
         const quoteCount = normalizeWindowSize(
           primaryConfig.quoteCount ?? options.defaults?.quoteCount ?? DEFAULT_BAR_COUNT,
@@ -420,7 +425,7 @@ export const StockIndicatorChart = defineComponent({
             };
           })
         );
-        if (disposed || token !== loadToken) return;
+        if (isStale(token)) return;
 
         const prepared = results.filter((item): item is PreparedIndicator => item !== null);
         if (prepared.length === 0) {
@@ -430,7 +435,7 @@ export const StockIndicatorChart = defineComponent({
 
         const overlays = prepared.filter(item => !item.isOscillator);
         const oscillators = prepared.filter(item => item.isOscillator);
-        const needsOverlay = overlays.length > 0 || props.withOverlay === true;
+        const needsOverlay = overlays.length > 0 || props.withOverlay;
 
         overlayVisible.value = needsOverlay;
         overlayCanvasLabel.value = overlayLabel(overlays.map(item => item.title));
@@ -439,13 +444,13 @@ export const StockIndicatorChart = defineComponent({
           testId:
             index === 0
               ? `${testIdPrefix.value}-oscillator-canvas`
-              : `${testIdPrefix.value}-oscillator-canvas-${index}`,
+              : `${testIdPrefix.value}-oscillator-canvas-${String(index)}`,
           label: `${item.title} chart`
         }));
 
         phase.value = "ready";
         await nextTick();
-        if (disposed || token !== loadToken) return;
+        if (isStale(token)) return;
 
         setupIndyCharts();
         const barCount =
@@ -483,7 +488,7 @@ export const StockIndicatorChart = defineComponent({
           chartManager.createOscillator(canvas, item.selection, item.listing);
         }
       } catch (error) {
-        if (disposed || token !== loadToken) return;
+        if (isStale(token)) return;
         destroyChart();
         phase.value = "error";
         const authorFacing = isAuthorFacingError(error);
@@ -638,7 +643,9 @@ export const StockIndicatorChart = defineComponent({
             },
             [
               h("canvas", {
-                ref: (el: unknown) => setOscillatorCanvas(pane.key, el),
+                ref: (el: unknown) => {
+                  setOscillatorCanvas(pane.key, el);
+                },
                 class: "indy-demo__canvas",
                 role: "img",
                 "aria-label": pane.label,
@@ -670,7 +677,7 @@ export const StockIndicatorChart = defineComponent({
       for (let index = 0; index < plan.oscillators; index++) {
         frames.push(
           h("div", {
-            key: `oscillator-placeholder-${index}`,
+            key: `oscillator-placeholder-${String(index)}`,
             class:
               "indy-demo__canvas-wrap indy-demo__canvas-wrap--oscillator indy-demo__canvas-wrap--placeholder",
             "aria-hidden": "true",

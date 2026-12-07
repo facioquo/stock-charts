@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import type { Env } from "./env";
 
@@ -18,7 +18,10 @@ const { fetchMock, getContainerMock } = vi.hoisted(() => {
 // file can mock the container hop instead of needing a real container or
 // `wrangler dev`.
 vi.mock("@cloudflare/containers", () => ({
-  Container: class {},
+  // Mirrors the one base-class field ApiContainer assigns in its constructor.
+  Container: class {
+    envVars: Record<string, string> = {};
+  },
   getContainer: getContainerMock
 }));
 
@@ -28,9 +31,23 @@ const ALLOWED_ORIGIN = "https://charts.stockindicators.dev";
 
 interface StoredObject {
   body: string;
-  customMetadata?: Record<string, string>;
+  customMetadata?: Record<string, string> | undefined;
   uploaded: Date;
 }
+
+/**
+ * The worker's bindings, with the rate limiter typed as the mock it is so
+ * tests can assert on it without detaching an interface method.
+ */
+type TestEnv = Omit<Env, "RATE_LIMITER"> & {
+  RATE_LIMITER: { limit: Mock<RateLimit["limit"]> };
+};
+
+/** An execution context whose waitUntil is typed as the mock it is. */
+type TestCtx = Omit<ExecutionContext, "waitUntil" | "passThroughOnException"> & {
+  waitUntil: Mock<ExecutionContext["waitUntil"]>;
+  passThroughOnException: Mock<ExecutionContext["passThroughOnException"]>;
+};
 
 /** An R2 stub backed by a Map: what the worker writes is what it reads back. */
 function makeBucket(objects = new Map<string, StoredObject>()) {
@@ -60,12 +77,17 @@ function makeEnv(overrides?: {
   limitSuccess?: boolean;
   quotes?: ReturnType<typeof makeBucket>;
   version?: string;
-}): Env {
+}): TestEnv {
+  const limit = vi.fn<RateLimit["limit"]>();
+  limit.mockResolvedValue({ success: overrides?.limitSuccess ?? true });
+
+  // The stubs cover only what the worker touches; the platform binding types
+  // (Durable Object namespace, R2 bucket, version metadata) cannot be built here.
   return {
     API: {},
     QUOTES: overrides?.quotes ?? makeBucket(),
     RATE_LIMITER: {
-      limit: vi.fn().mockResolvedValue({ success: overrides?.limitSuccess ?? true })
+      limit
     },
     ALLOWED_ORIGINS: ALLOWED_ORIGIN,
     QUOTE_SYMBOLS: "SPY,QQQ",
@@ -75,11 +97,16 @@ function makeEnv(overrides?: {
       tag: "",
       timestamp: "2026-01-01T00:00:00Z"
     }
-  } as unknown as Env;
+  } as unknown as TestEnv;
 }
 
-function makeCtx(): ExecutionContext {
-  return { waitUntil: vi.fn(), passThroughOnException: vi.fn() } as unknown as ExecutionContext;
+function makeCtx(): TestCtx {
+  // Only waitUntil and passThroughOnException are exercised; the remaining
+  // runtime-provided members (exports, tracing, ...) cannot be built here.
+  return {
+    waitUntil: vi.fn<ExecutionContext["waitUntil"]>(),
+    passThroughOnException: vi.fn<ExecutionContext["passThroughOnException"]>()
+  } as unknown as TestCtx;
 }
 
 describe("worker.fetch", () => {
@@ -188,7 +215,7 @@ describe("worker.fetch", () => {
     // opaque CORS failure.
     expect(response.headers.get("access-control-allow-origin")).toBe(ALLOWED_ORIGIN);
     expect(getContainerMock).not.toHaveBeenCalled();
-    expect((env.RATE_LIMITER.limit as ReturnType<typeof vi.fn>).mock.calls[0][0]).toEqual({
+    expect(env.RATE_LIMITER.limit.mock.calls[0]?.[0]).toEqual({
       key: "203.0.113.7"
     });
   });
@@ -619,8 +646,8 @@ describe("worker.fetch shared cache", () => {
   }
 
   /** Runs the work the worker handed to waitUntil. */
-  async function settle(ctx: ExecutionContext) {
-    await Promise.all(vi.mocked(ctx.waitUntil).mock.calls.map(([promise]) => promise));
+  async function settle(ctx: TestCtx) {
+    await Promise.all(ctx.waitUntil.mock.calls.map(([promise]) => promise));
   }
 
   it("serves a current entry to any location without waking the container", async () => {
@@ -647,8 +674,12 @@ describe("worker.fetch shared cache", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const quotes = await bucketWith(5 * 60 * MINUTE, 6 * 60 * MINUTE);
     const [key] = [...quotes.objects.keys()].filter(name => name.startsWith("responses/"));
+    const entry = key === undefined ? undefined : quotes.objects.get(key);
+    if (key === undefined || entry === undefined) {
+      throw new Error("Expected a shared response entry in the bucket");
+    }
     quotes.objects.set(key, {
-      ...(quotes.objects.get(key) as StoredObject),
+      ...entry,
       customMetadata: {
         computedAt: String(now - 5 * 60 * MINUTE),
         headers: JSON.stringify([
@@ -699,7 +730,11 @@ describe("worker.fetch shared cache", () => {
     await worker.fetch(new Request(url), makeEnv({ quotes }), ctx);
     await settle(ctx);
 
-    const [[key, , options]] = quotes.put.mock.calls;
+    const [call] = quotes.put.mock.calls;
+    if (call === undefined) {
+      throw new Error("Expected the worker to store a shared response");
+    }
+    const [key, , options] = call;
     expect(key.startsWith("responses/v1/")).toBe(true);
     expect(options?.customMetadata?.computedAt).toBe(String(now));
     // Only the replayable headers are kept. CORS, and the Vary: Origin that

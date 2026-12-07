@@ -99,9 +99,11 @@ external repo can install them.
     included as dependencies of the package and do not need separate entries:
 
     ```typescript
-    ssr: {
-      noExternal: ["@facioquo/indy-charts", "chart.js"]
-    }
+    export const vite = {
+      ssr: {
+        noExternal: ["@facioquo/indy-charts", "chart.js"]
+      }
+    };
     ```
 
   - Call `setupIndyChartsForVue(...)` from `@facioquo/indy-charts/vue` exactly
@@ -219,9 +221,9 @@ const client = createApiClient({
   onError: (context, error) => console.error(context, error)
 });
 
-const quotes = await client.getQuotes();
-const listings = await client.getListings();
-const rows = await client.getSelectionData(selection, listing);
+export const quotes = await client.getQuotes();
+export const listings = await client.getListings();
+export const rows = await client.getSelectionData(selection, listing);
 ```
 
 ### Chart abstractions
@@ -251,6 +253,6 @@ import {
 } from "@facioquo/indy-charts";
 
 const selection = createDefaultSelection(listing, { lookbackPeriods: 20 });
-const labeled = applySelectionTokens(selection);
-const barCount = calculateOptimalBars(window.innerWidth);
+export const labeled = applySelectionTokens(selection);
+export const barCount = calculateOptimalBars(window.innerWidth);
 ```

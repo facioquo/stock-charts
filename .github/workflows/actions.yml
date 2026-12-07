@@ -1,0 +1,40 @@
+name: Actions
+
+# Lints the workflows themselves with actionlint, which runs ShellCheck over
+# every `run:` script.
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/**
+      - .github/actionlint.yaml
+      - .github/actionlint.yml
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - .github/workflows/**
+      - .github/actionlint.yaml
+      - .github/actionlint.yml
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Lint workflows
+        uses: raven-actions/actionlint@v2

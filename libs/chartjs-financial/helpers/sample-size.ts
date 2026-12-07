@@ -30,7 +30,10 @@ export function computeMinSampleSize(scale: ScaleLike, pixels: number[]): number
   let prev: number | undefined;
 
   for (let i = 1; i < pixels.length; ++i) {
-    min = Math.min(min, Math.abs(pixels[i] - pixels[i - 1]));
+    const curr = pixels[i];
+    const before = pixels[i - 1];
+    if (curr === undefined || before === undefined) continue;
+    min = Math.min(min, Math.abs(curr - before));
   }
 
   for (let i = 0; i < scale.ticks.length; ++i) {

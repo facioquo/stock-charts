@@ -271,8 +271,12 @@ async function expectCanvasToBeNonBlank(canvas: Locator): Promise<void> {
           const pixels = context.getImageData(0, 0, target.width, target.height).data;
           let visiblePixels = 0;
           for (let index = 0; index < pixels.length; index += 16) {
-            const alpha = pixels[index + 3];
-            const darkestChannel = Math.min(pixels[index], pixels[index + 1], pixels[index + 2]);
+            const alpha = pixels[index + 3] ?? 0;
+            const darkestChannel = Math.min(
+              pixels[index] ?? 0,
+              pixels[index + 1] ?? 0,
+              pixels[index + 2] ?? 0
+            );
             visiblePixels += Number(alpha > 0 && darkestChannel < 245);
           }
           return visiblePixels > 20;
@@ -350,8 +354,9 @@ test.describe("VitePress Documentation Site", () => {
 
     const before = await toggle.getAttribute("aria-checked");
     expect(before, "toggle should have aria-checked before click").not.toBeNull();
+    if (before === null) return;
     await toggle.click();
-    await expect(toggle).not.toHaveAttribute("aria-checked", before!);
+    await expect(toggle).not.toHaveAttribute("aria-checked", before);
   });
 
   test("usage code block is visible", async ({ page }) => {
@@ -432,7 +437,8 @@ test.describe("VitePress Documentation Site", () => {
     const oscillatorBox = await oscillator.boundingBox();
     expect(overlayBox).not.toBeNull();
     expect(oscillatorBox).not.toBeNull();
-    expect(Math.abs(overlayBox!.x - oscillatorBox!.x)).toBeLessThanOrEqual(1);
-    expect(Math.abs(overlayBox!.width - oscillatorBox!.width)).toBeLessThanOrEqual(1);
+    if (!overlayBox || !oscillatorBox) return;
+    expect(Math.abs(overlayBox.x - oscillatorBox.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(overlayBox.width - oscillatorBox.width)).toBeLessThanOrEqual(1);
   });
 });

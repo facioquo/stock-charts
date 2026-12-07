@@ -5,7 +5,10 @@ import { describe, expect, it, vi } from "vitest";
 // this module load under plain Node so `outboundByHost` (an ordinary async function, no
 // container or DO instance involved) can be unit tested without `wrangler dev`.
 vi.mock("@cloudflare/containers", () => ({
-  Container: class {}
+  // Mirrors the one base-class field ApiContainer assigns in its constructor.
+  Container: class {
+    envVars: Record<string, string> = {};
+  }
 }));
 
 const { ApiContainer, QUOTES_HOST } = await import("./container");

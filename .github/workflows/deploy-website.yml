@@ -16,9 +16,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  NODE_VERSION: 26
-
 jobs:
   # Fork PRs get no secrets, so nothing here can deploy for them. Every other
   # job needs this one, so skipping it skips the whole run; CI verifies forks.
@@ -83,7 +80,6 @@ jobs:
         with:
           cache: true
           save-cache: false
-          runtime: node@${{ env.NODE_VERSION }}
           require-lockfile: true
 
       - name: Replace cache markers
@@ -141,7 +137,6 @@ jobs:
         with:
           cache: true
           save-cache: false
-          runtime: node@${{ env.NODE_VERSION }}
           require-lockfile: true
 
       # Must run before the image is built: the marker becomes the ETag the
