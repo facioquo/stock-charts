@@ -248,7 +248,7 @@ export async function refreshQuotes(env: Env): Promise<void> {
 
   // allSettled preserves input order, so each result lines up with its symbol.
   symbols.forEach((symbol, index) => {
-    const result = results[index];
+    const result = results.at(index);
 
     if (result?.status === "rejected") {
       failedSymbols.push(symbol);

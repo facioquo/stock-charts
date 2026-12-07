@@ -108,11 +108,17 @@ pnpm --filter @stock-charts/web run <command>      # Run command in web workspac
 
 ### Lint and TypeScript baseline
 
-- **One ESLint config**: the root `eslint.config.ts` lints every package, script, and TypeScript fence in Markdown. It uses typescript-eslint's `strictTypeChecked` with the project service, so every linted file belongs to its package's `tsconfig.json`. Packages have no ESLint config or `lint` script of their own.
+- **One ESLint config**: the root `eslint.config.ts` lints every package, script, and TypeScript fence in Markdown.
+  - It uses typescript-eslint's `strictTypeChecked` with the project service.
+  - Every linted file must belong to its package's `tsconfig.json`.
+  - Packages have no ESLint config or `lint` script of their own.
 - **One strictness baseline**: every `tsconfig.json` extends `tsconfig.base.json`, which adds `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` to `strict`. A library's `tsconfig.build.json` narrows its `tsconfig.json` to the shipped files.
 - **No suppressions**: no `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, or `prettier-ignore`. Fix the code instead of loosening a rule.
 - **Formatting split**: Prettier formats code, JSON, and YAML; markdownlint formats Markdown, so `.prettierignore` skips `*.md`.
-- **pnpm for every Node.js command**: `pnpm run <script>`, `pnpm exec <declared tool>`, or `pnpm dlx <tool>` for an ad hoc one; never `npx` or `npm exec`. Repository scripts are TypeScript run by `tsx` from a `package.json` script, which CI steps and VS Code tasks call.
+- **pnpm for every Node.js command**: use `pnpm run <script>`, `pnpm exec <declared tool>`, or `pnpm dlx <tool>`. Do not use `npx` or `npm exec`.
+  - Exception: consumer install instructions in package READMEs may show each package manager.
+  - Repository scripts are TypeScript, run by `tsx` from a `package.json` script.
+  - CI steps and VS Code tasks call those package scripts.
 - **Workflows**: actionlint, with ShellCheck, checks `.github/workflows/` in CI. Each job sets up with `pnpm/setup`, which reads Node.js from `devEngines.runtime`, and takes registry auth from a step-level `pnpm_config__auth`.
 
 ### Frontend (TypeScript/React)

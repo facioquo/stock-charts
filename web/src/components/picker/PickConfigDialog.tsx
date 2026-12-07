@@ -40,9 +40,7 @@ type ResultPatch = Partial<
 
 /** The parameter with a typed entry; an emptied field leaves it without a value. */
 function withRawValue(param: IndicatorParam, raw: string): IndicatorParam {
-  if (raw !== "") return { ...param, value: Number(raw) };
-  const { value: _cleared, ...rest } = param;
-  return rest;
+  return { ...param, value: raw === "" ? undefined : Number(raw) };
 }
 
 function paramInvalid(param: IndicatorParam): boolean {

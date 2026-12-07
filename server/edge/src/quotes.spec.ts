@@ -41,7 +41,9 @@ describe("toStoredBars", () => {
   });
 
   it("uses PascalCase keys the .NET deserializer matches case-sensitively", () => {
-    const [bar] = toStoredBars([{ t: "2026-07-31T04:00:00Z", o: 1, h: 2, l: 0.5, c: 1.5, v: 100 }]);
+    const bar = toStoredBars([
+      { t: "2026-07-31T04:00:00Z", o: 1, h: 2, l: 0.5, c: 1.5, v: 100 }
+    ]).at(0);
 
     expect(Object.keys(bar ?? {})).toEqual(["Timestamp", "Open", "High", "Low", "Close", "Volume"]);
   });

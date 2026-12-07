@@ -53,7 +53,7 @@ describe("isApiRoute", () => {
     // this check refused would 404 at the edge without reaching it.
     const source = readFileSync(endpointsPath, "utf8") + readFileSync(batchEndpointsPath, "utf8");
     const named = [...source.matchAll(/\[HttpGet\("([^"]*)"\)\]/g)].map(
-      match => `/${match[1] ?? ""}`
+      match => `/${match.at(1) ?? ""}`
     );
     const routes = source.includes("[HttpGet]") ? ["/", ...named] : named;
 

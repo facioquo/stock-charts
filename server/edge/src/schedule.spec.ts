@@ -23,9 +23,10 @@ function configuredCrons(): string[] {
     throw new Error("No crons found in wrangler.jsonc");
   }
 
-  return [...list.matchAll(/"([^"]+)"/g)].flatMap(entry =>
-    entry[1] === undefined ? [] : [entry[1]]
-  );
+  return [...list.matchAll(/"([^"]+)"/g)].flatMap(entry => {
+    const cron = entry.at(1);
+    return cron === undefined ? [] : [cron];
+  });
 }
 
 /** Matches one cron field: `*`, `*\/n`, `a`, `a-b`, `a-b/n`, or a list of them. */
@@ -58,7 +59,8 @@ function cloudflareWeekdays(field: string): string {
 }
 
 function cronMatches(cron: string, at: Date): boolean {
-  const [minute, hour, day, month, weekday] = cron.trim().split(/\s+/);
+  const fields = cron.trim().split(/\s+/);
+  const [minute, hour, day, month, weekday] = [0, 1, 2, 3, 4].map(index => fields.at(index));
 
   if (
     minute === undefined ||

@@ -673,7 +673,7 @@ describe("worker.fetch shared cache", () => {
   it("reports a stalled dataset served from the shared tier", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const quotes = await bucketWith(5 * 60 * MINUTE, 6 * 60 * MINUTE);
-    const [key] = [...quotes.objects.keys()].filter(name => name.startsWith("responses/"));
+    const key = [...quotes.objects.keys()].find(name => name.startsWith("responses/"));
     const entry = key === undefined ? undefined : quotes.objects.get(key);
     if (key === undefined || entry === undefined) {
       throw new Error("Expected a shared response entry in the bucket");
