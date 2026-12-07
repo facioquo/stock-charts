@@ -7,14 +7,10 @@ on:
     branches: [main]
     paths:
       - .github/workflows/**
-      - .github/actionlint.yaml
-      - .github/actionlint.yml
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - .github/workflows/**
-      - .github/actionlint.yaml
-      - .github/actionlint.yml
   workflow_dispatch:
 
 concurrency:
