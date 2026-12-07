@@ -11,13 +11,5 @@
     "sourceMap": true,
     "types": []
   },
-  "exclude": [
-    "node_modules",
-    "dist",
-    "coverage",
-    "**/*.spec.ts",
-    "vitest.config.ts",
-    "tsdown.config.ts",
-    "vitest.config.ts"
-  ]
+  "exclude": ["node_modules", "dist", "coverage", "**/*.spec.ts", "vitest.config.ts", "tsdown.config.ts"]
 }
