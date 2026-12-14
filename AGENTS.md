@@ -120,7 +120,8 @@ pnpm --filter @stock-charts/web run <command>      # Run command in web workspac
   - Repository scripts are TypeScript, run by `tsx` from a `package.json` script.
   - CI steps and VS Code tasks call those package scripts.
 - **.NET analysis**: every analyzer finding fails the check, hidden ones included.
-  - `pnpm run lint:dotnet` verifies and `pnpm run lint:dotnet:fix` applies the available fixes.
+  - `pnpm run lint:dotnet` verifies.
+  - `pnpm run lint:dotnet:fix` applies the available fixes.
   - `.editorconfig` reports every Roslynator rule as a build warning.
   - CI builds with `-warnAsError`.
 - **Workflows**: actionlint, with ShellCheck, checks `.github/workflows/` in CI. Each job sets up with `pnpm/setup`, which reads Node.js from `devEngines.runtime`, and takes registry auth from a step-level `pnpm_config__auth`.
