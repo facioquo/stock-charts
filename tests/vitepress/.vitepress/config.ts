@@ -57,6 +57,7 @@ export default defineConfig({
             { text: "Overlay chart", link: "/examples/" },
             { text: "Oscillator chart", link: "/examples/indicators" },
             { text: "Axis labels and tooltips", link: "/examples/axis-labels" },
+            { text: "Legends", link: "/examples/legends" },
             { text: "Custom data", link: "/examples/custom-data" }
           ]
         }

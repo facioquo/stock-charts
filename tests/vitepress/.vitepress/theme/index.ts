@@ -25,7 +25,8 @@ export default {
         barCount: 250,
         quoteCount: 250,
         showTooltips: false,
-        showRightAxisLabels: false
+        showRightAxisLabels: false,
+        showSeriesLegend: true
       },
       theme: {
         isDarkTheme: true,
@@ -49,6 +50,16 @@ export default {
           uiid: "BB",
           title: "Bollinger Bands(20,2)",
           params: { lookbackPeriods: 20, standardDeviations: 2 }
+        },
+        supertrend: {
+          uiid: "SUPERTREND",
+          title: "SuperTrend(10,3)",
+          params: { lookbackPeriods: 10, multiplier: 3 }
+        },
+        macd: {
+          uiid: "MACD",
+          title: "MACD(12,26,9)",
+          params: { fastPeriods: 12, slowPeriods: 26, signalPeriods: 9 }
         },
         bbPctB: {
           uiid: "BB-PCTB",
