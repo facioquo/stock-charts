@@ -13,12 +13,16 @@ import {
 import { processQuoteData } from "../data/transformers";
 import { baseOverlayConfig, baseOverlayOptions } from "../config/overlay";
 import {
+  LEGEND_FONT_SIZE,
   commonLegendAnnotation,
   legendSwatchAnnotation,
   measureLegendText
 } from "../config/annotations";
 import {
   LEGEND_BLOCK_MAX_WIDTH,
+  LEGEND_BOTTOM_GAP,
+  LEGEND_ENTRY_GAP,
+  LEGEND_INLINE_TOP,
   LEGEND_ROW_HEIGHT,
   LEGEND_SWATCH_WIDTH,
   layoutLegend
@@ -192,8 +196,12 @@ export class OverlayChart {
     if (!options.plugins?.annotation) return;
 
     if (this._chart.width > LEGEND_BLOCK_MAX_WIDTH) {
-      this._applyInlineLegend(listed, xPos, yPos);
-      return;
+      // Judge overlap on the unpadded plot the in-plot legend would sit on.
+      yPos = this._dropLegendBlock() ?? yPos;
+      if (!this._inlineLegendCoversData(listed)) {
+        this._applyInlineLegend(listed, xPos, yPos);
+        return;
+      }
     }
 
     const { slots, height } = layoutLegend(
@@ -248,16 +256,14 @@ export class OverlayChart {
     this._chart.update("none");
   }
 
-  /** Wide charts: one coloured label per entry over the plot's top-left, no reserved padding. */
-  private _applyInlineLegend(
-    listed: IndicatorSelection[],
-    xPos: ScaleValue,
-    initialYPos: ScaleValue
-  ): void {
-    let yPos = initialYPos;
+  /**
+   * Remove the legend block's top padding. Returns the new y-axis max when the
+   * plot grew, since a taller plot can move it; otherwise undefined.
+   */
+  private _dropLegendBlock(): number | undefined {
     const chart = this._chart;
-    const options = chart?.options;
-    if (!chart || !options?.plugins?.annotation) return;
+    if (!chart) return undefined;
+    const options = chart.options;
 
     // Untyped callers can configure a null padding, so read it as unknown.
     const padding: unknown = (options.layout ??= {}).padding;
@@ -268,18 +274,66 @@ export class OverlayChart {
         ? { ...padding, top: 0 }
         : { top: 0, left: 1, bottom: 0, right: 1 };
 
+    if (!hadBlock) return undefined;
+    chart.update("none");
+    return chart.scales["y"]?.max;
+  }
+
+  /**
+   * Whether in-plot legend rows for these entries would cover a drawn point:
+   * a candle's high, a line point, or a bar top inside the box the rows take
+   * at the plot's top-left. Reads laid-out element pixels, so call it on the
+   * unpadded plot.
+   */
+  private _inlineLegendCoversData(listed: IndicatorSelection[]): boolean {
+    const chart = this._chart;
+    // A chart not yet laid out has no chartArea, although Chart.js types it as always set.
+    const area = chart?.chartArea;
+    if (!chart || !area || listed.length === 0) return false;
+
+    const widest = Math.max(
+      ...listed.map(selection => measureLegendText(chart.ctx, selection.label))
+    );
+    const right = area.left + widest + LEGEND_ENTRY_GAP;
+    const bottom =
+      area.top +
+      LEGEND_INLINE_TOP +
+      LEGEND_ROW_HEIGHT * (listed.length - 1) +
+      LEGEND_FONT_SIZE +
+      LEGEND_BOTTOM_GAP;
+
+    return chart.data.datasets.some(
+      (_, index) =>
+        chart.isDatasetVisible(index) &&
+        chart.getDatasetMeta(index).data.some(element => {
+          if (element.x < area.left || element.x > right) return false;
+          // Candles reach up to their high, which sits above their body's y.
+          const { high } = element as { high?: unknown };
+          const top = typeof high === "number" ? Math.min(high, element.y) : element.y;
+          return top < bottom;
+        })
+    );
+  }
+
+  /** Wide charts: one coloured label per entry over the plot's top-left, no reserved padding. */
+  private _applyInlineLegend(
+    listed: IndicatorSelection[],
+    xPos: ScaleValue,
+    initialYPos: ScaleValue
+  ): void {
+    const chart = this._chart;
+    const options = chart?.options;
+    if (!chart || !options?.plugins?.annotation) return;
+
     // Dropping the block's padding makes the plot taller, which can move the y-axis max.
-    if (hadBlock) {
-      chart.update("none");
-      yPos = chart.scales["y"]?.max ?? yPos;
-    }
+    const yPos = this._dropLegendBlock() ?? initialYPos;
 
     options.plugins.annotation.annotations = listed.map((selection, index) => {
       const annotation = commonLegendAnnotation(
         selection.label,
         xPos,
         yPos,
-        10 + LEGEND_ROW_HEIGHT * index,
+        LEGEND_INLINE_TOP + LEGEND_ROW_HEIGHT * index,
         this.settings
       );
       annotation.id = "legend" + (index + 1).toString();
