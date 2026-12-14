@@ -1,6 +1,4 @@
 {
-  // See https://go.microsoft.com/fwlink/?LinkId=733558
-  // Schema: https://code.visualstudio.com/docs/reference/tasks-appendix
   "$schema": "vscode://schemas/tasks",
   "version": "2.0.0",
   "presentation": {
@@ -88,8 +86,9 @@
       "label": "Install: Packages (NuGet)",
       "detail": "Restore .NET packages for solution",
       "type": "shell",
-      "command": "dotnet restore Charts.sln",
-      "problemMatcher": "$msCompile"
+      "command": "dotnet restore Charts.slnx",
+      "problemMatcher": "$msCompile",
+      "dependsOn": "Install: .NET tools"
     },
     {
       "label": "Check: Node packages",
@@ -107,13 +106,14 @@
       "label": "Update: NuGet packages",
       "detail": "Update NuGet packages to latest compatible versions using dotnet-outdated",
       "type": "shell",
-      "command": "dotnet outdated Charts.sln --upgrade"
+      "command": "dotnet outdated Charts.slnx --upgrade",
+      "dependsOn": "Update: .NET tools"
     },
     {
-      "label": "Update: NuGet packages (pre-release)",
-      "detail": "Update NuGet packages to latest versions including pre-releases using dotnet-outdated",
+      "label": "Update: .NET tools",
+      "detail": "Update .NET Tools in manifest",
       "type": "shell",
-      "command": "dotnet outdated Charts.sln --upgrade --pre-release Always"
+      "command": "dotnet tool update --all"
     },
     {
       "label": "Update: All packages",
@@ -175,7 +175,7 @@
       "label": "Build: Backend .NET (non-incremental)",
       "detail": "Build .NET solution",
       "type": "shell",
-      "command": "dotnet build Charts.sln -v minimal --nologo --no-incremental",
+      "command": "dotnet build Charts.slnx -v minimal --nologo --no-incremental",
       "group": "build",
       "problemMatcher": "$msCompile"
     },
@@ -183,7 +183,7 @@
       "label": "Build: Backend .NET (incremental)",
       "detail": "Build .NET solution",
       "type": "shell",
-      "command": "dotnet build Charts.sln -v minimal --nologo",
+      "command": "dotnet build Charts.slnx -v minimal --nologo",
       "group": "build",
       "problemMatcher": "$msCompile"
     },
@@ -191,7 +191,7 @@
       "label": "Build: Backend .NET (production)",
       "detail": "Build .NET solution in Release configuration",
       "type": "shell",
-      "command": "dotnet build Charts.sln -c Release -v minimal --nologo",
+      "command": "dotnet build Charts.slnx -c Release -v minimal --nologo",
       "group": "build",
       "problemMatcher": "$msCompile"
     },
@@ -222,7 +222,7 @@
         "Lint: TypeScript (check)",
         "Lint: Prettier (check)",
         "Lint: Typecheck",
-        "Lint: Backend .NET (check)",
+        "Lint: .NET (check)",
         "Lint: Markdown (check)",
         "Lint: Stylelint (check)"
       ],
@@ -244,7 +244,7 @@
       "dependsOn": [
         "Lint: TypeScript (fix)",
         "Lint: Prettier (fix)",
-        "Lint: Backend .NET (fix)",
+        "Lint: .NET (fix)",
         "Lint: Stylelint (fix)"
       ],
       "dependsOrder": "parallel",
@@ -292,32 +292,32 @@
       "problemMatcher": "$tsc"
     },
     {
-      "label": "Lint: Backend .NET (check)",
+      "label": "Lint: .NET (check)",
       "detail": "Verify .NET formatting and style with dotnet format (every analyzer finding, hidden severity up)",
-      "dependsOn": ["Lint: Backend .NET format"],
+      "dependsOn": ["Lint: .NET format"],
       "group": "test",
       "problemMatcher": "$msCompile"
     },
     {
-      "label": "Lint: Backend .NET (fix)",
+      "label": "Lint: .NET (fix)",
       "detail": "Fix .NET formatting and style with dotnet format",
-      "dependsOn": ["Lint: Backend .NET format (fix)"],
+      "dependsOn": ["Lint: .NET format (fix)"],
       "group": "none",
       "problemMatcher": "$msCompile"
     },
     {
-      "label": "Lint: Backend .NET format",
+      "label": "Lint: .NET format",
       "detail": "Verify code formatting and style with 'dotnet format'",
       "type": "shell",
-      "command": "dotnet format --verify-no-changes --severity hidden --no-restore",
+      "command": "pnpm run lint:dotnet",
       "group": "test",
       "problemMatcher": "$msCompile"
     },
     {
-      "label": "Lint: Backend .NET format (fix)",
+      "label": "Lint: .NET format (fix)",
       "detail": "Fix code formatting and style with 'dotnet format'",
       "type": "shell",
-      "command": "dotnet format --severity hidden --no-restore",
+      "command": "pnpm run lint:dotnet:fix",
       "group": "none",
       "problemMatcher": "$msCompile"
     },

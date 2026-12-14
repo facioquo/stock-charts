@@ -130,7 +130,7 @@ Workspace-specific: `pnpm --filter @stock-charts/web run build`
    - Lint: `pnpm run lint:fix`
    - Format: `pnpm run format`
    - Test: `pnpm run test:all`
-   - Build: `dotnet build Charts.sln`
+   - Build: `dotnet build Charts.slnx`
 
 ## Code quality requirements
 
@@ -138,7 +138,7 @@ All contributions must pass these checks (required before PR acceptance):
 
 - ✅ **Linting:** `pnpm run lint` (zero errors)
 - ✅ **Formatting:** `pnpm run format` (code properly formatted)
-- ✅ **Build:** `dotnet build Charts.sln` (no errors)
+- ✅ **Build:** `dotnet build Charts.slnx` (no errors)
 - ✅ **Tests:** `pnpm run test:all` (all pass)
 - ✅ **No linting suppressions** without team review
 

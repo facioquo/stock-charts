@@ -73,4 +73,3 @@ public static class MetadataHelpers
             }
         ];
 }
-

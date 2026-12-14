@@ -75,7 +75,6 @@ public partial class QuoteService(
         {
             return await TryGetStoredQuotesAsync(symbol, ct) ?? Failover(symbol);
         }
-
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;

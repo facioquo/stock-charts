@@ -44,13 +44,13 @@ jobs:
 
       - name: Build .NET solution
         run: >
-          dotnet build Charts.sln
+          dotnet build Charts.slnx
           --configuration Release
           --property:ContinuousIntegrationBuild=true
           -warnAsError
 
       - name: Check .NET code formatting
-        run: dotnet format --verify-no-changes --severity hidden
+        run: dotnet format --severity hidden --verify-no-changes --no-restore
 
       # Microsoft.Testing.Platform runner (opted in via global.json): the project
       # goes to `--project`, and everything after `--` is passed to the test

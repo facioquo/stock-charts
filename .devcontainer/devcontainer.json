@@ -24,7 +24,7 @@
         "redhat.vscode-yaml"
       ],
       "settings": {
-        "dotnet.defaultSolution": "Charts.sln"
+        "dotnet.defaultSolution": "Charts.slnx"
       }
     }
   },

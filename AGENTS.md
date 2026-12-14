@@ -22,7 +22,7 @@ stock-charts/
 ├── tsconfig.json             # Root tooling: eslint.config.ts and scripts/
 ├── pnpm-workspace.yaml       # pnpm workspace definition
 ├── .changeset/               # Pending release notes for @facioquo/indy-charts
-├── Charts.sln                # .NET solution file
+├── Charts.slnx                # .NET solution file
 ├── web/                      # React + Vite frontend
 │   ├── src/
 │   │   ├── charting/         # Chart controllers and canvas helpers
@@ -76,7 +76,7 @@ pnpm run edge:dev                  # Start Worker + API container (http://localh
 # Building
 pnpm run build                # Build all workspaces
 pnpm run build:prod           # Production build with optimizations
-dotnet build Charts.sln       # Build .NET solution
+dotnet build Charts.slnx       # Build .NET solution
 
 # Code quality
 pnpm run format               # Format all code (Prettier for code, JSON, and YAML; dotnet format for .NET)
@@ -120,7 +120,8 @@ pnpm --filter @stock-charts/web run <command>      # Run command in web workspac
   - Repository scripts are TypeScript, run by `tsx` from a `package.json` script.
   - CI steps and VS Code tasks call those package scripts.
 - **.NET analysis**: every analyzer finding fails the check, hidden ones included.
-  - `pnpm run lint:dotnet` runs `dotnet format --verify-no-changes --severity hidden`.
+  - `pnpm run lint:dotnet` verifies.
+  - `pnpm run lint:dotnet:fix` applies the available fixes.
   - `.editorconfig` reports every Roslynator rule as a build warning.
   - CI builds with `-warnAsError`.
 - **Workflows**: actionlint, with ShellCheck, checks `.github/workflows/` in CI. Each job sets up with `pnpm/setup`, which reads Node.js from `devEngines.runtime`, and takes registry auth from a step-level `pnpm_config__auth`.
@@ -343,7 +344,8 @@ Financial chart types (`candlestick`, `ohlc`, `volume`) are maintained in `libs/
 - Run full code completion checklist before marking work complete
 - Format all code: `pnpm run format` (zero warnings required)
 - Lint with zero errors: `pnpm run lint` (fix before commit)
-- Build successfully: `pnpm run build` and `dotnet build Charts.sln`
+- Build the workspaces: `pnpm run build`
+- Build the .NET solution: `dotnet build Charts.slnx`
 - Typecheck with zero errors: `pnpm run typecheck`
 - Run and pass all tests: `pnpm run test:all`
 - Use TypeScript strict mode and React hooks for reactive state
@@ -359,7 +361,7 @@ Financial chart types (`candlestick`, `ohlc`, `volume`) are maintained in `libs/
 ### ⚠️ Ask first
 
 - Adding new npm or NuGet dependencies
-- Modifying workspace configuration (package.json, vite.config.ts, Charts.sln)
+- Modifying workspace configuration (package.json, vite.config.ts, Charts.slnx)
 - Changing CI/CD workflows (.github/workflows/)
 - Modifying build configurations (tsconfig.json, .csproj files)
 - Database schema changes or migrations
@@ -418,7 +420,7 @@ When working on this codebase:
 
 - **Purpose**: This is a demonstration/showcase project for FacioQuo.Stock.Indicators library
 - **Workspace commands**: Run from root, use `pnpm --filter` for workspace-specific operations
-- **Solution structure**: Use `Charts.sln` for all .NET operations
+- **Solution structure**: Use `Charts.slnx` for all .NET operations
 - **Type safety**: Prioritize TypeScript strict mode, React hooks, C# nullable reference types
 - **Financial accuracy**: Consider precision and performance for financial calculations
 - **Responsive design**: Ensure charts render correctly across device sizes

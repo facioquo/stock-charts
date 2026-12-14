@@ -54,13 +54,14 @@
   "eslint.workingDirectories": ["client"],
   "eslint.validate": ["javascript", "typescript", "html"],
   "eslint.enable": true,
+  "js/ts.preferences.includePackageJsonAutoImports": "on",
   "prettier.requireConfig": true,
   "prettier.useEditorConfig": true,
   "prettier.resolveGlobalModules": true,
   // ==============================
   // IDE BEHAVIOR
   "debug.internalConsoleOptions": "neverOpen",
-  "dotnet.defaultSolution": "Charts.sln",
+  "dotnet.defaultSolution": "Charts.slnx",
   "problems.showCurrentInStatus": true,
   "problems.sortOrder": "severity",
   "redhat.telemetry.enabled": false,
@@ -70,7 +71,5 @@
     "**/obj": true,
     "**/dist": true,
     "**/*-lock.json": true
-  },
-  "js/ts.preferences.includePackageJsonAutoImports": "on",
-  "js/ts.validate.enable": true
+  }
 }
