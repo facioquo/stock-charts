@@ -54,8 +54,7 @@ if (typeof globalThis.ResizeObserver !== "function") {
   };
 }
 
-// Pointer capture, which the touch drag on a reorder handle takes.
-if (typeof HTMLElement.prototype.setPointerCapture !== "function") {
-  HTMLElement.prototype.setPointerCapture = () => undefined;
-  HTMLElement.prototype.releasePointerCapture = () => undefined;
-}
+// Pointer capture, which the touch drag on a reorder handle takes. jsdom's own throws for the
+// synthetic pointers `fireEvent` sends, as they are never active.
+HTMLElement.prototype.setPointerCapture = () => undefined;
+HTMLElement.prototype.releasePointerCapture = () => undefined;
