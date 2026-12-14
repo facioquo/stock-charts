@@ -46,21 +46,84 @@ csharp_style_expression_bodied_methods = true:silent     # Allow expression-bodi
 csharp_style_expression_bodied_properties = true:silent  # Allow expression-bodied properties
 
 # Diagnostic overrides
+dotnet_diagnostic.IDE0028.severity = none                # Simplify collection initialization (flaky)
+dotnet_diagnostic.IDE0045.severity = none                # Use conditional expression for assignment
+dotnet_diagnostic.IDE0046.severity = none                # Use conditional expression for return
 dotnet_diagnostic.IDE0058.severity = none                # Disable "use '_' discard" value warnings
 dotnet_diagnostic.CA1873.severity = warning              # Avoid potentially expensive logging
 
-# Roslynator analyzers: report every enabled rule as a build warning, so builds
-# with -warnAsError enforce them
-dotnet_analyzer_diagnostic.category-roslynator.severity = warning
-
-# Roslynator and IDE exceptions
-dotnet_diagnostic.IDE0028.severity = none        # Simplify collection initialization (flaky)
-dotnet_diagnostic.IDE0045.severity = none        # Use conditional expression for assignment
-dotnet_diagnostic.IDE0046.severity = none        # Use conditional expression for return
-dotnet_diagnostic.RCS1181.severity = none        # Convert comment to documentation comment (inconsistent need)
-dotnet_diagnostic.RCS1228.severity = suggestion  # Unused element in documentation comment
-dotnet_diagnostic.RCS1238.severity = none        # Avoid nested ?: operators (conflicts with IDE0045)
-
 # C#-only style preferences
 [*.cs]
-csharp_prefer_static_anonymous_function = true:suggestion          # Make non-capturing lambdas static (IDE0320)
+csharp_prefer_static_anonymous_function = true:suggestion  # Make non-capturing lambdas static (IDE0320)
+
+#### Roslynator ####
+# https://josefpihrt.github.io/docs/roslynator/configuration
+
+# Every rule that is on by default.
+dotnet_analyzer_diagnostic.category-roslynator.severity = warning
+
+# Formatting rules are off by default, so each one in force is listed.
+dotnet_diagnostic.RCS0001.severity = warning     # blank line after an embedded statement
+dotnet_diagnostic.RCS0002.severity = warning     # blank line after #region
+dotnet_diagnostic.RCS0003.severity = warning     # blank line after the using list
+dotnet_diagnostic.RCS0005.severity = warning     # blank line before #endregion
+dotnet_diagnostic.RCS0006.severity = warning     # blank line before the using list
+dotnet_diagnostic.RCS0007.severity = warning     # blank line between accessors
+dotnet_diagnostic.RCS0008.severity = warning     # blank line between a closing brace and the next statement
+dotnet_diagnostic.RCS0009.severity = warning     # blank line between a declaration and the next documentation comment
+dotnet_diagnostic.RCS0010.severity = warning     # blank line between declarations
+dotnet_diagnostic.RCS0011.severity = none        # Add/remove blank line between single-line accessors
+dotnet_diagnostic.RCS0012.severity = none        # Add blank line between single-line declarations
+dotnet_diagnostic.RCS0013.severity = warning     # blank line between single-line declarations of different kinds
+dotnet_diagnostic.RCS0015.severity = none        # Add/remove blank line between using directives
+dotnet_diagnostic.RCS0016.severity = warning     # attribute list on its own line
+dotnet_diagnostic.RCS0020.severity = warning     # accessor braces on one line or several
+dotnet_diagnostic.RCS0021.severity = warning     # block braces on one line or several
+dotnet_diagnostic.RCS0023.severity = warning     # type declaration braces on their own lines
+dotnet_diagnostic.RCS0024.severity = warning     # new line after a switch label
+dotnet_diagnostic.RCS0025.severity = warning     # full accessor on its own line
+dotnet_diagnostic.RCS0027.severity = none        # Place new line after/before binary operator
+dotnet_diagnostic.RCS0028.severity = none        # Place new line after/before '?:' operator
+dotnet_diagnostic.RCS0029.severity = warning     # constructor initializer on its own line
+dotnet_diagnostic.RCS0030.severity = warning     # embedded statement on its own line
+dotnet_diagnostic.RCS0031.severity = warning     # enum member on its own line
+dotnet_diagnostic.RCS0032.severity = none        # Place new line after/before arrow token
+dotnet_diagnostic.RCS0033.severity = warning     # statement on its own line
+dotnet_diagnostic.RCS0034.severity = warning     # type parameter constraint on its own line
+dotnet_diagnostic.RCS0036.severity = none        # Remove blank line between single-line declarations of same kind
+dotnet_diagnostic.RCS0039.severity = warning     # base list on the declaration line
+dotnet_diagnostic.RCS0041.severity = warning     # no line break between else and if
+dotnet_diagnostic.RCS0042.severity = warning     # auto-accessors on one line
+dotnet_diagnostic.RCS0044.severity = none        # use CRLF (carriage return and line feed)
+dotnet_diagnostic.RCS0045.severity = warning     # LF line endings
+dotnet_diagnostic.RCS0046.severity = warning     # spaces, not tabs
+dotnet_diagnostic.RCS0048.severity = none        # Put initializer on a single line
+dotnet_diagnostic.RCS0049.severity = warning     # blank line after the file header comment
+dotnet_diagnostic.RCS0050.severity = warning     # blank line before the first declaration
+dotnet_diagnostic.RCS0051.severity = none        # Add/remove new line before 'while' in 'do' statement
+dotnet_diagnostic.RCS0052.severity = none        # Place new line after/before equals token
+dotnet_diagnostic.RCS0053.severity = none        # Fix formatting of a list
+dotnet_diagnostic.RCS0054.severity = none        # Fix formatting of a call chain
+dotnet_diagnostic.RCS0055.severity = none        # Fix formatting of a binary expression chain
+dotnet_diagnostic.RCS0056.severity = none        # A line is too long
+dotnet_diagnostic.RCS0057.severity = warning     # no stray whitespace at the start of a file
+dotnet_diagnostic.RCS0058.severity = none        # Normalize whitespace at the end of a file
+dotnet_diagnostic.RCS0059.severity = none        # Place new line after/before null-conditional operator
+dotnet_diagnostic.RCS0060.severity = none        # Add/remove line after file scoped namespace declaration
+dotnet_diagnostic.RCS0061.severity = none        # Add/remove blank line between switch sections
+dotnet_diagnostic.RCS0062.severity = none        # Put expression body on its own line
+dotnet_diagnostic.RCS0063.severity = warning     # no unnecessary blank lines
+
+# Analyzers with explicit preferences
+dotnet_diagnostic.RCS1112.severity = none        # merge consecutive Where calls into one long predicate
+dotnet_diagnostic.RCS1140.severity = none        # exception element in documentation
+dotnet_diagnostic.RCS1141.severity = none        # param element in documentation
+dotnet_diagnostic.RCS1142.severity = none        # typeparam element in documentation
+dotnet_diagnostic.RCS1181.severity = none        # turn // comments into documentation comments
+dotnet_diagnostic.RCS1194.severity = none        # standard exception constructors
+dotnet_diagnostic.RCS1201.severity = none        # chain builder calls
+dotnet_diagnostic.RCS1205.severity = none        # reorder named arguments, which are named so order can follow meaning
+dotnet_diagnostic.RCS1214.severity = none        # drop $ from a segment of a concatenated string; the fix can break the build
+dotnet_diagnostic.RCS1226.severity = none        # para element in documentation
+dotnet_diagnostic.RCS1228.severity = suggestion  # Unused element in documentation comment
+dotnet_diagnostic.RCS1238.severity = none        # Avoid nested ?: operators (conflicts with IDE0045)

@@ -409,7 +409,7 @@ public class MainEndpointsTests
         // window. A regression that anchors at the dataset origin (the prior bug
         // that stretched the shared x-axis and crushed every chart) would surface
         // here as a mismatched first timestamp.
-        Assert.Equal(sampleQuotes.TakeLast(120).First().Timestamp, vwap.First().Timestamp);
+        Assert.Equal(sampleQuotes.TakeLast(120).First().Timestamp, vwap[0].Timestamp);
     }
 
     [Fact]
@@ -436,7 +436,7 @@ public class MainEndpointsTests
         Assert.Equal(50, vwap.Count);
         Assert.All(vwap, static r => Assert.NotNull(r.Vwap));
         // With fewer quotes than the window, the anchor falls on the very first quote.
-        Assert.Equal(sampleQuotes.First().Timestamp, vwap.First().Timestamp);
+        Assert.Equal(sampleQuotes[0].Timestamp, vwap[0].Timestamp);
     }
 
     [Fact]
