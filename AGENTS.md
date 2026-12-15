@@ -435,12 +435,12 @@ PR titles follow Conventional Commits format: `type: Subject` (no scope)
 - `Subject` starts with an uppercase letter; keep total title length ≤ 65 characters
 - Ignore for PRs labeled `bot`, `dependencies`, or `automated`
 
-Pull request screenshots of the React site are captured once per pull request:
+Pull request screenshots of the React site are captured on request:
 
-- `.github/workflows/pr-screenshots.yml` writes before and after images of changed scenes into the description once, when a pull request that changes what the site shows opens ready, is reopened, or is marked ready.
-- A change to only Markdown or unit tests starts no screenshot run.
-- Add the `pr-screenshots` label when the review needs current screenshots after later pushes; adding it captures unless the description already shows the latest commit.
-- While the label stays, every push captures again.
+- `.github/workflows/pr-screenshots.yml` adds a **Trigger screenshots** box to the description of a pull request that changes what the site shows, when it opens ready, is pushed to, is reopened, or is marked ready.
+- Ticking the box captures before and after images of the changed scenes into the description; the run then unticks the box, so a later tick captures a later push.
+- Tick it when the review needs screenshots, such as for a change meant to alter a view; leave it unticked for a dependency update or a refactor.
+- A change to only Markdown or unit tests is offered no box.
 - The scenes live in `tests/playwright/pr-screenshots.spec.ts`; add one there when a change alters a view no scene shows.
 - CI owns the section between the `pr-screenshots` markers; leave it unedited unless you are fixing that workflow.
 - The full rules are under "Pull request screenshots" in `@facioquo/design-system`'s `llms.txt`.
