@@ -68,7 +68,7 @@ jobs:
       # run through the root `changeset` script would reach the registry with
       # no token.
       - name: Open the version pull request, or publish
-        uses: changesets/action@v2
+        uses: changesets/action@v2.1.2
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           version-script: pnpm exec changeset version
