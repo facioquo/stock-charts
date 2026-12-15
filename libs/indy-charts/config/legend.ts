@@ -5,10 +5,13 @@ export const LEGEND_SWATCH_WIDTH = 14;
 export const LEGEND_ENTRY_GAP = 12;
 
 /**
- * Chart widths up to this many pixels get the legend as a block above the plot,
- * where stacked in-plot rows would cover candles. Wider charts keep it in the plot.
+ * Chart widths up to this many pixels always get the legend as a block above the plot.
+ * Wider charts keep it in the plot unless the stacked rows would cover plotted data.
  */
 export const LEGEND_BLOCK_MAX_WIDTH = 600;
+
+/** Offset of the first in-plot legend row below the plot's top edge. */
+export const LEGEND_INLINE_TOP = 10;
 
 /** Height of one legend row in pixels. */
 export const LEGEND_ROW_HEIGHT = 15;

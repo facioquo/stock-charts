@@ -197,6 +197,57 @@ describe("OverlayChart legend layout", () => {
       expect(entries.map(a => a.color)).toEqual(Array(4).fill("#abc123"));
       expect(entries.map(a => a.yAdjust)).toEqual([10, 25, 40, 55]);
     });
+
+    /**
+     * A wide chart whose one dataset draws `points` (pixel positions); the plot
+     * spans x 50–950 and y 0–400, so four stacked rows reach y ≈ 72.
+     */
+    function plotted(points: Array<{ x: number; y: number; high?: number }>, visible = true) {
+      const chart = legendChart(1000);
+      Object.assign((chart.overlay as unknown as { _chart: object })._chart, {
+        chartArea: { left: 50, right: 950, top: 0, bottom: 400 },
+        data: { datasets: [{}] },
+        isDatasetVisible: () => visible,
+        getDatasetMeta: () => ({ data: points })
+      });
+      return chart;
+    }
+
+    it("moves the legend above the plot when a candle's high reaches the stacked rows", () => {
+      const { overlay, options } = plotted([{ x: 60, y: 120, high: 30 }]);
+
+      overlay.updateLegends(selections as unknown as Listed);
+
+      expect(options.layout.padding.top).toBeGreaterThan(0);
+      expect(written(options).some(a => a.id === "legend1-swatch")).toBe(true);
+    });
+
+    it("moves the legend above the plot when a line point sits under the stacked rows", () => {
+      const { overlay, options } = plotted([{ x: 100, y: 60 }]);
+
+      overlay.updateLegends(selections as unknown as Listed);
+
+      expect(options.layout.padding.top).toBeGreaterThan(0);
+    });
+
+    it("keeps the legend in the plot when data stays below the rows or right of the labels", () => {
+      const { overlay, options } = plotted([
+        { x: 60, y: 120, high: 90 },
+        { x: 900, y: 5 }
+      ]);
+
+      overlay.updateLegends(selections as unknown as Listed);
+
+      expect(options.layout.padding.top).toBe(0);
+    });
+
+    it("ignores hidden datasets", () => {
+      const { overlay, options } = plotted([{ x: 60, y: 120, high: 30 }], false);
+
+      overlay.updateLegends(selections as unknown as Listed);
+
+      expect(options.layout.padding.top).toBe(0);
+    });
   });
 
   describe("on a narrow chart", () => {
