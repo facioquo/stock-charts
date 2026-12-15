@@ -24,6 +24,16 @@ const reactSite = {
   timeout: 180_000
 };
 
+// VitePress docs site, started only when the `vitepress` project runs.
+const vitepressSite = {
+  command:
+    "pnpm --filter @stock-charts/vitepress-example run build && pnpm --filter @stock-charts/vitepress-example run preview:test",
+  url: "http://localhost:4302",
+  cwd: workspaceRoot,
+  reuseExistingServer: !process.env["CI"],
+  timeout: 180_000
+};
+
 export default defineConfig({
   testDir: ".",
   testMatch: ["**/*.spec.ts"],
@@ -45,26 +55,12 @@ export default defineConfig({
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: "on-first-retry"
   },
-  /* Start servers automatically; reuseExistingServer allows a locally running
-   * server to be reused during development, while CI always starts fresh. */
-  webServer: screenshots
-    ? [reactSite]
-    : [
-        reactSite,
-        {
-          command:
-            "pnpm --filter @stock-charts/vitepress-example run build && pnpm --filter @stock-charts/vitepress-example run preview:test",
-          url: "http://localhost:4302",
-          cwd: workspaceRoot,
-          reuseExistingServer: !process.env["CI"],
-          timeout: 180_000
-        }
-      ],
   projects: screenshots
     ? [
         {
           name: "pr-screenshots",
           testMatch: ["pr-screenshots.spec.ts"],
+          webServer: reactSite,
           // A scene that needs a retry is not deterministic; fail it instead.
           retries: 0,
           use: {
@@ -94,11 +90,13 @@ export default defineConfig({
         {
           name: "website",
           testMatch: ["react-web.spec.ts", "seed.spec.ts"],
+          webServer: reactSite,
           use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:4200" }
         },
         {
           name: "vitepress",
           testMatch: ["vitepress.spec.ts"],
+          webServer: vitepressSite,
           use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:4302" }
         }
       ]
