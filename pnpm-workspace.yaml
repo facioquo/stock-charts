@@ -13,3 +13,9 @@ allowBuilds:
   '@parcel/watcher': false
   esbuild: false
   workerd: true
+
+# markdownlint and @eslint/markdown reach KaTeX through micromark-extension-math,
+# whose range stops below the release that fixes GHSA-238p-pmpm-9mq7. They only
+# parse math and never render it, so the newer KaTeX is safe for them.
+overrides:
+  katex: ^0.19.1

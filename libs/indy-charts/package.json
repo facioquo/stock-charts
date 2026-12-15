@@ -65,13 +65,13 @@
   },
   "devDependencies": {
     "@facioquo/chartjs-chart-financial": "workspace:*",
-    "@redocly/cli": "^2.91.0",
+    "@redocly/cli": "^2.92.0",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "tsdown": "^0.23.10",
     "vite": "^8.4.3",
     "vitest": "^5.1.2",
-    "vue": "3.5.46",
+    "vue": "3.5.47",
     "yaml": "^2.9.1"
   }
 }

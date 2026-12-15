@@ -5,7 +5,7 @@
   "author": "facioquo",
   "license": "Apache-2.0",
   "type": "module",
-  "packageManager": "pnpm@12.18.0",
+  "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": ">=26"
   },
@@ -68,7 +68,7 @@
     "@changesets/cli": "^3.2.0",
     "@eslint/js": "^10.0.1",
     "@eslint/markdown": "^9.0.0",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.66.0",
     "@types/node": "^26.6.12",
     "@typescript/native": "npm:typescript@^7.0.2",
     "@vitest/eslint-plugin": "1.6.28",
@@ -85,7 +85,7 @@
     "stylelint-scss": "^7.5.0",
     "tsx": "^4.23.16",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.75.0",
+    "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2"
   }
 }
