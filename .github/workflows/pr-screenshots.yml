@@ -53,9 +53,6 @@ permissions:
   contents: read
 
 env:
-  # Node.js for the offer, plan and publish jobs, which have no checkout to
-  # read devEngines.runtime from. Keep it equal to package.json's.
-  NODE_VERSION: 26
   # The PR screenshot tool (`facioquo-pr-screenshots` in @facioquo/design-system),
   # installed by every job that runs it. One value, because plan computes the
   # keys that publish records, and two versions must never disagree about
@@ -84,13 +81,13 @@ jobs:
       pull-requests: write
 
     steps:
-      # No checkout, so no package.json to read the pins from: the latest
-      # pnpm and NODE_VERSION, which only install the screenshot tool.
+      # No checkout, so no package.json to read the pins from: Node.js LTS
+      # and the latest pnpm, which only install the screenshot tool.
       - name: Setup pnpm and Node.js
         uses: pnpm/setup@v3
         with:
           version: latest
-          runtime: node@${{ env.NODE_VERSION }}
+          runtime: node@lts
           install: false
 
       - name: Install the screenshot tool
@@ -139,15 +136,15 @@ jobs:
       fork: ${{ steps.plan.outputs.fork }}
 
     steps:
-      # No checkout, so no package.json to read the pins from: the latest
-      # pnpm and NODE_VERSION, which only install the screenshot tool.
+      # No checkout, so no package.json to read the pins from: Node.js LTS
+      # and the latest pnpm, which only install the screenshot tool.
       - name: Setup pnpm and Node.js
         continue-on-error: true
         timeout-minutes: 2
         uses: pnpm/setup@v3
         with:
           version: latest
-          runtime: node@${{ env.NODE_VERSION }}
+          runtime: node@lts
           install: false
 
       # The same pinned tool as the other jobs, installed the same way: in an
@@ -310,14 +307,14 @@ jobs:
           name: pr-screenshots-before
           path: ${{ runner.temp }}/pr-screenshots/before
 
-      # No checkout here either: the latest pnpm and NODE_VERSION.
+      # No checkout here either: Node.js LTS and the latest pnpm.
       - name: Setup pnpm and Node.js
         continue-on-error: true
         timeout-minutes: 2
         uses: pnpm/setup@v3
         with:
           version: latest
-          runtime: node@${{ env.NODE_VERSION }}
+          runtime: node@lts
           install: false
 
       # Installed in a step of its own with install scripts off, so no
