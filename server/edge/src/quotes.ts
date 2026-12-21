@@ -58,7 +58,7 @@ export interface StoredBar {
 
 export function toStoredBars(bars: AlpacaBar[]): StoredBar[] {
   return bars
-    .map(bar => ({
+    .map((bar) => ({
       Timestamp: bar.t,
       Open: bar.o,
       High: bar.h,
@@ -202,8 +202,8 @@ export async function refreshQuotes(env: Env): Promise<void> {
   }
 
   const symbols = env.QUOTE_SYMBOLS.split(",")
-    .map(symbol => symbol.trim().toUpperCase())
-    .filter(symbol => symbol.length > 0);
+    .map((symbol) => symbol.trim().toUpperCase())
+    .filter((symbol) => symbol.length > 0);
 
   const historyDays = Number.parseInt(env.QUOTE_HISTORY_DAYS, 10) || 800;
   const into = new Date(Date.now() - FEED_DELAY_MINUTES * 60_000);
@@ -212,7 +212,7 @@ export async function refreshQuotes(env: Env): Promise<void> {
   const barsBySymbol = await fetchBars(env, symbols, from, into);
 
   const results = await Promise.allSettled(
-    symbols.map(async symbol => {
+    symbols.map(async (symbol) => {
       const bars = barsBySymbol[symbol];
 
       if (bars === undefined || bars.length === 0) {

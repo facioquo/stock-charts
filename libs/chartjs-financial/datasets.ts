@@ -58,12 +58,12 @@ export function buildVolumeDataset(
   const volumeData: ScatterDataPoint[] = [];
   const volumeColors: string[] = [];
 
-  quotes.forEach(quote => {
+  quotes.forEach((quote) => {
     volumeData.push({ x: new Date(quote.timestamp).valueOf(), y: quote.volume });
     volumeColors.push(getVolumeColor(quote.open, quote.close, palette));
   });
 
-  const maxTimeSource = volumeData.map(point => {
+  const maxTimeSource = volumeData.map((point) => {
     const dateTime = point.x != null ? new Date(point.x).getTime() : 0;
     return Number.isFinite(dateTime) ? dateTime : 0;
   });

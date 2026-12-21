@@ -24,8 +24,8 @@ const EXPOSED_HEADERS = "x-quotes-as-of";
 export function parseAllowList(allowedOrigins: string): string[] {
   return allowedOrigins
     .split(",")
-    .map(entry => entry.trim())
-    .filter(entry => entry.length > 0);
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
 }
 
 /**
@@ -52,7 +52,7 @@ export function resolveAllowedOrigin(
     return null;
   }
 
-  const matches = parseAllowList(allowedOrigins).some(entry => {
+  const matches = parseAllowList(allowedOrigins).some((entry) => {
     if (!entry.includes("*.")) {
       return entry === requestOrigin;
     }

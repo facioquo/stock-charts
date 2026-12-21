@@ -189,7 +189,7 @@ describe("userPrefs", () => {
     // An array or object that stringifies to a known order must not pass, or throw.
     it.each([["newest"], [["name"]], [{ toString: "x" }]])(
       "lists A to Z when the stored order is %j",
-      listingOrder => {
+      (listingOrder) => {
         localStorage.setItem("settings", JSON.stringify({ listingOrder }));
 
         loadSettings();

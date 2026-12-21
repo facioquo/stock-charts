@@ -15,7 +15,7 @@ import {
 
 const outDir = path.resolve(import.meta.dirname, "../web/public/data/chart-api");
 const baseUrl =
-  process.argv.find(arg => arg.startsWith("--apiBase="))?.split("=")[1] ??
+  process.argv.find((arg) => arg.startsWith("--apiBase="))?.split("=")[1] ??
   process.env["INDICATORS_API_BASE"] ??
   "https://charts-api.stockindicators.dev";
 
@@ -29,12 +29,12 @@ const demoDefaults = [
 ];
 const listings = await createApiClient(config).getListings();
 const selections: IndicatorSelection[] = [
-  ...listings.map(listing => createDefaultSelection(listing)),
+  ...listings.map((listing) => createDefaultSelection(listing)),
   ...demoDefaults.map(({ uiid, lookbackPeriods }) => {
-    const listing = listings.find(item => item.uiid === uiid);
+    const listing = listings.find((item) => item.uiid === uiid);
     if (!listing) throw new Error(`No catalog listing for "${uiid}"`);
     const selection = createDefaultSelection(listing);
-    const param = selection.params.find(p => p.paramName === "lookbackPeriods");
+    const param = selection.params.find((p) => p.paramName === "lookbackPeriods");
     if (!param) throw new Error(`"${uiid}" has no lookbackPeriods parameter`);
     param.value = lookbackPeriods;
     return selection;
@@ -50,7 +50,7 @@ const files = await createOfflineSnapshot(config, { selections });
 for (const file of files) {
   if (file.path !== "indicators.json") continue;
   if (!Array.isArray(file.data)) throw new Error("indicators.json is not a listing array");
-  file.data = (file.data as IndicatorListing[]).map(listing => {
+  file.data = (file.data as IndicatorListing[]).map((listing) => {
     const { pathname, search } = new URL(
       listing.endpoint,
       baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`
@@ -68,7 +68,7 @@ const segmentPattern = /^[\w~=&,-][\w.~=&,-]*$/;
 /** Resolves a library-supplied snapshot path under `root`, throwing if it could land elsewhere. */
 function snapshotTarget(root: string, relative: string): string {
   const segments = relative.split("/");
-  if (!relative.endsWith(".json") || !segments.every(segment => segmentPattern.test(segment))) {
+  if (!relative.endsWith(".json") || !segments.every((segment) => segmentPattern.test(segment))) {
     throw new Error(`Unexpected snapshot path: ${relative}`);
   }
   const target = path.resolve(root, ...segments);

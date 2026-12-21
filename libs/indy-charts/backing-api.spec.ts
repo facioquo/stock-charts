@@ -112,8 +112,8 @@ describe("backing-api.yml ships with the package", () => {
 describe("backing-api.yml documents the operations the client calls", () => {
   it("covers the ApiClient methods, with the batch as the optional fourth", () => {
     const operations = Object.values(spec.paths)
-      .flatMap(methods => Object.values(methods))
-      .map(operation => operation.operationId)
+      .flatMap((methods) => Object.values(methods))
+      .map((operation) => operation.operationId)
       .sort();
 
     expect(operations).toEqual([
@@ -127,7 +127,7 @@ describe("backing-api.yml documents the operations the client calls", () => {
   it("names the indicator path consistently with its parameter", () => {
     // The path template and its parameter drifted apart once already: the README
     // called it `/{endpoint}` while the spec called it `/{indicator}`.
-    const [indicatorPath] = Object.keys(spec.paths).filter(p => p.includes("{"));
+    const [indicatorPath] = Object.keys(spec.paths).filter((p) => p.includes("{"));
     expect(indicatorPath).toBe("/{indicatorPath}");
   });
 });

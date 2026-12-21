@@ -76,9 +76,9 @@ interface ToggleRowProps {
  */
 function orderWithRestored(current: string[], before: string[], restored: string[]): string[] {
   const restoredSet = new Set(restored);
-  const order = current.filter(ucid => !restoredSet.has(ucid));
-  for (const ucid of before.filter(u => restoredSet.has(u))) {
-    const following = before.slice(before.indexOf(ucid) + 1).find(u => order.includes(u));
+  const order = current.filter((ucid) => !restoredSet.has(ucid));
+  for (const ucid of before.filter((u) => restoredSet.has(u))) {
+    const following = before.slice(before.indexOf(ucid) + 1).find((u) => order.includes(u));
     const at = following === undefined ? order.length : order.indexOf(following);
     order.splice(at, 0, ucid);
   }
@@ -167,7 +167,7 @@ function SelectionGroup({
     );
   };
 
-  const draggedIndex = selections.findIndex(selection => selection.ucid === draggedUcid);
+  const draggedIndex = selections.findIndex((selection) => selection.ucid === draggedUcid);
   // The gaps on either side of the dragged row leave it where it is.
   const isMovingGap = (gap: number): boolean =>
     draggedIndex >= 0 && gap !== draggedIndex && gap !== draggedIndex + 1;
@@ -180,7 +180,7 @@ function SelectionGroup({
   /** The gap a pointer at `clientY` points into, measured against the rows on screen. */
   const gapAt = (clientY: number): number => {
     const rows = [...(listRef.current?.children ?? [])];
-    const index = rows.findIndex(row => {
+    const index = rows.findIndex((row) => {
       const { top, height } = row.getBoundingClientRect();
       return clientY < top + height / 2;
     });
@@ -220,7 +220,7 @@ function SelectionGroup({
                 .filter(Boolean)
                 .join(" ") || undefined
             }
-            onDragOver={event => {
+            onDragOver={(event) => {
               // Drag state is per group, so a row from the other group is never a target.
               if (!draggedUcid) return;
               const { top, height } = event.currentTarget.getBoundingClientRect();
@@ -233,12 +233,12 @@ function SelectionGroup({
               event.dataTransfer.dropEffect = "move";
               setDropGap(gap);
             }}
-            onDragLeave={event => {
+            onDragLeave={(event) => {
               if (event.currentTarget.parentElement?.contains(event.relatedTarget as Node | null))
                 return;
               setDropGap(null);
             }}
-            onDrop={event => {
+            onDrop={(event) => {
               if (dropGap === null) return;
               event.preventDefault();
               moveToGap(dropGap);
@@ -260,7 +260,7 @@ function SelectionGroup({
                   aria-keyshortcuts="ArrowUp ArrowDown"
                   description="Drag, use the arrow keys, or select to move"
                   draggable
-                  onDragStart={event => {
+                  onDragStart={(event) => {
                     // A long press can start the browser's own drag; the touch path has it.
                     if (touch.current) {
                       event.preventDefault();
@@ -271,14 +271,14 @@ function SelectionGroup({
                     setDraggedUcid(selection.ucid);
                   }}
                   onDragEnd={endDrag}
-                  onPointerDown={event => {
+                  onPointerDown={(event) => {
                     // A drag need not end in a click, so a flag it left must not eat this press.
                     suppressClick.current = false;
                     if (event.pointerType !== "touch") return;
                     event.currentTarget.setPointerCapture(event.pointerId);
                     touch.current = { startY: event.clientY, dragging: false };
                   }}
-                  onPointerMove={event => {
+                  onPointerMove={(event) => {
                     const current = touch.current;
                     if (!current) return;
                     if (!current.dragging) {
@@ -305,13 +305,13 @@ function SelectionGroup({
                     touch.current = null;
                     endDrag();
                   }}
-                  onClick={event => {
+                  onClick={(event) => {
                     if (!suppressClick.current) return;
                     suppressClick.current = false;
                     // Primer's anchor skips a click whose default is prevented.
                     event.preventDefault();
                   }}
-                  onKeyDown={event => {
+                  onKeyDown={(event) => {
                     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
                     event.preventDefault();
                     const handle = event.currentTarget;
@@ -419,7 +419,7 @@ function DisplayedIndicators({
         <Checkbox
           aria-label="select all displayed indicators"
           checked={checked.size > 0 && checked.size === selections.length}
-          onChange={event => {
+          onChange={(event) => {
             onSelectAll(event.target.checked);
           }}
         />
@@ -431,13 +431,13 @@ function DisplayedIndicators({
         {...groupProps}
         title="Price chart overlays"
         hint="earlier rows draw on top; bands stay behind lines"
-        selections={selections.filter(s => s.chartType === "overlay")}
+        selections={selections.filter((s) => s.chartType === "overlay")}
       />
       <SelectionGroup
         {...groupProps}
         title="Oscillator charts"
         hint="top to bottom, below the price chart"
-        selections={selections.filter(s => s.chartType === "oscillator")}
+        selections={selections.filter((s) => s.chartType === "oscillator")}
       />
       <div className="action-button-container">
         <Button
@@ -517,10 +517,10 @@ function AvailableIndicators({
             autoComplete="off"
             spellCheck={false}
             value={filter}
-            onChange={event => {
+            onChange={(event) => {
               changeFilter(event.target.value);
             }}
-            onKeyDown={event => {
+            onKeyDown={(event) => {
               if (event.key !== "Enter") return;
               if (filtering && firstShown) {
                 event.preventDefault();
@@ -530,13 +530,13 @@ function AvailableIndicators({
           />
           <SegmentedControl
             aria-label="Order available indicators"
-            onChange={selectedIndex => {
+            onChange={(selectedIndex) => {
               const next = listingOrders.at(selectedIndex)?.value ?? "name";
               setOrder(next);
               changeListingOrder(next);
             }}
           >
-            {listingOrders.map(option => (
+            {listingOrders.map((option) => (
               <SegmentedControl.Button key={option.value} selected={order === option.value}>
                 {option.label}
               </SegmentedControl.Button>
@@ -553,7 +553,7 @@ function AvailableIndicators({
       </div>
       {order === "name" ? (
         <ActionList aria-label="Available indicators, A to Z">
-          {alphabetical.map(listing => (
+          {alphabetical.map((listing) => (
             <ActionList.Item
               key={listing.uiid}
               onSelect={() => {
@@ -568,7 +568,9 @@ function AvailableIndicators({
           ))}
         </ActionList>
       ) : (
-        groups.map(group => <ListingCategory key={group.category} group={group} onPick={onPick} />)
+        groups.map((group) => (
+          <ListingCategory key={group.category} group={group} onPick={onPick} />
+        ))
       )}
     </section>
   );
@@ -591,7 +593,7 @@ function ListingCategory({
         </Heading>
       </div>
       <ActionList aria-labelledby={headingId}>
-        {group.listings.map(listing => (
+        {group.listings.map((listing) => (
           <ActionList.Item
             key={listing.uiid}
             onSelect={() => {
@@ -657,7 +659,7 @@ function useSettingsControls(controller: ChartController): SettingsControls {
   };
 
   const toggleChecked = (ucid: string): void => {
-    setChecked(prev => {
+    setChecked((prev) => {
       const next = new Set(prev);
       if (next.has(ucid)) next.delete(ucid);
       else next.add(ucid);
@@ -666,14 +668,14 @@ function useSettingsControls(controller: ChartController): SettingsControls {
   };
 
   const selectAll = (value: boolean): void => {
-    setChecked(value ? new Set(controller.selections.map(s => s.ucid)) : new Set());
+    setChecked(value ? new Set(controller.selections.map((s) => s.ucid)) : new Set());
   };
 
   const [removal, setRemoval] = useState<SettingsControls["removal"]>(null);
 
   const removeSelected = (): void => {
-    const orderBefore = controller.selections.map(s => s.ucid);
-    const removed = controller.selections.filter(s => checked.has(s.ucid));
+    const orderBefore = controller.selections.map((s) => s.ucid);
+    const removed = controller.selections.filter((s) => checked.has(s.ucid));
     for (const selection of removed) controller.deleteSelection(selection.ucid);
     setChecked(new Set());
     if (removed.length > 0) {
@@ -685,22 +687,22 @@ function useSettingsControls(controller: ChartController): SettingsControls {
         undo: () => {
           // One restore per removal: a second click would draw the same indicators twice.
           setRemoval({ text: "Restoring…" });
-          const restores = removed.flatMap(selection => {
-            const listing = controller.listings.find(x => x.uiid === selection.uiid);
+          const restores = removed.flatMap((selection) => {
+            const listing = controller.listings.find((x) => x.uiid === selection.uiid);
             return listing ? [controller.addSelection(selection, listing)] : [];
           });
-          void Promise.allSettled(restores).then(results => {
+          void Promise.allSettled(restores).then((results) => {
             // Adding appends; put each restored indicator back beside its old neighbour and
             // leave every reorder made since the removal alone.
             controller.applyOrder(
               orderWithRestored(
-                controller.selections.map(s => s.ucid),
+                controller.selections.map((s) => s.ucid),
                 orderBefore,
-                removed.map(s => s.ucid)
+                removed.map((s) => s.ucid)
               )
             );
             const skipped = removed.length - restores.length;
-            const failed = skipped + results.filter(r => r.status === "rejected").length;
+            const failed = skipped + results.filter((r) => r.status === "rejected").length;
             setRemoval(
               failed === 0
                 ? {
@@ -782,7 +784,7 @@ export function SettingsDialog({
       <Dialog.Body
         ref={bodyRef}
         className="settings-body"
-        onScroll={event => {
+        onScroll={(event) => {
           onScrollChange?.(event.currentTarget.scrollTop);
         }}
       >

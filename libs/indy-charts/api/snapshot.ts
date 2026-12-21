@@ -55,9 +55,10 @@ export async function createOfflineSnapshot(
     file(listingsRequestUrl(config), listings)
   ];
 
-  const selections = options.selections ?? listings.map(listing => createDefaultSelection(listing));
+  const selections =
+    options.selections ?? listings.map((listing) => createDefaultSelection(listing));
   for (const selection of selections) {
-    const listing = listings.find(item => item.uiid === selection.uiid);
+    const listing = listings.find((item) => item.uiid === selection.uiid);
     if (!listing) {
       throw new Error(`No catalog listing for selection "${selection.uiid}"`);
     }

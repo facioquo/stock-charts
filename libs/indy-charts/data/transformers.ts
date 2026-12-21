@@ -56,7 +56,7 @@ export function buildDataPoints(
   const pointRotation: number[] = [];
   let hasConditionalColor = false;
 
-  const resultConfig = listing.results.find(x => x.dataName === result.dataName);
+  const resultConfig = listing.results.find((x) => x.dataName === result.dataName);
 
   // Segmented level lines (e.g. monthly Pivot Points) hold a constant value
   // within each window and step at each boundary. Replacing the first value of
@@ -75,7 +75,7 @@ export function buildDataPoints(
   let previousLevel: number | undefined;
   let previousSlope: number | undefined;
 
-  data.forEach(row => {
+  data.forEach((row) => {
     const rawValue: unknown = row[result.dataName];
     let yValue = typeof rawValue === "number" ? rawValue : undefined;
 
@@ -184,7 +184,7 @@ export function buildFinancialDataPoints(
   data: IndicatorDataRow[],
   result: IndicatorResult
 ): FinancialDataPoint[] {
-  return data.map(row => {
+  return data.map((row) => {
     if (row.timestamp == null) {
       throw new Error(`Indicator row missing 'timestamp' field for "${result.dataName}"`);
     }
@@ -223,7 +223,7 @@ function extraBarTimestamps(
   const maxTime =
     dataPoints.length > 0
       ? Math.max(
-          ...dataPoints.map(h => {
+          ...dataPoints.map((h) => {
             const dateTime = h.x != null ? new Date(h.x).getTime() : 0;
             return Number.isFinite(dateTime) ? dateTime : 0;
           })
@@ -244,7 +244,7 @@ function extraBarTimestamps(
 }
 
 export function addExtraBars(dataPoints: ScatterDataPoint[], extraBars: number): void {
-  extraBarTimestamps(dataPoints, extraBars).forEach(x => dataPoints.push({ x, y: NaN }));
+  extraBarTimestamps(dataPoints, extraBars).forEach((x) => dataPoints.push({ x, y: NaN }));
 }
 
 /**
@@ -254,7 +254,7 @@ export function addExtraBars(dataPoints: ScatterDataPoint[], extraBars: number):
  * hit-testing, so the padding is invisible and untooltipped.
  */
 export function addExtraFinancialBars(dataPoints: FinancialDataPoint[], extraBars: number): void {
-  extraBarTimestamps(dataPoints, extraBars).forEach(x =>
+  extraBarTimestamps(dataPoints, extraBars).forEach((x) =>
     dataPoints.push({ x, o: NaN, h: NaN, l: NaN, c: NaN })
   );
 }

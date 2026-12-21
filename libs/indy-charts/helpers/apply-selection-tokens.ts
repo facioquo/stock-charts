@@ -18,7 +18,7 @@ export function applySelectionTokens(selection: IndicatorSelection): IndicatorSe
 
     selection.label = selection.label.replace(token, valueText);
 
-    selection.results.forEach(result => {
+    selection.results.forEach((result) => {
       result.label = result.label.replace(token, valueText);
     });
   });

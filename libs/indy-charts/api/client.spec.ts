@@ -125,7 +125,7 @@ interface MockResponse {
 /** Stubs fetch to return each response in sequence; last response is repeated. */
 function mockFetchSequence(responses: MockResponse[]): ReturnType<typeof vi.fn> {
   const fn = vi.fn();
-  responses.forEach(r => {
+  responses.forEach((r) => {
     fn.mockResolvedValueOnce({
       ok: r.status >= 200 && r.status < 300,
       status: r.status,
@@ -583,7 +583,7 @@ describe("createApiClient", () => {
       vi
         .mocked(fetch)
         .mock.calls.map(([url]) => (typeof url === "string" ? url : ""))
-        .filter(url => url.includes("/indicators/batch"));
+        .filter((url) => url.includes("/indicators/batch"));
 
     it("answers every selection from one batch request", async () => {
       mockFetchOk([
@@ -731,23 +731,23 @@ describe("createApiClient", () => {
             status: 200,
             statusText: "",
             headers: { get: () => null },
-            json: () => Promise.resolve(asked.map(name => ({ status: 200, data: [{ name }] })))
+            json: () => Promise.resolve(asked.map((name) => ({ status: 200, data: [{ name }] })))
           } as unknown as Response);
         })
       );
 
       const rows = await Promise.all(client.getSelectionsData(many));
 
-      expect(rows.map(row => (row as Array<{ name: string }>)[0]?.name)).toEqual(
+      expect(rows.map((row) => (row as Array<{ name: string }>)[0]?.name)).toEqual(
         many.map((_, i) => `SMA?lookbackPeriods=${String(i + 1)}`)
       );
-      expect(batchCalls().map(url => new URL(url).searchParams.getAll("s").length)).toEqual([
+      expect(batchCalls().map((url) => new URL(url).searchParams.getAll("s").length)).toEqual([
         BATCH_SIZE,
         5
       ]);
     });
 
-    it.each([...BATCH_REFUSED])("stops asking for the batch after a %i", async status => {
+    it.each([...BATCH_REFUSED])("stops asking for the batch after a %i", async (status) => {
       vi.stubGlobal(
         "fetch",
         vi.fn((url: string) =>
@@ -767,7 +767,7 @@ describe("createApiClient", () => {
       expect(batchCalls()).toHaveLength(1);
     });
 
-    it.each([429, 503])("keeps asking for the batch after a transient %i", async status => {
+    it.each([429, 503])("keeps asking for the batch after a transient %i", async (status) => {
       vi.stubGlobal(
         "fetch",
         vi.fn((url: string) =>
@@ -1398,7 +1398,7 @@ describe("shared responses", () => {
 
     const results = await Promise.allSettled([first.getListings(), second.getListings()]);
 
-    expect(results.map(r => r.status)).toEqual(["rejected", "rejected"]);
+    expect(results.map((r) => r.status)).toEqual(["rejected", "rejected"]);
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
     expect(firstOnError).toHaveBeenCalledWith("Error fetching listings", expect.any(Error));
     expect(secondOnError).toHaveBeenCalledWith("Error fetching listings", expect.any(Error));
@@ -1443,7 +1443,7 @@ describe("shared responses", () => {
       "fetch",
       vi.fn().mockImplementation(
         (): Promise<Response> =>
-          new Promise(resolve => {
+          new Promise((resolve) => {
             resolvers.push(() => {
               resolve(okResponse([makeListing({ uiid: "old" })]));
             });
@@ -1489,7 +1489,7 @@ describe("shared responses", () => {
 
     const results = await Promise.allSettled([noRetry.getListings(), withRetry.getListings()]);
 
-    expect(results.map(r => r.status)).toEqual(["rejected", "rejected"]);
+    expect(results.map((r) => r.status)).toEqual(["rejected", "rejected"]);
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const retried = mockFetchSequence([{ status: 503 }, { status: 200, body: [makeListing()] }]);
@@ -1498,7 +1498,7 @@ describe("shared responses", () => {
 
     const joined = await Promise.all([first.getListings(), second.getListings()]);
 
-    expect(joined.map(listings => listings.length)).toEqual([1, 1]);
+    expect(joined.map((listings) => listings.length)).toEqual([1, 1]);
     expect(retried).toHaveBeenCalledTimes(2);
   });
 });
@@ -1519,7 +1519,7 @@ describe("peekCachedListings", () => {
     await createApiClient({ baseUrl: BASE_URL, retry: false }).getListings();
 
     const peeked = peekCachedListings({ baseUrl: `${BASE_URL}/` });
-    expect(peeked?.map(listing => listing.uiid)).toEqual(["bb"]);
+    expect(peeked?.map((listing) => listing.uiid)).toEqual(["bb"]);
   });
 
   it("falls back to the stale cache only when staleCache is enabled", () => {

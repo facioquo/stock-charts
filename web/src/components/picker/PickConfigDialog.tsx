@@ -49,17 +49,18 @@ function paramInvalid(param: IndicatorParam): boolean {
 }
 
 function isFormValid(selection: IndicatorSelection, showStyles: boolean): boolean {
-  const paramsValid = selection.params.every(p => !paramInvalid(p));
+  const paramsValid = selection.params.every((p) => !paramInvalid(p));
   const colorsValid =
-    !showStyles || selection.results.every(r => r.lineType === "none" || isValidHexColor(r.color));
+    !showStyles ||
+    selection.results.every((r) => r.lineType === "none" || isValidHexColor(r.color));
   return paramsValid && colorsValid;
 }
 
 /** The user-editable values, compared to tell whether the form holds unsaved edits. */
 function editSignature(selection: IndicatorSelection): string {
   return JSON.stringify([
-    selection.params.map(p => p.value),
-    selection.results.map(r => [r.color, r.lineType, r.lineWidth])
+    selection.params.map((p) => p.value),
+    selection.results.map((r) => [r.color, r.lineType, r.lineWidth])
   ]);
 }
 
@@ -74,7 +75,7 @@ function DialogTabs({ tab, onSelect }: DialogTabsProps): React.JSX.Element {
     <SegmentedControl
       aria-label="Indicator settings"
       fullWidth
-      onChange={index => {
+      onChange={(index) => {
         onSelect(index === 0 ? "params" : "styles");
       }}
     >
@@ -108,7 +109,7 @@ function ParamsPanel({ params, onUpdate }: ParamsPanelProps): React.JSX.Element 
               {...(invalid ? { validationStatus: "error" as const } : {})}
               aria-invalid={invalid}
               value={p.value ?? ""}
-              onChange={event => {
+              onChange={(event) => {
                 onUpdate(i, event.target.value);
               }}
             />
@@ -152,11 +153,11 @@ function LabeledSelect({
         block
         value={String(value)}
         disabled={disabled}
-        onChange={event => {
+        onChange={(event) => {
           onChange(event.target.value);
         }}
       >
-        {options.map(option => (
+        {options.map((option) => (
           <Select.Option key={option.value} value={String(option.value)}>
             {option.name}
           </Select.Option>
@@ -180,7 +181,7 @@ function StyleSelects({ result, index, onUpdate }: StyleRowProps): React.JSX.Ele
         label="Line type"
         value={result.lineType}
         options={lineTypes}
-        onChange={value => {
+        onChange={(value) => {
           onUpdate(index, { lineType: value });
         }}
       />
@@ -189,7 +190,7 @@ function StyleSelects({ result, index, onUpdate }: StyleRowProps): React.JSX.Ele
         value={result.lineWidth}
         disabled={!userSpecifiedWidth(result.lineType)}
         options={lineWidths}
-        onChange={value => {
+        onChange={(value) => {
           onUpdate(index, { lineWidth: Number(value) });
         }}
       />
@@ -205,7 +206,7 @@ function StyleColor({ result, index, onUpdate }: StyleRowProps): React.JSX.Eleme
         value={result.color}
         presetColors={presetColors}
         disabled={result.lineType === "none"}
-        onChange={hex => {
+        onChange={(hex) => {
           onUpdate(index, { color: hex });
         }}
       />
@@ -276,8 +277,8 @@ function usePickConfig(
     existing
       ? {
           ...existing,
-          params: existing.params.map(p => ({ ...p })),
-          results: existing.results.map(r => ({ ...r }))
+          params: existing.params.map((p) => ({ ...p })),
+          results: existing.results.map((r) => ({ ...r }))
         }
       : controller.defaultSelection(listing.uiid)
   );
@@ -293,21 +294,21 @@ function usePickConfig(
   // colors from fixed pattern/theme rules, not per-result settings. The
   // length guard keeps listings with no results (vacuous `every`) styleable.
   const candleOnly =
-    listing.results.length > 0 && listing.results.every(r => r.lineType === "candle");
+    listing.results.length > 0 && listing.results.every((r) => r.lineType === "candle");
   const showStyles = listing.category !== "candlestick-pattern" && !candleOnly;
   const [tab, setTab] = useState<TabId>(hasParams ? "params" : "styles");
 
   const formValid = useMemo(() => isFormValid(selection, showStyles), [selection, showStyles]);
 
   const updateParam = (index: number, raw: string): void => {
-    setSelection(prev => ({
+    setSelection((prev) => ({
       ...prev,
       params: prev.params.map((p, i) => (i === index ? withRawValue(p, raw) : p))
     }));
   };
 
   const updateResult = (index: number, patch: ResultPatch): void => {
-    setSelection(prev => ({
+    setSelection((prev) => ({
       ...prev,
       results: prev.results.map((r, i) => (i === index ? { ...r, ...patch } : r))
     }));

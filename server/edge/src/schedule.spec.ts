@@ -23,7 +23,7 @@ function configuredCrons(): string[] {
     throw new Error("No crons found in wrangler.jsonc");
   }
 
-  return [...list.matchAll(/"([^"]+)"/g)].flatMap(entry => {
+  return [...list.matchAll(/"([^"]+)"/g)].flatMap((entry) => {
     const cron = entry.at(1);
     return cron === undefined ? [] : [cron];
   });
@@ -31,7 +31,7 @@ function configuredCrons(): string[] {
 
 /** Matches one cron field: `*`, `*\/n`, `a`, `a-b`, `a-b/n`, or a list of them. */
 function fieldMatches(field: string, value: number): boolean {
-  return field.split(",").some(part => {
+  return field.split(",").some((part) => {
     const [range = "", step = "1"] = part.includes("/") ? part.split("/") : [part, "1"];
     const open = part.includes("/") && !range.includes("-");
     const [low = Number.NaN, high = Number.NaN] =
@@ -60,7 +60,7 @@ function cloudflareWeekdays(field: string): string {
 
 function cronMatches(cron: string, at: Date): boolean {
   const fields = cron.trim().split(/\s+/);
-  const [minute, hour, day, month, weekday] = [0, 1, 2, 3, 4].map(index => fields.at(index));
+  const [minute, hour, day, month, weekday] = [0, 1, 2, 3, 4].map((index) => fields.at(index));
 
   if (
     minute === undefined ||
@@ -93,7 +93,7 @@ const newYork = new Intl.DateTimeFormat("en-US", {
 
 /** The New York wall-clock reading of `at`, expressed as if it were UTC. */
 function newYorkWallClock(at: Date): number {
-  const parts = new Map(newYork.formatToParts(at).map(part => [part.type, Number(part.value)]));
+  const parts = new Map(newYork.formatToParts(at).map((part) => [part.type, Number(part.value)]));
   const part = (type: Intl.DateTimeFormatPartTypes): number => {
     const value = parts.get(type);
 
@@ -127,7 +127,7 @@ function newYorkHourOffset(at: Date): number {
 /** True when some cron fires between `from` and the end of that New York day. */
 function runsAfter(crons: string[], from: Date, endOfDay: Date): boolean {
   for (let at = from.getTime(); at <= endOfDay.getTime(); at += 60_000) {
-    if (crons.some(cron => cronMatches(cron, new Date(at)))) {
+    if (crons.some((cron) => cronMatches(cron, new Date(at)))) {
       return true;
     }
   }

@@ -54,7 +54,7 @@ export function ColorSwatchPicker({
           aria-invalid={showError}
           aria-describedby={showError ? errorId : undefined}
           pattern="^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3}|[A-Fa-f0-9]{8})$"
-          onChange={event => {
+          onChange={(event) => {
             onChange(event.target.value);
           }}
         />
@@ -64,7 +64,7 @@ export function ColorSwatchPicker({
           </ActionMenu.Anchor>
           <ActionMenu.Overlay>
             <ActionList selectionVariant="single" aria-label="preset colors">
-              {presetColors.map(color => (
+              {presetColors.map((color) => (
                 <ActionList.Item
                   key={color}
                   selected={color.toUpperCase() === value.toUpperCase()}

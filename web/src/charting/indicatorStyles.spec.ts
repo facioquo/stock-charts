@@ -16,16 +16,16 @@ describe("indicatorStyles", () => {
     });
 
     it("uses valid 6-digit hex format", () => {
-      presetColors.forEach(color => {
+      presetColors.forEach((color) => {
         expect(color).toMatch(/^#[A-F0-9]{6}$/);
       });
     });
 
     it("includes essential UI and grayscale colors", () => {
-      ["#DD2C00", "#1E88E5", "#009688", "#6A1B9A", "#2E7D32"].forEach(c => {
+      ["#DD2C00", "#1E88E5", "#009688", "#6A1B9A", "#2E7D32"].forEach((c) => {
         expect(presetColors).toContain(c);
       });
-      ["#616161", "#9E9E9E", "#BDBDBD"].forEach(c => {
+      ["#616161", "#9E9E9E", "#BDBDBD"].forEach((c) => {
         expect(presetColors).toContain(c);
       });
     });
@@ -34,16 +34,16 @@ describe("indicatorStyles", () => {
   describe("line width configuration", () => {
     it("provides four standard widths with the expected values", () => {
       expect(lineWidths).toHaveLength(4);
-      expect(lineWidths.find(w => w.name === "thin")?.value).toBe(1);
-      expect(lineWidths.find(w => w.name === "normal")?.value).toBe(1.5);
-      expect(lineWidths.find(w => w.name === "thick")?.value).toBe(2);
-      expect(lineWidths.find(w => w.name === "heavy")?.value).toBe(3);
+      expect(lineWidths.find((w) => w.name === "thin")?.value).toBe(1);
+      expect(lineWidths.find((w) => w.name === "normal")?.value).toBe(1.5);
+      expect(lineWidths.find((w) => w.name === "thick")?.value).toBe(2);
+      expect(lineWidths.find((w) => w.name === "heavy")?.value).toBe(3);
     });
   });
 
   describe("line type configuration", () => {
     it("provides all five line types", () => {
-      expect(lineTypes.map(t => t.value)).toEqual(["solid", "dash", "dots", "bar", "none"]);
+      expect(lineTypes.map((t) => t.value)).toEqual(["solid", "dash", "dots", "bar", "none"]);
     });
 
     it("flags user-width control correctly", () => {

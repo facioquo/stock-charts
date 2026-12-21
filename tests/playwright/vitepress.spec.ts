@@ -240,19 +240,19 @@ async function mockChartApi(page: Page): Promise<void> {
   // Intercept both the local dev server and the production API origin so the
   // mocks work whether the VitePress site was built in DEV or PROD mode.
   for (const base of ["https://localhost:5001", "https://charts-api.stockindicators.dev"]) {
-    await page.route(`${base}/quotes`, route =>
+    await page.route(`${base}/quotes`, (route) =>
       route.fulfill({ json: mockQuotes, headers: { "access-control-allow-origin": "*" } })
     );
-    await page.route(`${base}/indicators`, route =>
+    await page.route(`${base}/indicators`, (route) =>
       route.fulfill({ json: mockListings, headers: { "access-control-allow-origin": "*" } })
     );
-    await page.route(`${base}/ema**`, route =>
+    await page.route(`${base}/ema**`, (route) =>
       route.fulfill({ json: emaData, headers: { "access-control-allow-origin": "*" } })
     );
-    await page.route(`${base}/rsi**`, route =>
+    await page.route(`${base}/rsi**`, (route) =>
       route.fulfill({ json: rsiData, headers: { "access-control-allow-origin": "*" } })
     );
-    await page.route(`${base}/BB/**`, route =>
+    await page.route(`${base}/BB/**`, (route) =>
       route.fulfill({ json: bbData, headers: { "access-control-allow-origin": "*" } })
     );
   }
@@ -263,7 +263,7 @@ async function expectCanvasToBeNonBlank(canvas: Locator): Promise<void> {
   await expect
     .poll(
       async () =>
-        canvas.evaluate(element => {
+        canvas.evaluate((element) => {
           const target = element as HTMLCanvasElement;
           const context = target.getContext("2d");
           if (!context || target.width === 0 || target.height === 0) return false;

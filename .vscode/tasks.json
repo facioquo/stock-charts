@@ -113,11 +113,7 @@
     {
       "label": "Build: All projects (incremental)",
       "detail": "Incremental build of Libraries, Website, and Backend .NET",
-      "dependsOn": [
-        "Build: Libraries",
-        "Build: Backend .NET (incremental)",
-        "Build: Website"
-      ],
+      "dependsOn": ["Build: Libraries", "Build: Backend .NET (incremental)", "Build: Website"],
       "dependsOrder": "sequence",
       "group": "build",
       "problemMatcher": ["$tsc", "$msCompile"]
@@ -204,12 +200,7 @@
       "type": "shell",
       "command": "pnpm run lint",
       "group": "test",
-      "problemMatcher": [
-        "$eslint-stylish",
-        "$markdownlint",
-        "$tsc",
-        "$msCompile"
-      ]
+      "problemMatcher": ["$eslint-stylish", "$markdownlint", "$tsc", "$msCompile"]
     },
     {
       "label": "Lint: All (fix)",
@@ -379,11 +370,7 @@
     {
       "label": "Verify: All",
       "detail": "Run the completion gate: build, lint, type check, and every test",
-      "dependsOn": [
-        "Build: All projects (incremental)",
-        "Lint: All (verify)",
-        "Test: All tests"
-      ],
+      "dependsOn": ["Build: All projects (incremental)", "Lint: All (verify)", "Test: All tests"],
       "dependsOrder": "sequence",
       "group": {
         "kind": "build",
@@ -402,11 +389,7 @@
       "windows": {
         "type": "process",
         "command": "wsl",
-        "args": [
-          "bash",
-          "-lc",
-          "cd \"$(wslpath '${workspaceFolder}')\" && cr --agent"
-        ]
+        "args": ["bash", "-lc", "cd \"$(wslpath '${workspaceFolder}')\" && cr --agent"]
       }
     },
     {
@@ -434,11 +417,7 @@
       "windows": {
         "type": "process",
         "command": "wsl",
-        "args": [
-          "bash",
-          "-lc",
-          "cd \"$(wslpath '${workspaceFolder}')\" && cr --plain"
-        ]
+        "args": ["bash", "-lc", "cd \"$(wslpath '${workspaceFolder}')\" && cr --plain"]
       }
     },
     {
@@ -463,11 +442,7 @@
     {
       "label": "Run: Full development stack",
       "detail": "Start the Web API and Website dev server directly (without the edge Worker; use \"Run: Edge worker\" separately for the Cloudflare-fronted stack)",
-      "dependsOn": [
-        "Stop: All services",
-        "Run: Backend services",
-        "Run: Website dev server"
-      ],
+      "dependsOn": ["Stop: All services", "Run: Backend services", "Run: Website dev server"],
       "dependsOrder": "sequence"
     },
     {
@@ -621,10 +596,7 @@
     {
       "label": "Stop: VitePress chart demo full stack",
       "detail": "Stop the VitePress demo server plus backend services",
-      "dependsOn": [
-        "Stop: VitePress chart demo dev server",
-        "Stop: Backend services"
-      ],
+      "dependsOn": ["Stop: VitePress chart demo dev server", "Stop: Backend services"],
       "dependsOrder": "sequence",
       "group": "none",
       "presentation": {
@@ -654,11 +626,7 @@
     {
       "label": "Clean: All (hard reset)",
       "detail": "Hard reset: composite of all clean tasks (deep clean)",
-      "dependsOn": [
-        "Clean: Backend .NET (hard reset)",
-        "Clean: Website",
-        "Clean: Root"
-      ],
+      "dependsOn": ["Clean: Backend .NET (hard reset)", "Clean: Website", "Clean: Root"],
       "dependsOrder": "sequence",
       "group": "build"
     },

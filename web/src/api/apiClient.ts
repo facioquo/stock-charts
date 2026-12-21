@@ -79,7 +79,7 @@ export class ApiClient {
     baseUrl: env.api,
     retry: { maxAttempts: 2, baseDelayMs: 250 },
     offlineFallback: { baseUrl: SNAPSHOT_URL },
-    onOffline: context => {
+    onOffline: (context) => {
       if (context === "quotes") this.backupActive = true;
       console.warn(`Backend API unavailable, using the offline snapshot for ${context}`);
     }
@@ -196,9 +196,9 @@ export class ApiClient {
   private async fetchBatch(
     requests: readonly SelectionRequest[]
   ): Promise<Array<BatchItem | undefined> | undefined> {
-    const keys = requests.map(request => this.selectionKey(request));
+    const keys = requests.map((request) => this.selectionKey(request));
     const query = new URLSearchParams();
-    keys.forEach(key => {
+    keys.forEach((key) => {
       query.append("s", key);
     });
 
@@ -211,13 +211,13 @@ export class ApiClient {
       // Echoed selections win over position: the order a response arrives in is not
       // guaranteed, the selection it answers is. A response that echoes nothing is
       // read in request order; one that echoes only some items answers just those.
-      if (!items.some(item => typeof item.selection === "string")) return items;
+      if (!items.some((item) => typeof item.selection === "string")) return items;
       const bySelection = new Map<string, BatchItem>();
-      items.forEach(item => {
+      items.forEach((item) => {
         const key = typeof item.selection === "string" ? item.selection.toLowerCase() : undefined;
         if (key !== undefined && !bySelection.has(key)) bySelection.set(key, item);
       });
-      return keys.map(key => bySelection.get(key.toLowerCase()));
+      return keys.map((key) => bySelection.get(key.toLowerCase()));
     } catch (error) {
       // 404/405: the backend predates the route. 400/413/414: it refuses a request this
       // size. Either way a retry would fail the same, so stop asking this session.

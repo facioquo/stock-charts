@@ -17,7 +17,7 @@ import {
   type IndicatorSelection
 } from "../config/types";
 
-vi.mock("chart.js", async importOriginal => {
+vi.mock("chart.js", async (importOriginal) => {
   const actual = await importOriginal<{ Chart: typeof ChartJs }>();
 
   /** Canvas-free stand-in for render(). Like Chart.js, it fires `onResize` while it is constructed. */
@@ -47,14 +47,14 @@ vi.mock("chart.js", async importOriginal => {
 const settings: ChartSettings = { isDarkTheme: true, showTooltips: false };
 
 const ramp = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
-const colors = (n: number): string[] => ramp(n).map(i => `c${i.toString()}`);
+const colors = (n: number): string[] => ramp(n).map((i) => `c${i.toString()}`);
 
 describe("OscillatorChart.applySlicedData", () => {
   it("cuts the data and every per-point style array to the same window", () => {
     const chart = new OscillatorChart({} as CanvasRenderingContext2D, settings);
     const full = {
       type: "line",
-      data: ramp(10).map(i => ({ x: i, y: i })),
+      data: ramp(10).map((i) => ({ x: i, y: i })),
       pointRotation: ramp(10),
       pointBackgroundColor: colors(10),
       pointBorderColor: colors(10),
@@ -71,7 +71,7 @@ describe("OscillatorChart.applySlicedData", () => {
     } as unknown as IndicatorSelection;
 
     const threshold = {
-      data: ramp(10).map(i => ({ x: i, y: 70 })),
+      data: ramp(10).map((i) => ({ x: i, y: 70 })),
       backgroundColor: colors(10)
     };
     const thresholdTarget = { data: [] as unknown[], backgroundColor: [] as string[] };
@@ -166,14 +166,14 @@ describe("OscillatorChart.updateLegend", () => {
 
     chart.updateLegend(macd);
 
-    const labels = written(options).filter(a => !a.id.endsWith("-swatch"));
-    expect(labels.map(a => a.content.join(""))).toEqual([
+    const labels = written(options).filter((a) => !a.id.endsWith("-swatch"));
+    expect(labels.map((a) => a.content.join(""))).toEqual([
       "MACD(12,26,9)",
       "MACD",
       "Signal",
       "Histogram"
     ]);
-    expect(labels.map(a => a.id)).toEqual(["legend", "legend1", "legend2", "legend3"]);
+    expect(labels.map((a) => a.id)).toEqual(["legend", "legend1", "legend2", "legend3"]);
   });
 
   it("drops the indicator label when a line already carries it", () => {
@@ -183,11 +183,10 @@ describe("OscillatorChart.updateLegend", () => {
     chart.updateLegend(adx);
 
     const entries = written(options);
-    expect(entries.filter(a => !a.id.endsWith("-swatch")).map(a => a.content.join(""))).toEqual([
-      "ADX(14)",
-      "DI+(14)"
-    ]);
-    expect(entries.find(a => a.id === "legend1-swatch")?.xAdjust).toBe(0);
+    expect(entries.filter((a) => !a.id.endsWith("-swatch")).map((a) => a.content.join(""))).toEqual(
+      ["ADX(14)", "DI+(14)"]
+    );
+    expect(entries.find((a) => a.id === "legend1-swatch")?.xAdjust).toBe(0);
   });
 
   it("colours each swatch by its line and each label by theme text", () => {
@@ -196,12 +195,12 @@ describe("OscillatorChart.updateLegend", () => {
     chart.updateLegend(macd);
 
     const entries = written(options);
-    expect(entries.filter(a => a.id.endsWith("-swatch")).map(a => a.color)).toEqual([
+    expect(entries.filter((a) => a.id.endsWith("-swatch")).map((a) => a.color)).toEqual([
       "#000000",
       "#000001",
       "#000002"
     ]);
-    expect(entries.find(a => a.id === "legend2")?.color).toBe(getThemeColors(settings).text);
+    expect(entries.find((a) => a.id === "legend2")?.color).toBe(getThemeColors(settings).text);
   });
 
   it("starts the entries after the indicator label, each label after its swatch", () => {
@@ -210,12 +209,12 @@ describe("OscillatorChart.updateLegend", () => {
     chart.updateLegend(macd);
 
     const entries = written(options);
-    const swatch = entries.find(a => a.id === "legend1-swatch");
-    const label = entries.find(a => a.id === "legend1");
+    const swatch = entries.find((a) => a.id === "legend1-swatch");
+    const label = entries.find((a) => a.id === "legend1");
     // Without a canvas to measure, a label is estimated at 7 px a character.
     expect(swatch?.xAdjust).toBe("MACD(12,26,9)".length * 7 + LEGEND_ENTRY_GAP);
     expect(label?.xAdjust).toBe((swatch?.xAdjust ?? 0) + LEGEND_SWATCH_WIDTH);
-    expect(entries.map(a => a.yAdjust)).toEqual(Array(7).fill(1));
+    expect(entries.map((a) => a.yAdjust)).toEqual(Array(7).fill(1));
   });
 
   it("wraps entries that do not fit the pane onto rows below the label", () => {
@@ -224,11 +223,11 @@ describe("OscillatorChart.updateLegend", () => {
     chart.updateLegend(macd);
 
     const rows = written(options)
-      .filter(a => a.id.startsWith("legend") && !a.id.endsWith("-swatch"))
-      .map(a => (a.yAdjust - 1) / LEGEND_ROW_HEIGHT);
+      .filter((a) => a.id.startsWith("legend") && !a.id.endsWith("-swatch"))
+      .map((a) => (a.yAdjust - 1) / LEGEND_ROW_HEIGHT);
     expect(rows[0]).toBe(0);
     expect(rows.at(-1)).toBeGreaterThan(0);
-    expect(written(options).find(a => a.id === "legend2-swatch")?.xAdjust).toBe(0);
+    expect(written(options).find((a) => a.id === "legend2-swatch")?.xAdjust).toBe(0);
   });
 
   it("wraps at the plot area, not the full canvas", () => {
@@ -239,7 +238,7 @@ describe("OscillatorChart.updateLegend", () => {
 
     chart.updateLegend(macd);
 
-    expect(written(options).find(a => a.id === "legend2-swatch")?.xAdjust).toBe(0);
+    expect(written(options).find((a) => a.id === "legend2-swatch")?.xAdjust).toBe(0);
   });
 
   it("wraps before the right-hand axis labels unless they are hidden", () => {
@@ -252,7 +251,7 @@ describe("OscillatorChart.updateLegend", () => {
     hidden.chart.updateLegend(macd);
 
     const histogramRow = (options: typeof shown.options) =>
-      ((written(options).find(a => a.id === "legend3")?.yAdjust ?? 0) - 1) / LEGEND_ROW_HEIGHT;
+      ((written(options).find((a) => a.id === "legend3")?.yAdjust ?? 0) - 1) / LEGEND_ROW_HEIGHT;
     expect(histogramRow(shown.options)).toBe(1);
     expect(histogramRow(hidden.options)).toBe(0);
   });
@@ -262,8 +261,8 @@ describe("OscillatorChart.updateLegend", () => {
 
     chart.updateLegend(selection(["Upper"], ["Lower"], ["Hidden", "none"]));
 
-    const labels = written(options).filter(a => !a.id.endsWith("-swatch"));
-    expect(labels.map(a => a.content.join(""))).toEqual(["MACD(12,26,9)", "Upper", "Lower"]);
+    const labels = written(options).filter((a) => !a.id.endsWith("-swatch"));
+    expect(labels.map((a) => a.content.join(""))).toEqual(["MACD(12,26,9)", "Upper", "Lower"]);
   });
 
   it("keeps the indicator label alone when only one line is drawn beside a `none` result", () => {
@@ -277,7 +276,7 @@ describe("OscillatorChart.updateLegend", () => {
   it("re-wraps the series legend after a resize", async () => {
     const { chart, options } = legendChart(seriesLegend);
     chart.updateLegend(macd);
-    expect(written(options).every(a => a.yAdjust === 1)).toBe(true);
+    expect(written(options).every((a) => a.yAdjust === 1)).toBe(true);
 
     const stub = (
       chart as unknown as { _chart: { width: number; chartArea: { left: number; right: number } } }
@@ -287,7 +286,7 @@ describe("OscillatorChart.updateLegend", () => {
     (chart as unknown as { _onResize: () => void })._onResize();
     await Promise.resolve();
 
-    expect(written(options).some(a => a.yAdjust > 1)).toBe(true);
+    expect(written(options).some((a) => a.yAdjust > 1)).toBe(true);
   });
 
   it("keeps the legend of the selection a re-render shows", async () => {
@@ -301,9 +300,9 @@ describe("OscillatorChart.updateLegend", () => {
     await Promise.resolve();
 
     const annotations = chart.chart?.options.plugins?.annotation?.annotations as Written;
-    expect(annotations.filter(a => !a.id.endsWith("-swatch")).map(a => a.content.join(""))).toEqual(
-      ["ADX(14)", "DI+(14)"]
-    );
+    expect(
+      annotations.filter((a) => !a.id.endsWith("-swatch")).map((a) => a.content.join(""))
+    ).toEqual(["ADX(14)", "DI+(14)"]);
   });
 
   it("carries the resize handler on the options a theme change assigns", () => {

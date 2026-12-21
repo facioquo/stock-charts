@@ -48,7 +48,7 @@ function packageFileSpec(fromDir: string, filePath: string): string {
 function packedTarball(packageName: string): string {
   const fileNamePrefix = packageName.replace("@", "").replace("/", "-");
   const match = readdirSync(packDir).find(
-    fileName => fileName.startsWith(fileNamePrefix) && fileName.endsWith(".tgz")
+    (fileName) => fileName.startsWith(fileNamePrefix) && fileName.endsWith(".tgz")
   );
   if (!match) {
     throw new Error(`Unable to find packed tarball for ${packageName}`);

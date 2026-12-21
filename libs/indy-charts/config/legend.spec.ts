@@ -29,7 +29,7 @@ describe("layoutLegend", () => {
   it("wraps an entry that would pass the width onto the next row", () => {
     const { slots, height } = layoutLegend(["AAAA", "BBBB", "CCCC"], tenPixelsPerCharacter, 120);
 
-    expect(slots.map(s => s.row)).toEqual([0, 0, 1]);
+    expect(slots.map((s) => s.row)).toEqual([0, 0, 1]);
     expect(slots[2]?.x).toBe(0);
     expect(height).toBe(2 * LEGEND_ROW_HEIGHT + LEGEND_BOTTOM_GAP);
   });
@@ -53,6 +53,6 @@ describe("layoutLegend", () => {
   it("puts an entry wider than the row alone on a row without looping", () => {
     const { slots } = layoutLegend(["A", "B".repeat(30), "C"], tenPixelsPerCharacter, 100);
 
-    expect(slots.map(s => s.row)).toEqual([0, 1, 2]);
+    expect(slots.map((s) => s.row)).toEqual([0, 1, 2]);
   });
 });

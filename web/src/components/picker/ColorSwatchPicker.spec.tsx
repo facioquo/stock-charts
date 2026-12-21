@@ -44,7 +44,7 @@ describe("ColorSwatchPicker", () => {
     const field = screen.getByRole("textbox", { name: "Color" });
     expect(field).toHaveAttribute("aria-invalid", "true");
     const describedBy = (field.getAttribute("aria-describedby") ?? "").split(" ");
-    expect(describedBy.map(id => document.getElementById(id)?.textContent)).toContain(
+    expect(describedBy.map((id) => document.getElementById(id)?.textContent)).toContain(
       "Invalid HEX color"
     );
   });

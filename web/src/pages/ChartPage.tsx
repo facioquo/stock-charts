@@ -30,7 +30,7 @@ function OfflineNotice(): React.JSX.Element {
       side="outside-bottom"
       align="end"
       width="medium"
-      renderAnchor={anchorProps => (
+      renderAnchor={(anchorProps) => (
         <IconButton
           {...anchorProps}
           icon={AlertIcon}
@@ -99,7 +99,7 @@ export function ChartPage(): React.JSX.Element {
   // the config dialog; closing the config dialog reopens settings (which then
   // reflects any newly-added indicator).
   const openIndicatorSettings = (listing: IndicatorListing): void => {
-    idsBeforePick.current = new Set(controller.selections.map(s => s.ucid));
+    idsBeforePick.current = new Set(controller.selections.map((s) => s.ucid));
     setAddedNotice("");
     setSettingsOpen(false);
     setPickListing(listing);
@@ -107,18 +107,18 @@ export function ChartPage(): React.JSX.Element {
 
   // Edit reuses the config dialog, preloaded with the displayed selection.
   const openIndicatorEdit = (selection: IndicatorSelection): void => {
-    const listing = controller.listings.find(x => x.uiid === selection.uiid);
+    const listing = controller.listings.find((x) => x.uiid === selection.uiid);
     if (!listing) return;
     setSettingsOpen(false);
     setEditUcid(selection.ucid);
-    idsBeforePick.current = new Set(controller.selections.map(s => s.ucid));
+    idsBeforePick.current = new Set(controller.selections.map((s) => s.ucid));
     setAddedNotice("");
     setPickListing(listing);
   };
 
   const closePickConfig = (): void => {
-    const added = controller.selections.filter(s => !idsBeforePick.current.has(s.ucid));
-    if (added.length > 0) setAddedNotice(`${added.map(s => s.label).join(", ")} added`);
+    const added = controller.selections.filter((s) => !idsBeforePick.current.has(s.ucid));
+    if (added.length > 0) setAddedNotice(`${added.map((s) => s.label).join(", ")} added`);
     setPickListing(null);
     setEditUcid(null);
     openSettings();
@@ -275,11 +275,11 @@ export function ChartPage(): React.JSX.Element {
           }}
           notice={addedNotice}
           initialScrollTop={settingsPlace.scrollTop}
-          onScrollChange={top => {
+          onScrollChange={(top) => {
             settingsScroll.current = top;
           }}
           initialFilter={settingsPlace.filter}
-          onFilterChange={text => {
+          onFilterChange={(text) => {
             settingsFilter.current = text;
           }}
           onPickIndicator={openIndicatorSettings}
@@ -290,7 +290,7 @@ export function ChartPage(): React.JSX.Element {
         <PickConfigDialog
           listing={pickListing}
           controller={controller}
-          selection={controller.selections.find(s => s.ucid === editUcid)}
+          selection={controller.selections.find((s) => s.ucid === editUcid)}
           onClose={closePickConfig}
         />
       )}

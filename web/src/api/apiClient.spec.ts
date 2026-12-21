@@ -150,7 +150,7 @@ describe("ApiClient", () => {
     vi.stubGlobal("fetch", snapshot);
     await api.getQuotes();
     const listings = await api.getListings();
-    const listing = listings.find(item => item.uiid === "RSI") as IndicatorListing;
+    const listing = listings.find((item) => item.uiid === "RSI") as IndicatorListing;
     // The API recovers while the saved indicators are restoring.
     const recovered = vi.fn((input: string | URL) =>
       String(input).includes("/data/chart-api/")
@@ -163,7 +163,7 @@ describe("ApiClient", () => {
 
     expect(rows.length).toBeGreaterThan(0);
     expect(rows).not.toEqual([{ live: true }]);
-    expect(recovered.mock.calls.every(call => String(call[0]).includes("/data/chart-api/"))).toBe(
+    expect(recovered.mock.calls.every((call) => String(call[0]).includes("/data/chart-api/"))).toBe(
       true
     );
   });
@@ -176,7 +176,7 @@ describe("ApiClient", () => {
 
     const empty: string[] = [];
     for (const { uiid, lookbackPeriods } of DEFAULT_INDICATORS) {
-      const listing = listings.find(item => item.uiid === uiid) as IndicatorListing;
+      const listing = listings.find((item) => item.uiid === uiid) as IndicatorListing;
       const selection = createDefaultSelection(
         listing,
         lookbackPeriods === undefined ? undefined : { lookbackPeriods }
@@ -202,7 +202,7 @@ describe("ApiClient", () => {
     const listings = await api.getListings();
 
     const results = await Promise.all(
-      listings.map(async listing => ({
+      listings.map(async (listing) => ({
         uiid: listing.uiid,
         rows: await api.getSelectionData(createDefaultSelection(listing), listing)
       }))
@@ -217,9 +217,9 @@ describe("ApiClient", () => {
     vi.stubGlobal("fetch", snapshotOnlyFetch());
     await api.getQuotes();
     const listings = await api.getListings();
-    const listing = listings.find(item => item.uiid === "RSI") as IndicatorListing;
+    const listing = listings.find((item) => item.uiid === "RSI") as IndicatorListing;
     const selection = createDefaultSelection(listing);
-    selection.params.forEach(p => {
+    selection.params.forEach((p) => {
       p.value = 9999;
     });
 
@@ -439,7 +439,7 @@ describe("ApiClient", () => {
       const fetchMock = vi.fn((url: string) =>
         Promise.resolve(
           okResponse(
-            new URL(url).searchParams.getAll("s").map(name => ({ status: 200, data: [{ name }] }))
+            new URL(url).searchParams.getAll("s").map((name) => ({ status: 200, data: [{ name }] }))
           )
         )
       );
@@ -447,7 +447,7 @@ describe("ApiClient", () => {
 
       const rows = await Promise.all(new ApiClient().getSelectionsData(many));
 
-      expect(rows.map(row => (row as Array<{ name: string }>)[0]?.name)).toEqual(
+      expect(rows.map((row) => (row as Array<{ name: string }>)[0]?.name)).toEqual(
         many.map((_, i) => `ADX?lookbackPeriods=${String(i + 1)}`)
       );
       expect(
@@ -455,7 +455,7 @@ describe("ApiClient", () => {
       ).toEqual([BATCH_SIZE, 5]);
     });
 
-    it.each([...BATCH_REFUSED])("stops asking for the batch after a %i", async status => {
+    it.each([...BATCH_REFUSED])("stops asking for the batch after a %i", async (status) => {
       const fetchMock = vi.fn((url: string) =>
         Promise.resolve(
           url.includes("/indicators/batch") ? errorResponse(status) : okResponse([{ ok: 1 }])
@@ -471,7 +471,7 @@ describe("ApiClient", () => {
       expect(fetchMock.mock.calls.some(([url]) => url.includes("/indicators/batch"))).toBe(false);
     });
 
-    it.each([429, 503])("keeps asking for the batch after a transient %i", async status => {
+    it.each([429, 503])("keeps asking for the batch after a transient %i", async (status) => {
       const fetchMock = vi.fn((url: string) =>
         Promise.resolve(
           url.includes("/indicators/batch") ? errorResponse(status) : okResponse([{ ok: 1 }])
@@ -536,9 +536,9 @@ describe("ApiClient", () => {
         api.getSelectionsData([request("RSI", 5), request("ADX", 14)])
       );
 
-      expect(rows.every(row => row.length > 0)).toBe(true);
-      const urls = fetchMock.mock.calls.map(call => String(call[0]));
-      expect(urls.some(url => url.includes("/indicators/batch"))).toBe(false);
+      expect(rows.every((row) => row.length > 0)).toBe(true);
+      const urls = fetchMock.mock.calls.map((call) => String(call[0]));
+      expect(urls.some((url) => url.includes("/indicators/batch"))).toBe(false);
     });
 
     it("ignores a batch answer of the wrong length", async () => {

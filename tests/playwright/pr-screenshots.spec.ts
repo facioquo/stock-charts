@@ -35,14 +35,14 @@ async function chartSettled(page: Page): Promise<void> {
   await page.waitForFunction(
     () => {
       const canvases = [...document.querySelectorAll("canvas")];
-      const frame = canvases.map(canvas => {
+      const frame = canvases.map((canvas) => {
         const { top, left } = canvas.getBoundingClientRect();
         const data = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
         let sum = 0;
         data?.forEach((value, i) => (sum = (sum + value * (i + 1)) % 2_147_483_647));
         return `${String(top)},${String(left)},${String(canvas.width)}x${String(canvas.height)},${String(sum)}`;
       });
-      const painted = canvases.length > 1 && !frame.some(entry => entry.endsWith(",0"));
+      const painted = canvases.length > 1 && !frame.some((entry) => entry.endsWith(",0"));
       const state = window as unknown as { settled?: { frame: string; since: number } };
       const key = frame.join(";");
       if (!painted || state.settled?.frame !== key) {
@@ -86,14 +86,14 @@ const SCENES: { name: string; open?: (page: Page) => Promise<void> }[] = [
   { name: "chart" },
   {
     name: "chart-settings",
-    open: async page => {
+    open: async (page) => {
       await page.getByRole("button", { name: "edit settings" }).click();
       await expect(page.getByRole("dialog")).toContainText("Chart settings");
     }
   },
   {
     name: "indicators-a-to-z",
-    open: async page => {
+    open: async (page) => {
       await page.getByRole("button", { name: "edit settings" }).click();
       const order = page.getByRole("button", { name: "A to Z" });
       await order.click();
@@ -103,7 +103,7 @@ const SCENES: { name: string; open?: (page: Page) => Promise<void> }[] = [
   },
   {
     name: "indicator-settings",
-    open: async page => {
+    open: async (page) => {
       await page.getByRole("button", { name: "edit settings" }).click();
       await page.getByRole("button", { name: /^edit RSI/ }).click();
       await expect(page.getByLabel("Lookback Periods")).toBeVisible();
@@ -121,7 +121,7 @@ test.describe("PR screenshots", () => {
     await page.clock.setFixedTime(NOW);
     // The dev build reads https://localhost:5001 first; refusing it sends every
     // read to the snapshot without waiting on a connection that never comes.
-    await page.route("https://localhost:5001/**", route => route.abort());
+    await page.route("https://localhost:5001/**", (route) => route.abort());
   });
 
   for (const { name, open } of SCENES) {

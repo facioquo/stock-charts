@@ -89,7 +89,7 @@ interface OscillatorPane {
 }
 
 function findListing(listings: IndicatorListing[], uiid: string): IndicatorListing | undefined {
-  return listings.find(listing => listing.uiid.toLowerCase() === uiid.toLowerCase());
+  return listings.find((listing) => listing.uiid.toLowerCase() === uiid.toLowerCase());
 }
 
 function registryConfig(
@@ -108,7 +108,7 @@ function registryConfig(
 function normalizeWithList(value: string | string[] | undefined): string[] {
   if (value == null) return [];
   const list = Array.isArray(value) ? value : [value];
-  const trimmed = list.map(name => name.trim()).filter(name => name.length > 0);
+  const trimmed = list.map((name) => name.trim()).filter((name) => name.length > 0);
   return [...new Set(trimmed)];
 }
 
@@ -316,7 +316,7 @@ export const StockIndicatorChart = defineComponent({
         return undefined;
       });
 
-      const oscillators = kinds.filter(kind => kind === "oscillator").length;
+      const oscillators = kinds.filter((kind) => kind === "oscillator").length;
       const overlay = props.withOverlay || kinds.includes("overlay") || oscillators === 0;
       return { overlay, oscillators };
     }
@@ -331,15 +331,15 @@ export const StockIndicatorChart = defineComponent({
     ): IndicatorSelection {
       const selection = createDefaultSelection(listing, config.params, `${rootId.value}-`);
       if (config.results?.length) {
-        const wanted = new Set(config.results.map(result => result.toLowerCase()));
-        const filtered = selection.results.filter(result =>
+        const wanted = new Set(config.results.map((result) => result.toLowerCase()));
+        const filtered = selection.results.filter((result) =>
           wanted.has(result.dataName.toLowerCase())
         );
         if (filtered.length === 0) {
           console.warn(
             `[indy-charts] None of the requested results [${config.results.join(", ")}] ` +
               `match available result names for uiid "${String(config.uiid)}". ` +
-              `Available: [${selection.results.map(r => r.dataName).join(", ")}].`
+              `Available: [${selection.results.map((r) => r.dataName).join(", ")}].`
           );
         }
         selection.results = filtered;
@@ -370,7 +370,7 @@ export const StockIndicatorChart = defineComponent({
         const client = createApiClient(options.api);
         // Publish listings as soon as they arrive so the reserved frames are
         // corrected before quotes and selection data finish loading.
-        const listingsRequest = client.getListings().then(result => {
+        const listingsRequest = client.getListings().then((result) => {
           if (!isStale(token)) knownListings.value = result;
           return result;
         });
@@ -433,12 +433,12 @@ export const StockIndicatorChart = defineComponent({
           return;
         }
 
-        const overlays = prepared.filter(item => !item.isOscillator);
-        const oscillators = prepared.filter(item => item.isOscillator);
+        const overlays = prepared.filter((item) => !item.isOscillator);
+        const oscillators = prepared.filter((item) => item.isOscillator);
         const needsOverlay = overlays.length > 0 || props.withOverlay;
 
         overlayVisible.value = needsOverlay;
-        overlayCanvasLabel.value = overlayLabel(overlays.map(item => item.title));
+        overlayCanvasLabel.value = overlayLabel(overlays.map((item) => item.title));
         oscillatorPanes.value = oscillators.map((item, index) => ({
           key: item.selection.ucid,
           testId:

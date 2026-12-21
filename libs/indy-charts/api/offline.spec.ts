@@ -109,10 +109,10 @@ describe("offlineSnapshotPath", () => {
 
   it("writes no percent signs or asterisks, and keeps distinct values distinct", () => {
     const paths = ["1e+21", "a b", "a,b", "a/b", "50%", "~", "%7E", "*", "a~7Eb", "+", "~2B"].map(
-      value => offlineSnapshotPath(API, `${API}/SMA/?k=${encodeURIComponent(value)}`)
+      (value) => offlineSnapshotPath(API, `${API}/SMA/?k=${encodeURIComponent(value)}`)
     );
 
-    expect(paths.every(path => !/[%*]/.test(path))).toBe(true);
+    expect(paths.every((path) => !/[%*]/.test(path))).toBe(true);
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths[0]).toBe("SMA/k=1e~2B21.json");
   });
@@ -414,7 +414,7 @@ describe("createOfflineSnapshot", () => {
     });
     const files = await createOfflineSnapshot({ baseUrl: API, retry: false });
 
-    expect(files.map(file => file.path).sort()).toEqual([
+    expect(files.map((file) => file.path).sort()).toEqual([
       "OBV.json",
       "SMA/lookbackPeriods=20.json",
       "indicators.json",
@@ -423,7 +423,7 @@ describe("createOfflineSnapshot", () => {
 
     // Run time: the origin is gone and only the snapshot is served.
     clearApiClientCache();
-    serve(Object.fromEntries(files.map(file => [`${SNAPSHOT}/${file.path}`, file.data])));
+    serve(Object.fromEntries(files.map((file) => [`${SNAPSHOT}/${file.path}`, file.data])));
     const client = createApiClient({
       baseUrl: API,
       retry: false,
@@ -431,14 +431,14 @@ describe("createOfflineSnapshot", () => {
     });
 
     const listings = await client.getListings();
-    expect(listings.map(item => item.uiid)).toEqual(["SMA", "OBV"]);
+    expect(listings.map((item) => item.uiid)).toEqual(["SMA", "OBV"]);
     for (const item of listings) {
       const selection = {
         ucid: item.uiid,
         uiid: item.uiid,
         label: item.uiid,
         chartType: item.chartType,
-        params: item.parameters.map(p => ({
+        params: item.parameters.map((p) => ({
           paramName: p.paramName,
           displayName: p.displayName,
           minimum: p.minimum,
@@ -460,14 +460,14 @@ describe("createOfflineSnapshot", () => {
       [`${API}/OBV/`]: [{ timestamp: "x", obv: 5 }]
     });
     const files = await createOfflineSnapshot({ baseUrl: API, endpoints, retry: false });
-    expect(files.map(file => file.path).sort()).toEqual([
+    expect(files.map((file) => file.path).sort()).toEqual([
       "OBV.json",
       "v2/market/indicators.json",
       "v2/market/quotes.json"
     ]);
 
     clearApiClientCache();
-    serve(Object.fromEntries(files.map(file => [`${SNAPSHOT}/${file.path}`, file.data])));
+    serve(Object.fromEntries(files.map((file) => [`${SNAPSHOT}/${file.path}`, file.data])));
     const client = createApiClient({
       baseUrl: API,
       endpoints,
@@ -475,7 +475,7 @@ describe("createOfflineSnapshot", () => {
       offlineFallback: { baseUrl: SNAPSHOT }
     });
     expect((await client.getQuotes())[0]?.close).toBe(1.5);
-    expect((await client.getListings()).map(item => item.uiid)).toEqual(["OBV"]);
+    expect((await client.getListings()).map((item) => item.uiid)).toEqual(["OBV"]);
   });
 
   it("builds only from live responses, ignoring a shared fallback config", async () => {
@@ -516,7 +516,7 @@ describe("createOfflineSnapshot", () => {
     clearApiClientCache();
 
     // A static host decodes the request path before it looks for the file.
-    const onDisk = new Map(files.map(file => [file.path, file.data]));
+    const onDisk = new Map(files.map((file) => [file.path, file.data]));
     vi.stubGlobal(
       "fetch",
       vi.fn((input: RequestInfo | URL) => {
@@ -567,7 +567,7 @@ describe("createOfflineSnapshot", () => {
       { baseUrl: API, retry: false },
       { selections: [sma] }
     );
-    expect(files.map(file => file.path)).toContain("SMA/lookbackPeriods=200.json");
+    expect(files.map((file) => file.path)).toContain("SMA/lookbackPeriods=200.json");
 
     await expect(
       createOfflineSnapshot(

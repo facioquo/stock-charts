@@ -54,7 +54,7 @@ describe("toStoredBars", () => {
       { t: "2026-07-29T04:00:00Z", o: 1, h: 1, l: 1, c: 1, v: 1 }
     ]);
 
-    expect(mapped.map(bar => bar.Timestamp)).toEqual([
+    expect(mapped.map((bar) => bar.Timestamp)).toEqual([
       "2026-07-29T04:00:00Z",
       "2026-07-31T04:00:00Z"
     ]);

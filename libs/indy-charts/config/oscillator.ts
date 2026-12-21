@@ -44,8 +44,8 @@ function isTrimmedBound(index: number, count: number): boolean {
  */
 function axisUnit(values: readonly Tick[]): (typeof AXIS_UNITS)[number] | undefined {
   const drawn = values.filter((_, index) => !isTrimmedBound(index, values.length));
-  const largest = Math.max(0, ...drawn.map(tick => Math.abs(tick.value)));
-  return AXIS_UNITS.find(unit => largest >= unit.floor);
+  const largest = Math.max(0, ...drawn.map((tick) => Math.abs(tick.value)));
+  return AXIS_UNITS.find((unit) => largest >= unit.floor);
 }
 
 export function baseOscillatorConfig(settings: ChartSettings): ChartConfiguration {
