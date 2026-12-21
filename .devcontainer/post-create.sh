@@ -27,7 +27,7 @@ echo "📦 Installing Node dependencies..."
 pnpm install --frozen-lockfile --loglevel=error --config.confirmModulesPurge=false
 
 echo "🧰 Installing developer tools..."
-bash scripts/setup-tools.sh
+bash scripts/setup-tools.sh || echo "  (developer tool setup incomplete; re-run bash scripts/setup-tools.sh)"
 
 # cleanup
 sudo apt-get autoremove --purge -y

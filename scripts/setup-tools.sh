@@ -34,7 +34,7 @@ apt_run() {
 }
 
 # try_install <brew formula> <apt package> <winget id>
-# An empty name means that manager has no suitable package.
+# An empty name means that manager has no suitable package, so the step fails.
 apt_updated=false
 try_install() {
   if ${is_windows}; then
