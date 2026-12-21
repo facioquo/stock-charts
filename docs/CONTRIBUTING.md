@@ -38,9 +38,15 @@ cd stock-charts
 pnpm install
 ```
 
-Before running the E2E tests, install their browser with `pnpm exec playwright install chromium`.
+Then install the developer tools (.NET local tools, ShellCheck, actionlint, and the Chromium the E2E tests launch), which needs [Go](https://go.dev/dl/) to build actionlint:
 
-Or use VS Code: `Ctrl+Shift+P` → "Tasks: Run Task" → "Setup: Dev environment"
+```bash
+bash scripts/setup-tools.sh
+```
+
+Trust the ASP.NET Core certificate for <https://localhost:5001> with `dotnet dev-certs https --trust`.
+
+In VS Code, `Ctrl+Shift+P` → "Tasks: Run Task" → "Setup: Developer tools" and "Setup: HTTPS dev certificate" do the same. On Linux and WSL, a browser that fails to launch for a missing system library needs `pnpm --filter @stock-charts/playwright-tests exec playwright install-deps chromium` once per machine; it uses `sudo`.
 
 ### Verify installation
 

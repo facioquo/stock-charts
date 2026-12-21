@@ -23,7 +23,7 @@
   "scripts": {
     "clean": "rm -rf node_modules && pnpm -r run clean",
     "deps:check": "ncu --deep --peer",
-    "deps:update": "ncu --deep --peer --target semver --upgrade",
+    "deps:update": "ncu --deep --peer --target semver --upgrade && pnpm install",
     "build": "pnpm -r --workspace-concurrency=1 run build",
     "build:prod": "pnpm -r --if-present run build:prod",
     "start": "pnpm --filter @stock-charts/web run start",
@@ -37,7 +37,7 @@
     "test:all": "pnpm --filter @stock-charts/web run test:coverage && pnpm run test:libs && pnpm run test:dotnet && pnpm run test:e2e",
     "smoke:package-consumption": "tsx scripts/smoke-indy-charts-vitepress-consumer.ts",
     "typecheck": "tsc -p tsconfig.json && pnpm -r --if-present run typecheck",
-    "lint": "pnpm run lint:ts && pnpm run lint:prettier && pnpm run lint:md && pnpm run lint:css && pnpm run lint:dotnet && pnpm run typecheck",
+    "lint": "pnpm run lint:ts && pnpm run lint:prettier && pnpm run lint:md && pnpm run lint:css && pnpm run lint:dotnet && pnpm run lint:sh && pnpm run typecheck",
     "lint:fix": "pnpm run lint:ts:fix && pnpm run lint:prettier:fix && pnpm run lint:md:fix && pnpm run lint:css:fix && pnpm run lint:dotnet:fix",
     "lint:dotnet": "dotnet format --severity hidden --verify-no-changes",
     "lint:dotnet:fix": "dotnet format --severity hidden && dotnet format whitespace",
@@ -58,8 +58,10 @@
     "stop:services": "tsx scripts/stop-services.ts",
     "changeset": "changeset",
     "changeset:status": "changeset status --since=origin/main",
+    "lint:sh": "tsx scripts/lint-shell.ts",
     "lint:ts": "eslint . --max-warnings=0",
     "lint:ts:fix": "eslint . --fix",
+    "lint:workflows": "actionlint",
     "lint:prettier": "prettier --check .",
     "lint:prettier:fix": "prettier --write .",
     "test:root": "vitest run"
