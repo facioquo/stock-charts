@@ -126,6 +126,8 @@ Available pnpm scripts are in `package.json`. Key scripts:
 - `pnpm run lint` / `pnpm run lint:fix` — Lint and fix
 - `pnpm run test:all` — Run all tests
 
+`pnpm run lint` leaves out `lint:workflows` because the CI runner that lints has no actionlint; the Actions workflow checks the workflows instead.
+
 Workspace-specific: `pnpm --filter @stock-charts/web run build`
 
 ## Development workflow
