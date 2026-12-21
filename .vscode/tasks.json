@@ -33,7 +33,7 @@
     // ===================================
     {
       "label": "Initialize: Pull, rebuild, and verify",
-      "detail": "Pull latest, clean, rebuild, format, lint, and run tests",
+      "detail": "Pull latest, clean, rebuild, apply lint fixes, and run tests",
       "dependsOn": [
         "Git: pull",
         "Build: All projects (full rebuild)",

@@ -41,13 +41,13 @@
     "README.md"
   ],
   "scripts": {
-    "prebuild": "pnpm --filter @facioquo/chartjs-chart-financial run build",
     "build": "tsdown",
+    "lint:openapi": "redocly lint backing-api.yml",
+    "prebuild": "pnpm --filter @facioquo/chartjs-chart-financial run build",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit",
-    "lint:openapi": "redocly lint backing-api.yml"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "chartjs-adapter-date-fns": "^3.0.0",

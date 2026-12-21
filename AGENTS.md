@@ -79,8 +79,6 @@ pnpm run build:prod           # Production build with optimizations
 dotnet build Charts.slnx       # Build .NET solution
 
 # Code quality
-pnpm run format               # Format all code (Prettier for code, JSON, and YAML; dotnet format for .NET)
-pnpm run format:check         # Check formatting without changes
 pnpm run lint                 # lint:ts, lint:prettier, lint:md, lint:css, lint:dotnet, lint:sh, then typecheck
 pnpm run lint:fix             # Auto-fix linting issues
 pnpm run lint:ts              # ESLint over the whole repository, warnings fail
@@ -343,8 +341,8 @@ Financial chart types (`candlestick`, `ohlc`, `volume`) are maintained in `libs/
 ### ✅ Always do
 
 - Run full code completion checklist before marking work complete
-- Format all code: `pnpm run format` (zero warnings required)
-- Lint with zero errors: `pnpm run lint` (fix before commit)
+- Apply fixes: `pnpm run lint:fix`
+- Lint and format check with zero warnings: `pnpm run lint` (fix before commit)
 - Build the workspaces: `pnpm run build`
 - Build the .NET solution: `dotnet build Charts.slnx`
 - Typecheck with zero errors: `pnpm run typecheck`

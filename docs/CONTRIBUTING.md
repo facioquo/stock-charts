@@ -124,7 +124,6 @@ Available pnpm scripts are in `package.json`. Key scripts:
 
 - `pnpm run build` / `pnpm run build:prod` — Build workspaces
 - `pnpm run lint` / `pnpm run lint:fix` — Lint and fix
-- `pnpm run format` — Format all code
 - `pnpm run test:all` — Run all tests
 
 Workspace-specific: `pnpm --filter @stock-charts/web run build`
@@ -133,8 +132,7 @@ Workspace-specific: `pnpm --filter @stock-charts/web run build`
 
 1. **Make your changes**
 2. **Run checks** (before committing):
-   - Lint: `pnpm run lint:fix`
-   - Format: `pnpm run format`
+   - Lint and format: `pnpm run lint:fix`
    - Test: `pnpm run test:all`
    - Build: `dotnet build Charts.slnx`
 
@@ -142,8 +140,7 @@ Workspace-specific: `pnpm --filter @stock-charts/web run build`
 
 All contributions must pass these checks (required before PR acceptance):
 
-- ✅ **Linting:** `pnpm run lint` (zero errors)
-- ✅ **Formatting:** `pnpm run format` (code properly formatted)
+- ✅ **Linting and formatting:** `pnpm run lint` (zero warnings)
 - ✅ **Build:** `dotnet build Charts.slnx` (no errors)
 - ✅ **Tests:** `pnpm run test:all` (all pass)
 - ✅ **No linting suppressions** without team review
