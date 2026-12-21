@@ -1,7 +1,6 @@
 // Runs ShellCheck over every shell script git tracks or would track, so
 // `pnpm run lint:sh` needs no POSIX `find` and runs the same under cmd.exe.
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
 
 const listed = spawnSync(
   "git",
@@ -18,8 +17,12 @@ if (listed.status !== 0) {
 }
 
 // A script deleted or renamed but not yet staged is still listed.
-const scripts = [...new Set(listed.stdout.split("\0").filter(Boolean))].filter(path =>
-  existsSync(path)
+const deleted = spawnSync("git", ["ls-files", "--deleted", "-z", "--", "*.sh"], {
+  encoding: "utf8"
+});
+const gone = new Set(deleted.stdout.split("\0"));
+const scripts = [...new Set(listed.stdout.split("\0").filter(Boolean))].filter(
+  path => !gone.has(path)
 );
 if (scripts.length === 0) process.exit(0);
 const checked = spawnSync("shellcheck", ["-S", "warning", ...scripts], {
