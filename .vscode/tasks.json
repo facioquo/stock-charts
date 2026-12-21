@@ -296,7 +296,7 @@
     },
     {
       "label": "Lint: Shell",
-      "detail": "Run ShellCheck (warning level and up) on every shell script in the repository",
+      "detail": "Run ShellCheck on every shell script in the repository",
       "type": "shell",
       "command": "pnpm run lint:sh"
     },
