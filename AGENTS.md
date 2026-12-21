@@ -342,7 +342,7 @@ Financial chart types (`candlestick`, `ohlc`, `volume`) are maintained in `libs/
 
 - Run full code completion checklist before marking work complete
 - Apply fixes: `pnpm run lint:fix`
-- Lint and format check with zero warnings: `pnpm run lint` (fix before commit)
+- Lint with zero warnings: `pnpm run lint`
 - Build the workspaces: `pnpm run build`
 - Build the .NET solution: `dotnet build Charts.slnx`
 - Typecheck with zero errors: `pnpm run typecheck`
