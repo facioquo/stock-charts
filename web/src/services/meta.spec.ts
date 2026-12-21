@@ -56,7 +56,7 @@ describe("meta", () => {
     });
 
     afterEach(() => {
-      document.head.querySelectorAll("meta").forEach(node => {
+      document.head.querySelectorAll("meta").forEach((node) => {
         if (!preexistingMeta.includes(node)) node.remove();
       });
       document.title = originalTitle;

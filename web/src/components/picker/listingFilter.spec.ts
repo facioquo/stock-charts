@@ -24,7 +24,7 @@ const listings = [
   makeListing("SMA", "Simple Moving Average", "moving-average")
 ];
 
-const names = (query: string): string[] => filterListings(listings, query).map(l => l.name);
+const names = (query: string): string[] => filterListings(listings, query).map((l) => l.name);
 
 describe("filterListings", () => {
   it("keeps every listing for a blank query", () => {
@@ -63,7 +63,7 @@ describe("groupByCategory", () => {
       makeListing("ADX", "Average Directional Index", "price-trend")
     ]);
 
-    expect(groups.map(g => [g.label, g.listings.map(l => l.uiid)])).toEqual([
+    expect(groups.map((g) => [g.label, g.listings.map((l) => l.uiid)])).toEqual([
       ["Price trends", ["ADX"]],
       ["Oscillators", ["RSI"]],
       ["Moving averages", ["SMA", "EMA"]]
@@ -76,7 +76,7 @@ describe("groupByCategory", () => {
       makeListing("SMA", "Simple Moving Average", "moving-average")
     ]);
 
-    expect(groups.map(g => g.label)).toEqual(["Moving averages", "New category"]);
+    expect(groups.map((g) => g.label)).toEqual(["Moving averages", "New category"]);
   });
 
   it("returns no groups for no listings", () => {

@@ -19,13 +19,13 @@ describe("isApiRoute", () => {
     "/indicators/",
     "/indicators/batch",
     "/indicators/%62atch"
-  ])("accepts the fixed route %s", path => {
+  ])("accepts the fixed route %s", (path) => {
     expect(isApiRoute(path)).toBe(true);
   });
 
   it.each(["/EMA", "/EMA/", "/ATR-STOP-CLOSE", "/HL2", "/ZIGZAG-HIGHLOW/"])(
     "accepts the indicator route %s",
-    path => {
+    (path) => {
       expect(isApiRoute(path)).toBe(true);
     }
   );
@@ -44,7 +44,7 @@ describe("isApiRoute", () => {
     "/-EMA",
     "/ema",
     "/%E0%A4%A"
-  ])("refuses %s", path => {
+  ])("refuses %s", (path) => {
     expect(isApiRoute(path)).toBe(false);
   });
 
@@ -53,12 +53,12 @@ describe("isApiRoute", () => {
     // this check refused would 404 at the edge without reaching it.
     const source = readFileSync(endpointsPath, "utf8") + readFileSync(batchEndpointsPath, "utf8");
     const named = [...source.matchAll(/\[HttpGet\("([^"]*)"\)\]/g)].map(
-      match => `/${match.at(1) ?? ""}`
+      (match) => `/${match.at(1) ?? ""}`
     );
     const routes = source.includes("[HttpGet]") ? ["/", ...named] : named;
 
     expect(routes.length).toBeGreaterThan(50);
-    expect(routes.filter(route => !isApiRoute(route))).toEqual([]);
+    expect(routes.filter((route) => !isApiRoute(route))).toEqual([]);
   });
 
   it("answers / with the same health message the API returns", () => {

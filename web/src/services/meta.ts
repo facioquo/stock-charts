@@ -30,7 +30,7 @@ function createMetaElement(tag: MetaTag): HTMLMetaElement {
 export function pushMetaTags(tags: MetaTag[]): void {
   if (typeof document === "undefined") return;
 
-  tags.forEach(tag => {
+  tags.forEach((tag) => {
     if (tag.property === "og:title" && tag.content) {
       document.title = tag.content;
     }

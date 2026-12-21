@@ -158,7 +158,7 @@ export class FinancialController extends BarController {
   override getAllParsedValues(): number[] {
     const controller = this as unknown as FinancialControllerInternals;
     const axis = controller._cachedMeta.iScale.axis;
-    return controller._cachedMeta._parsed.map(point => point[axis] ?? 0);
+    return controller._cachedMeta._parsed.map((point) => point[axis] ?? 0);
   }
 
   override getMinMax(scale: object): { min: number; max: number } {

@@ -54,12 +54,12 @@ export function freshFor(
  */
 export async function lastQuoteChange(env: Env): Promise<number> {
   const symbols = env.QUOTE_SYMBOLS.split(",")
-    .map(symbol => symbol.trim().toUpperCase())
-    .filter(symbol => symbol.length > 0);
+    .map((symbol) => symbol.trim().toUpperCase())
+    .filter((symbol) => symbol.length > 0);
 
-  const objects = await Promise.all(symbols.map(symbol => env.QUOTES.head(datasetKey(symbol))));
+  const objects = await Promise.all(symbols.map((symbol) => env.QUOTES.head(datasetKey(symbol))));
 
-  return Math.max(0, ...objects.map(object => object?.uploaded.getTime() ?? 0));
+  return Math.max(0, ...objects.map((object) => object?.uploaded.getTime() ?? 0));
 }
 
 /**
@@ -85,7 +85,9 @@ export async function sharedKey(url: URL, version: string): Promise<string> {
     "SHA-256",
     new TextEncoder().encode(url.pathname + url.search)
   );
-  const hex = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  const hex = [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
   return `${SHARED_PREFIX}${version}/${hex}`;
 }
 
@@ -133,7 +135,7 @@ export async function writeShared(
   response: Response,
   now: number
 ): Promise<void> {
-  const headers = STORED_HEADERS.flatMap(name => {
+  const headers = STORED_HEADERS.flatMap((name) => {
     const value = response.headers.get(name);
     return value === null ? [] : [[name, value]];
   });

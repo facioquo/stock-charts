@@ -26,14 +26,14 @@ vi.mock("@facioquo/indy-charts", () => {
     initializeOverlay = vi.fn();
     processSelectionData = vi.fn();
     displaySelection = vi.fn((sel: SelLike) => {
-      if (!this.selections.some(s => s.ucid === sel.ucid)) this.selections.push(sel);
+      if (!this.selections.some((s) => s.ucid === sel.ucid)) this.selections.push(sel);
     });
     createOscillator = vi.fn();
     reorderSelections = vi.fn((ucids: string[]) => {
       this.selections.sort((a, b) => ucids.indexOf(a.ucid) - ucids.indexOf(b.ucid));
     });
     removeSelection = vi.fn((ucid: string) => {
-      const index = this.selections.findIndex(s => s.ucid === ucid);
+      const index = this.selections.findIndex((s) => s.ucid === ucid);
       if (index >= 0) this.selections.splice(index, 1);
     });
     updateTheme = vi.fn();
@@ -253,7 +253,7 @@ describe("ChartController", () => {
     const cm = manager(controller);
     expect(cm.processSelectionData).toHaveBeenCalled();
     expect(cm.displaySelection).toHaveBeenCalledWith(selection, listing);
-    expect(controller.selections.some(s => s.ucid === selection.ucid)).toBe(true);
+    expect(controller.selections.some((s) => s.ucid === selection.ucid)).toBe(true);
     expect(localStorage.getItem("selections")).toBeTruthy();
   });
 
@@ -307,7 +307,7 @@ describe("ChartController", () => {
     const cm = manager(controller);
     expect(cm.removeSelection).toHaveBeenCalledWith(selection.ucid);
     expect(document.getElementById(`${selection.ucid}-container`)).toBeNull();
-    expect(controller.selections.some(s => s.ucid === selection.ucid)).toBe(false);
+    expect(controller.selections.some((s) => s.ucid === selection.ucid)).toBe(false);
   });
 
   it("replaces an oscillator in place, keeping its ucid and stack position", async () => {
@@ -325,19 +325,19 @@ describe("ChartController", () => {
 
     await controller.updateSelection(first.ucid, { ...first, label: "OSC(14)" }, listing);
 
-    const order = Array.from(zone.children).map(child => child.id);
+    const order = Array.from(zone.children).map((child) => child.id);
     expect(order).toEqual([`${first.ucid}-container`, `${second.ucid}-container`]);
     // The manager's list, and so the cached order, keeps the edited indicator first.
-    expect(controller.selections.map(s => s.ucid)).toEqual([first.ucid, second.ucid]);
+    expect(controller.selections.map((s) => s.ucid)).toEqual([first.ucid, second.ucid]);
     expect(
       (JSON.parse(localStorage.getItem("selections") ?? "[]") as Array<{ ucid: string }>).map(
-        s => s.ucid
+        (s) => s.ucid
       )
     ).toEqual([first.ucid, second.ucid]);
     expect(manager(controller).removeSelection).toHaveBeenCalledWith(first.ucid);
-    expect(controller.selections.filter(s => s.ucid === first.ucid)).toHaveLength(1);
+    expect(controller.selections.filter((s) => s.ucid === first.ucid)).toHaveLength(1);
     // The resolved label is reset to the template so new parameter values apply.
-    expect(controller.selections.find(s => s.ucid === first.ucid)?.label).toBe(
+    expect(controller.selections.find((s) => s.ucid === first.ucid)?.label).toBe(
       listing.legendTemplate
     );
   });
@@ -380,11 +380,11 @@ describe("ChartController", () => {
     await expect(controller.updateSelection(selection.ucid, selection, listing)).rejects.toThrow(
       "bad rows"
     );
-    expect(controller.selections.some(s => s.ucid === selection.ucid)).toBe(false);
+    expect(controller.selections.some((s) => s.ucid === selection.ucid)).toBe(false);
 
     // The dialog's RETRY calls updateSelection again for the same ucid.
     await controller.updateSelection(selection.ucid, selection, listing);
-    expect(controller.selections.filter(s => s.ucid === selection.ucid)).toHaveLength(1);
+    expect(controller.selections.filter((s) => s.ucid === selection.ucid)).toHaveLength(1);
     expect(document.getElementById(`${selection.ucid}-container`)).not.toBeNull();
   });
 
@@ -401,7 +401,7 @@ describe("ChartController", () => {
     document.body.appendChild(zone);
 
     localStorage.setItem("selections", JSON.stringify(cached));
-    const listings = ["SLOW", "FAST", "A", "B"].map(uiid => makeListing(uiid, "oscillator"));
+    const listings = ["SLOW", "FAST", "A", "B"].map((uiid) => makeListing(uiid, "oscillator"));
     const controller = new ChartController(
       makeApi({ getListings: vi.fn().mockResolvedValue(listings), getSelectionData, ...extra })
     );
@@ -429,7 +429,7 @@ describe("ChartController", () => {
     });
     expect(getSelectionsData).toHaveBeenCalledTimes(1);
     const asked = getSelectionsData.mock.calls[0]?.[0] ?? [];
-    expect(asked.map(request => request.selection.uiid)).toEqual(["SLOW", "FAST"]);
+    expect(asked.map((request) => request.selection.uiid)).toEqual(["SLOW", "FAST"]);
     expect(
       (
         manager(controller).processSelectionData.mock.calls as Array<
@@ -447,7 +447,7 @@ describe("ChartController", () => {
     const fast = makeSelection("FAST", "oscillator");
     const getSelectionData = vi.fn(
       (selection: IndicatorSelection) =>
-        new Promise<unknown[]>(resolve => {
+        new Promise<unknown[]>((resolve) => {
           setTimeout(
             () => {
               resolve([{}]);
@@ -462,9 +462,9 @@ describe("ChartController", () => {
     await vi.waitFor(() => {
       expect(manager(controller).displaySelection).toHaveBeenCalledTimes(2);
     });
-    expect(controller.selections.map(s => s.ucid)).toEqual([slow.ucid, fast.ucid]);
+    expect(controller.selections.map((s) => s.ucid)).toEqual([slow.ucid, fast.ucid]);
     const zone = document.getElementById("oscillators-zone");
-    expect(Array.from(zone?.children ?? []).map(c => c.id)).toEqual([
+    expect(Array.from(zone?.children ?? []).map((c) => c.id)).toEqual([
       `${slow.ucid}-container`,
       `${fast.ucid}-container`
     ]);
@@ -482,7 +482,7 @@ describe("ChartController", () => {
     await vi.waitFor(() => {
       expect(getSelectionData).toHaveBeenCalled();
     });
-    await new Promise(resolve => setTimeout(resolve, 10));
+    await new Promise((resolve) => setTimeout(resolve, 10));
     expect(manager(controller).displaySelection).not.toHaveBeenCalled();
     expect(JSON.parse(localStorage.getItem("selections") ?? "[]")).toHaveLength(1);
   });
@@ -498,7 +498,7 @@ describe("ChartController", () => {
 
     // The stalled request holds back only the charts after it.
     await vi.waitFor(() => {
-      expect(controller.selections.map(s => s.ucid)).toEqual([first.ucid]);
+      expect(controller.selections.map((s) => s.ucid)).toEqual([first.ucid]);
     });
   });
 
@@ -507,7 +507,7 @@ describe("ChartController", () => {
     const releases: Array<() => void> = [];
     const getSelectionData = vi.fn(
       () =>
-        new Promise<unknown[]>(resolve => {
+        new Promise<unknown[]>((resolve) => {
           releases.push(() => {
             resolve([{}]);
           });
@@ -516,7 +516,7 @@ describe("ChartController", () => {
     const controller = await loadWithCache(restored, getSelectionData);
     const saved = (): string[] =>
       (JSON.parse(localStorage.getItem("selections") ?? "[]") as Array<{ uiid: string }>).map(
-        s => s.uiid
+        (s) => s.uiid
       );
 
     // A user add lands while the restore is still waiting on its fetches.
@@ -526,7 +526,7 @@ describe("ChartController", () => {
     await addedRequest;
     expect(saved()).toEqual(["SLOW", "FAST"]);
 
-    releases.slice(0, 2).forEach(release => {
+    releases.slice(0, 2).forEach((release) => {
       release();
     });
     await vi.waitFor(() => {
@@ -545,7 +545,7 @@ describe("ChartController", () => {
       vi.spyOn(console, "error").mockImplementation(() => undefined);
       const savedUiids = (): string[] =>
         (JSON.parse(localStorage.getItem("selections") ?? "[]") as Array<{ uiid: string }>).map(
-          s => s.uiid
+          (s) => s.uiid
         );
       const controller = await loadWithCache([stalled], getSelectionData);
 
@@ -574,7 +574,7 @@ describe("ChartController", () => {
       vi.spyOn(console, "error").mockImplementation(() => undefined);
       const savedUiids = (): string[] =>
         (JSON.parse(localStorage.getItem("selections") ?? "[]") as Array<{ uiid: string }>).map(
-          s => s.uiid
+          (s) => s.uiid
         );
       const controller = await loadWithCache([makeSelection("SLOW", "overlay")], getSelectionData);
       await vi.advanceTimersByTimeAsync(15_000);
@@ -600,7 +600,7 @@ describe("ChartController", () => {
       vi.spyOn(console, "error").mockImplementation(() => undefined);
       const savedUiids = (): string[] =>
         (JSON.parse(localStorage.getItem("selections") ?? "[]") as Array<{ uiid: string }>).map(
-          s => s.uiid
+          (s) => s.uiid
         );
       const controller = await loadWithCache(
         [
@@ -633,12 +633,12 @@ describe("ChartController", () => {
       getSelectionData
     );
     await vi.waitFor(() => {
-      expect(controller.selections.map(s => s.uiid)).toEqual(["A"]);
+      expect(controller.selections.map((s) => s.uiid)).toEqual(["A"]);
     });
 
     expect(
       (JSON.parse(localStorage.getItem("selections") ?? "[]") as Array<{ uiid: string }>).map(
-        s => s.uiid
+        (s) => s.uiid
       )
     ).toEqual(["A", "B"]);
   });
@@ -662,7 +662,7 @@ describe("ChartController", () => {
 
     expect(
       (JSON.parse(localStorage.getItem("selections") ?? "[]") as Array<{ uiid: string }>).map(
-        s => s.uiid
+        (s) => s.uiid
       )
     ).toEqual(["A", "B"]);
   });
@@ -682,9 +682,9 @@ describe("ChartController", () => {
       document.body.appendChild(zone);
       localStorage.setItem(
         "selections",
-        JSON.stringify(["A", "B", "SLOW"].map(uiid => makeSelection(uiid, "oscillator")))
+        JSON.stringify(["A", "B", "SLOW"].map((uiid) => makeSelection(uiid, "oscillator")))
       );
-      const listings = ["A", "B", "SLOW"].map(uiid => makeListing(uiid, "oscillator"));
+      const listings = ["A", "B", "SLOW"].map((uiid) => makeListing(uiid, "oscillator"));
       const instance = new ChartController(
         makeApi({ getListings: vi.fn().mockResolvedValue(listings), getSelectionData })
       );
@@ -696,12 +696,12 @@ describe("ChartController", () => {
       return instance;
     })();
     await vi.waitFor(() => {
-      expect(controller.selections.map(s => s.uiid)).toEqual(["A", "SLOW"]);
+      expect(controller.selections.map((s) => s.uiid)).toEqual(["A", "SLOW"]);
     });
 
     expect(
       (JSON.parse(localStorage.getItem("selections") ?? "[]") as Array<{ uiid: string }>).map(
-        s => s.uiid
+        (s) => s.uiid
       )
     ).toEqual(["A", "B", "SLOW"]);
   });
@@ -734,10 +734,10 @@ describe("ChartController", () => {
     const zone = document.createElement("div");
     zone.id = "oscillators-zone";
     document.body.appendChild(zone);
-    const listings = ["A", "B"].map(uiid => makeListing(uiid, "oscillator"));
+    const listings = ["A", "B"].map((uiid) => makeListing(uiid, "oscillator"));
     localStorage.setItem(
       "selections",
-      JSON.stringify(["A", "B"].map(uiid => makeSelection(uiid, "oscillator")))
+      JSON.stringify(["A", "B"].map((uiid) => makeSelection(uiid, "oscillator")))
     );
     const getListings = vi.fn().mockResolvedValue(listings);
     const controller = new ChartController(makeApi({ getListings, getSelectionData }));
@@ -757,20 +757,20 @@ describe("ChartController", () => {
   describe("share link", () => {
     const savedUiids = (): string[] =>
       (JSON.parse(localStorage.getItem("selections") ?? "[]") as Array<{ uiid: string }>).map(
-        s => s.uiid
+        (s) => s.uiid
       );
-    const catalog = ["SLOW", "FAST", "A", "B"].map(uiid => makeListing(uiid, "oscillator"));
+    const catalog = ["SLOW", "FAST", "A", "B"].map((uiid) => makeListing(uiid, "oscillator"));
     const fetchRows = vi.fn().mockResolvedValue([{}]) as unknown as ApiClient["getSelectionData"];
     const linkTo = (...uiids: string[]): void => {
       const encoded = encodeSelections(
-        uiids.map(uiid => makeSelection(uiid, "oscillator")),
+        uiids.map((uiid) => makeSelection(uiid, "oscillator")),
         catalog
       );
       window.history.replaceState(null, "", `/?${SHARE_PARAM}=${encoded}`);
     };
 
     beforeEach(() => {
-      vi.mocked(createDefaultSelection).mockImplementation(listing => ({
+      vi.mocked(createDefaultSelection).mockImplementation((listing) => ({
         ucid: `ucid-${listing.uiid}`,
         uiid: listing.uiid,
         label: listing.legendTemplate,
@@ -790,7 +790,7 @@ describe("ChartController", () => {
       linkTo("FAST", "B");
       const controller = await loadWithCache([makeSelection("A", "oscillator")], fetchRows);
       await vi.waitFor(() => {
-        expect(controller.selections.map(s => s.uiid)).toEqual(["FAST", "B"]);
+        expect(controller.selections.map((s) => s.uiid)).toEqual(["FAST", "B"]);
       });
 
       expect(savedUiids()).toEqual(["A"]);
@@ -845,7 +845,7 @@ describe("ChartController", () => {
       const settlers: Array<() => void> = [];
       const slow = vi.fn(
         () =>
-          new Promise<unknown[]>(resolve => {
+          new Promise<unknown[]>((resolve) => {
             settlers.push(() => {
               resolve([{}]);
             });
@@ -862,7 +862,7 @@ describe("ChartController", () => {
       });
 
       controller.returnToSavedSetup();
-      settlers.forEach(settle => {
+      settlers.forEach((settle) => {
         settle();
       });
       await vi.waitFor(() => {
@@ -918,7 +918,7 @@ describe("ChartController", () => {
       window.history.replaceState(null, "", `/?${SHARE_PARAM}=9.garbage`);
       const controller = await loadWithCache([makeSelection("A", "oscillator")], fetchRows);
       await vi.waitFor(() => {
-        expect(controller.selections.map(s => s.uiid)).toEqual(["A"]);
+        expect(controller.selections.map((s) => s.uiid)).toEqual(["A"]);
       });
 
       expect(window.location.search).toBe("");
@@ -934,7 +934,7 @@ describe("ChartController", () => {
       const controller = await loadWithCache([makeSelection("A", "oscillator")], getSelectionData);
 
       await vi.waitFor(() => {
-        expect(controller.selections.map(s => s.uiid)).toEqual(["A"]);
+        expect(controller.selections.map((s) => s.uiid)).toEqual(["A"]);
       });
       expect(savedUiids()).toEqual(["A"]);
       expect(window.location.search).toBe("");
@@ -951,7 +951,7 @@ describe("ChartController", () => {
       });
 
       const encoded = new URL(controller.shareUrl()).searchParams.get(SHARE_PARAM) ?? "";
-      expect(decodeSelections(encoded, catalog).map(s => s.uiid)).toEqual(["A", "B"]);
+      expect(decodeSelections(encoded, catalog).map((s) => s.uiid)).toEqual(["A", "B"]);
     });
   });
 
@@ -980,7 +980,7 @@ describe("ChartController", () => {
 
       controller.moveSelection("ucid-B", -1);
 
-      expect(controller.selections.map(s => s.uiid)).toEqual(["B", "X", "A", "Y"]);
+      expect(controller.selections.map((s) => s.uiid)).toEqual(["B", "X", "A", "Y"]);
       expect(manager(controller).reorderSelections).toHaveBeenCalledWith([
         "ucid-B",
         "ucid-X",
@@ -999,7 +999,7 @@ describe("ChartController", () => {
       controller.moveSelection("ucid-X", 1);
 
       const zone = document.getElementById("oscillators-zone");
-      expect(Array.from(zone?.children ?? []).map(c => c.id)).toEqual([
+      expect(Array.from(zone?.children ?? []).map((c) => c.id)).toEqual([
         "ucid-Y-container",
         "ucid-X-container",
         "ucid-Z-container"
@@ -1007,7 +1007,7 @@ describe("ChartController", () => {
       const cached = JSON.parse(localStorage.getItem("selections") ?? "[]") as Array<{
         ucid: string;
       }>;
-      expect(cached.map(s => s.ucid)).toEqual(["ucid-Y", "ucid-X", "ucid-Z"]);
+      expect(cached.map((s) => s.ucid)).toEqual(["ucid-Y", "ucid-X", "ucid-Z"]);
     });
 
     it("moves an oscillator's canvas up", async () => {
@@ -1020,7 +1020,7 @@ describe("ChartController", () => {
       controller.moveSelection("ucid-Z", -1);
 
       const zone = document.getElementById("oscillators-zone");
-      expect(Array.from(zone?.children ?? []).map(c => c.id)).toEqual([
+      expect(Array.from(zone?.children ?? []).map((c) => c.id)).toEqual([
         "ucid-X-container",
         "ucid-Z-container",
         "ucid-Y-container"
@@ -1038,11 +1038,11 @@ describe("ChartController", () => {
       controller.moveSelection("ucid-Z", -1);
 
       const zone = document.getElementById("oscillators-zone");
-      expect(Array.from(zone?.children ?? []).map(c => c.id)).toEqual([
+      expect(Array.from(zone?.children ?? []).map((c) => c.id)).toEqual([
         "ucid-Z-container",
         "ucid-Y-container"
       ]);
-      expect(controller.selections.map(s => s.uiid)).toEqual(["X", "Z", "Y"]);
+      expect(controller.selections.map((s) => s.uiid)).toEqual(["X", "Z", "Y"]);
     });
 
     it("does nothing at the end of a group or for an unknown ucid", async () => {
@@ -1073,25 +1073,25 @@ describe("ChartController", () => {
       ] as const) {
         await controller.addSelection(makeSelection(uiid, chartType), makeListing(uiid, chartType));
       }
-      const before = controller.selections.map(s => s.ucid);
+      const before = controller.selections.map((s) => s.ucid);
       controller.deleteSelection("ucid-X");
       await controller.addSelection(
         makeSelection("X", "oscillator"),
         makeListing("X", "oscillator")
       );
-      expect(controller.selections.map(s => s.uiid)).toEqual(["A", "Y", "X"]);
+      expect(controller.selections.map((s) => s.uiid)).toEqual(["A", "Y", "X"]);
 
       controller.applyOrder(before);
 
-      expect(controller.selections.map(s => s.uiid)).toEqual(["A", "X", "Y"]);
-      expect(Array.from(zone.children).map(c => c.id)).toEqual([
+      expect(controller.selections.map((s) => s.uiid)).toEqual(["A", "X", "Y"]);
+      expect(Array.from(zone.children).map((c) => c.id)).toEqual([
         "ucid-X-container",
         "ucid-Y-container"
       ]);
       const cached = JSON.parse(localStorage.getItem("selections") ?? "[]") as Array<{
         ucid: string;
       }>;
-      expect(cached.map(s => s.ucid)).toEqual(before);
+      expect(cached.map((s) => s.ucid)).toEqual(before);
     });
   });
 

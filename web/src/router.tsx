@@ -5,10 +5,10 @@ import { App } from "./components/App";
 import { RouteError } from "./pages/RouteError";
 
 const LazyChartPage = lazy(() =>
-  import("./pages/ChartPage").then(module => ({ default: module.ChartPage }))
+  import("./pages/ChartPage").then((module) => ({ default: module.ChartPage }))
 );
 const LazyNotFound = lazy(() =>
-  import("./pages/NotFound").then(module => ({ default: module.NotFound }))
+  import("./pages/NotFound").then((module) => ({ default: module.NotFound }))
 );
 
 function RouteSuspense({ children }: { children: React.ReactNode }) {

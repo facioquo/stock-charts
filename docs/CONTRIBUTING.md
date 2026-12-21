@@ -38,9 +38,15 @@ cd stock-charts
 pnpm install
 ```
 
-Before running the E2E tests, install their browser with `pnpm exec playwright install chromium`.
+Then install the developer tools (.NET local tools, ShellCheck, actionlint, and the Chromium the E2E tests launch), which needs [Go](https://go.dev/dl/) to build actionlint:
 
-Or use VS Code: `Ctrl+Shift+P` → "Tasks: Run Task" → "Setup: Dev environment"
+```bash
+bash scripts/setup-tools.sh
+```
+
+Trust the ASP.NET Core certificate for <https://localhost:5001> with `dotnet dev-certs https --trust`.
+
+In VS Code, `Ctrl+Shift+P` → "Tasks: Run Task" → "Setup: Developer tools" and "Setup: HTTPS dev certificate" do the same. On Linux and WSL, a browser that fails to launch for a missing system library needs `pnpm --filter @stock-charts/playwright-tests exec playwright install-deps chromium` once per machine; it uses `sudo`.
 
 ### Verify installation
 
@@ -118,8 +124,9 @@ Available pnpm scripts are in `package.json`. Key scripts:
 
 - `pnpm run build` / `pnpm run build:prod` — Build workspaces
 - `pnpm run lint` / `pnpm run lint:fix` — Lint and fix
-- `pnpm run format` — Format all code
 - `pnpm run test:all` — Run all tests
+
+`pnpm run lint` leaves out `lint:workflows` because the CI runner that lints has no actionlint; the Actions workflow checks the workflows instead.
 
 Workspace-specific: `pnpm --filter @stock-charts/web run build`
 
@@ -127,8 +134,7 @@ Workspace-specific: `pnpm --filter @stock-charts/web run build`
 
 1. **Make your changes**
 2. **Run checks** (before committing):
-   - Lint: `pnpm run lint:fix`
-   - Format: `pnpm run format`
+   - Lint and format: `pnpm run lint:fix`
    - Test: `pnpm run test:all`
    - Build: `dotnet build Charts.slnx`
 
@@ -136,8 +142,7 @@ Workspace-specific: `pnpm --filter @stock-charts/web run build`
 
 All contributions must pass these checks (required before PR acceptance):
 
-- ✅ **Linting:** `pnpm run lint` (zero errors)
-- ✅ **Formatting:** `pnpm run format` (code properly formatted)
+- ✅ **Linting and formatting:** `pnpm run lint` (zero warnings)
 - ✅ **Build:** `dotnet build Charts.slnx` (no errors)
 - ✅ **Tests:** `pnpm run test:all` (all pass)
 - ✅ **No linting suppressions** without team review

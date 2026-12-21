@@ -45,7 +45,7 @@ function computeEma(closes: number[], period: number): number[] {
 }
 
 function buildEmaDataset(quotes: Bar[], period: number): ChartDataset<"line", ScatterDataPoint[]> {
-  const closes = quotes.map(q => q.close);
+  const closes = quotes.map((q) => q.close);
   const ema = computeEma(closes, period);
 
   const data: ScatterDataPoint[] = quotes.map((q, i) => ({

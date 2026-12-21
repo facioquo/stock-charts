@@ -22,12 +22,12 @@ git config pull.rebase false
 echo "🔐 Trusting .NET dev certificates..."
 dotnet dev-certs https --trust 2>/dev/null || echo "  (dev-certs trust may require manual action on some systems)"
 
-echo "🧰 Installing .NET tools..."
-dotnet tool restore
-
 # Install Node dependencies
 echo "📦 Installing Node dependencies..."
 pnpm install --frozen-lockfile --loglevel=error --config.confirmModulesPurge=false
+
+echo "🧰 Installing developer tools..."
+bash scripts/setup-tools.sh || echo "  (developer tool setup incomplete; re-run bash scripts/setup-tools.sh)"
 
 # cleanup
 sudo apt-get autoremove --purge -y

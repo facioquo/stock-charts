@@ -14,8 +14,8 @@ describe("categoryLabel", () => {
   });
 
   it("labels every category the catalog snapshot uses", () => {
-    const used = new Set((snapshot as { category: string }[]).map(listing => listing.category));
+    const used = new Set((snapshot as { category: string }[]).map((listing) => listing.category));
 
-    expect([...used].filter(slug => !labelledCategories.includes(slug))).toEqual([]);
+    expect([...used].filter((slug) => !labelledCategories.includes(slug))).toEqual([]);
   });
 });

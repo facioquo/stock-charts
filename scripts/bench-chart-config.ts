@@ -82,14 +82,14 @@ class MockChartService {
 
     const priceDataset = {
       label: "Price",
-      data: quotes.map(q => ({ x: q.date, o: q.open, h: q.high, l: q.low, c: q.close })),
+      data: quotes.map((q) => ({ x: q.date, o: q.open, h: q.high, l: q.low, c: q.close })),
       type: "candlestick",
       borderColor: "#007bff"
     };
 
     const volumeDataset = {
       label: "Volume",
-      data: quotes.map(q => ({ x: q.date, y: q.volume })),
+      data: quotes.map((q) => ({ x: q.date, y: q.volume })),
       type: "bar",
       backgroundColor: "#6c757d80"
     };
@@ -97,7 +97,7 @@ class MockChartService {
     const config = {
       type: "line",
       data: {
-        labels: quotes.map(q => q.date),
+        labels: quotes.map((q) => q.date),
         datasets: [priceDataset, volumeDataset]
       },
       options: {
@@ -124,7 +124,7 @@ class MockChartService {
     for (let i = 0; i < indicatorCount; i++) {
       indicators.push({
         label: `Indicator ${String(i + 1)}`,
-        data: this.allQuotes.map(quote => ({ x: quote.date, y: randFloat(0, 100) })),
+        data: this.allQuotes.map((quote) => ({ x: quote.date, y: randFloat(0, 100) })),
         borderColor: `hsl(${String(i * 60)}, 70%, 50%)`
       });
     }
@@ -206,7 +206,7 @@ function runBenchmark(): void {
   console.log("📋 Benchmark Summary");
   console.log("==================");
 
-  const allPassed = results.every(r => r.passed) && complexPassed;
+  const allPassed = results.every((r) => r.passed) && complexPassed;
   console.log(`${allPassed ? "✅" : "❌"} Overall: ${allPassed ? "PASSED" : "FAILED"}`);
 
   for (const result of results) {

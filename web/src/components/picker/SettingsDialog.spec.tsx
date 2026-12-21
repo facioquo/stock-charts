@@ -59,13 +59,13 @@ function makeController(): FakeController {
     ],
     addSelection: vi.fn().mockResolvedValue(undefined),
     deleteSelection: vi.fn((ucid: string) => {
-      const i = selections.findIndex(s => s.ucid === ucid);
+      const i = selections.findIndex((s) => s.ucid === ucid);
       if (i >= 0) selections.splice(i, 1);
     }),
     moveSelection: vi.fn((ucid: string, offset: -1 | 1) => {
-      const moved = selections.find(s => s.ucid === ucid);
+      const moved = selections.find((s) => s.ucid === ucid);
       if (!moved) return;
-      const group = selections.filter(s => s.chartType === moved.chartType);
+      const group = selections.filter((s) => s.chartType === moved.chartType);
       const target = group.at(group.indexOf(moved) + offset);
       if (!target || group.indexOf(moved) + offset < 0) return;
       const from = selections.indexOf(moved);
@@ -183,7 +183,7 @@ describe("SettingsDialog", () => {
     expect(
       within(oscillatorList)
         .getAllByRole("checkbox")
-        .map(checkbox => checkbox.getAttribute("aria-label"))
+        .map((checkbox) => checkbox.getAttribute("aria-label"))
     ).toEqual(["select SMA (50)", "select RSI (5)", "select ADX (14)"]);
 
     fireEvent.keyDown(reorderHandle, { key: "ArrowUp" });
@@ -297,7 +297,7 @@ describe("SettingsDialog", () => {
     expect(
       within(screen.getByRole("list", { name: "Oscillator charts" }))
         .getAllByRole("checkbox")
-        .map(checkbox => checkbox.getAttribute("aria-label"))
+        .map((checkbox) => checkbox.getAttribute("aria-label"))
     ).toEqual(["select SMA (50)", "select ADX (14)", "select MACD (12,26,9)", "select RSI (5)"]);
   });
 
@@ -714,7 +714,7 @@ describe("SettingsDialog", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "select RSI (5)" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove selected(1)" }));
     // u3 moves above u2 after the removal: u3, u2.
-    sel.splice(0, sel.length, ...[sel[1], sel[0]].filter(selection => selection !== undefined));
+    sel.splice(0, sel.length, ...[sel[1], sel[0]].filter((selection) => selection !== undefined));
     clickUndo();
 
     await screen.findByText("Restored RSI (5)");
@@ -775,7 +775,7 @@ describe("SettingsDialog", () => {
       // The failed one is absent from the controller; the order names it and the
       // controller ignores the unknown ucid.
       expect(controller.applyOrder).toHaveBeenCalledWith(["u1", "u2", "u3"]);
-      expect(sel.map(x => x.ucid)).toEqual(["u3", "u1"]);
+      expect(sel.map((x) => x.ucid)).toEqual(["u3", "u1"]);
     });
   });
 
@@ -951,7 +951,7 @@ describe("SettingsDialog", () => {
       expect(
         within(available as HTMLElement)
           .getAllByRole("heading", { level: 3 })
-          .map(h => h.textContent)
+          .map((h) => h.textContent)
       ).toEqual(["Oscillators", "Moving averages"]);
     });
 
@@ -974,7 +974,9 @@ describe("SettingsDialog", () => {
       fireEvent.change(input, { target: { value: "i" } });
       fireEvent.keyDown(input, { key: "Enter" });
 
-      expect(onPickIndicator).toHaveBeenCalledWith(controller.listings.find(l => l.uiid === "RSI"));
+      expect(onPickIndicator).toHaveBeenCalledWith(
+        controller.listings.find((l) => l.uiid === "RSI")
+      );
     });
 
     it("lists A to Z by default, with each category beneath its name", () => {
@@ -997,7 +999,7 @@ describe("SettingsDialog", () => {
       expect(
         within(list)
           .getAllByRole("listitem")
-          .map(item => item.textContent)
+          .map((item) => item.textContent)
       ).toEqual([
         "Average Directional IndexOscillators",
         "Relative Strength IndexOscillators",

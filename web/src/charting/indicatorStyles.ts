@@ -62,7 +62,7 @@ export function isValidHexColor(value: string): boolean {
 
 /** Whether the given line-type value permits a user-specified width. */
 export function userSpecifiedWidth(lineValue: string): boolean {
-  return lineTypes.find(x => x.value === lineValue)?.userWidth ?? true;
+  return lineTypes.find((x) => x.value === lineValue)?.userWidth ?? true;
 }
 
 /**

@@ -14,7 +14,7 @@ const blocks: ConfigBlock[] = config;
 /** Blocks scoped to TypeScript source files, as opposed to fenced code in Markdown. */
 function sourceBlocks(): ConfigBlock[] {
   return blocks.filter(
-    block => Array.isArray(block.files) && block.files.includes("**/*.{ts,tsx,mts,cts}")
+    (block) => Array.isArray(block.files) && block.files.includes("**/*.{ts,tsx,mts,cts}")
   );
 }
 
@@ -26,8 +26,8 @@ describe("eslint.config", () => {
 
   it("ignores build output, dependencies, and generated data everywhere", () => {
     const globalIgnores = blocks
-      .filter(block => block.files === undefined && Array.isArray(block.ignores))
-      .flatMap(block => block.ignores as string[]);
+      .filter((block) => block.files === undefined && Array.isArray(block.ignores))
+      .flatMap((block) => block.ignores as string[]);
 
     expect(globalIgnores).toEqual(
       expect.arrayContaining(["**/node_modules/", "**/dist/", "**/coverage/", "web/public/data/"])
@@ -36,12 +36,12 @@ describe("eslint.config", () => {
 
   it("type-checks TypeScript source through the project service", () => {
     expect(
-      sourceBlocks().some(block => block.languageOptions?.parserOptions?.projectService === true)
+      sourceBlocks().some((block) => block.languageOptions?.parserOptions?.projectService === true)
     ).toBe(true);
   });
 
   it("applies the strict type-checked rule set to TypeScript source", () => {
-    const rules = Object.assign({}, ...sourceBlocks().map(block => block.rules ?? {})) as Record<
+    const rules = Object.assign({}, ...sourceBlocks().map((block) => block.rules ?? {})) as Record<
       string,
       unknown
     >;
@@ -54,7 +54,7 @@ describe("eslint.config", () => {
   it("lints TypeScript in Markdown code fences", () => {
     expect(
       blocks.some(
-        block => Array.isArray(block.files) && block.files.includes("**/*.md/*.{ts,tsx,mts,cts}")
+        (block) => Array.isArray(block.files) && block.files.includes("**/*.md/*.{ts,tsx,mts,cts}")
       )
     ).toBe(true);
   });
@@ -62,7 +62,7 @@ describe("eslint.config", () => {
   it("applies the Vitest rules to spec files", () => {
     expect(
       blocks.some(
-        block =>
+        (block) =>
           Array.isArray(block.files) &&
           block.files.includes("**/*.spec.{ts,tsx}") &&
           block.rules?.["vitest/no-focused-tests"] === "error"

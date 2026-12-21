@@ -53,7 +53,7 @@ stock-charts/
 │   ├── playwright/           # End-to-end tests against web + VitePress
 │   └── vitepress/            # Docs site (Cloudflare Pages) + indy-charts integration host
 ├── docs/                     # Documentation
-├── scripts/                  # TypeScript utility scripts, run by tsx from package.json scripts
+├── scripts/                  # TypeScript utility scripts run by tsx, and setup and clean shell scripts
 └── .github/
     └── workflows/            # CI/CD configs
 ```
@@ -61,12 +61,12 @@ stock-charts/
 ## Commands
 
 ```bash
-# Setup (or VS Code task "Setup: Dev environment")
-dotnet tool restore                    # Local .NET tools
-pnpm exec playwright install chromium  # Browser for E2E tests
-
 # Install dependencies
 pnpm install                   # Install all workspace dependencies
+
+# Setup (or VS Code task "Setup: Developer tools")
+bash scripts/setup-tools.sh    # .NET local tools, ShellCheck, actionlint, E2E browser
+dotnet dev-certs https --trust # HTTPS certificate (task "Setup: HTTPS dev certificate")
 
 # Development
 pnpm start                         # Start React dev server (http://localhost:4200)
@@ -79,11 +79,10 @@ pnpm run build:prod           # Production build with optimizations
 dotnet build Charts.slnx       # Build .NET solution
 
 # Code quality
-pnpm run format               # Format all code (Prettier for code, JSON, and YAML; dotnet format for .NET)
-pnpm run format:check         # Check formatting without changes
-pnpm run lint                 # lint:ts, lint:prettier, lint:md, lint:css, lint:dotnet, then typecheck
+pnpm run lint                 # library build, lint:ts, lint:prettier, lint:md, lint:css, lint:dotnet, lint:sh, then typecheck
 pnpm run lint:fix             # Auto-fix linting issues
 pnpm run lint:ts              # ESLint over the whole repository, warnings fail
+pnpm run lint:workflows       # actionlint over the GitHub workflows
 pnpm run typecheck            # Typecheck the root tooling and every workspace, spec files included
 
 # Testing
@@ -117,7 +116,7 @@ pnpm --filter @stock-charts/web run <command>      # Run command in web workspac
 - **Formatting split**: Prettier formats code, JSON, and YAML; markdownlint formats Markdown, so `.prettierignore` skips `*.md`.
 - **pnpm for every Node.js command**: use `pnpm run <script>`, `pnpm exec <declared tool>`, or `pnpm dlx <tool>`. Do not use `npx` or `npm exec`.
   - Exception: consumer install instructions in package READMEs may show each package manager.
-  - Repository scripts are TypeScript, run by `tsx` from a `package.json` script.
+  - Repository scripts are TypeScript, run by `tsx` from a `package.json` script, except the shell scripts that set up and clean a workstation.
   - CI steps and VS Code tasks call those package scripts.
 - **.NET analysis**: every analyzer finding fails the check, hidden ones included.
   - `pnpm run lint:dotnet` verifies.
@@ -342,8 +341,8 @@ Financial chart types (`candlestick`, `ohlc`, `volume`) are maintained in `libs/
 ### ✅ Always do
 
 - Run full code completion checklist before marking work complete
-- Format all code: `pnpm run format` (zero warnings required)
-- Lint with zero errors: `pnpm run lint` (fix before commit)
+- Apply fixes: `pnpm run lint:fix`
+- Lint with zero warnings: `pnpm run lint`
 - Build the workspaces: `pnpm run build`
 - Build the .NET solution: `dotnet build Charts.slnx`
 - Typecheck with zero errors: `pnpm run typecheck`
@@ -391,8 +390,8 @@ Financial chart types (`candlestick`, `ohlc`, `volume`) are maintained in `libs/
 
 One-time setup:
 
-1. **Setup**: VS Code task "Setup: Dev environment"
-2. **Install**: Run `pnpm install` from root
+1. **Setup**: VS Code task "Setup: Developer tools", which runs `pnpm install` first
+2. **Certificate**: VS Code task "Setup: HTTPS dev certificate"
 3. **Credentials** (optional): Alpaca API credentials drive the scheduled quote refresh
    - Production: `wrangler secret put ALPACA_KEY` / `ALPACA_SECRET` (see [server/edge/README.md](server/edge/README.md))
    - Charts render without credentials from the bundled backup dataset

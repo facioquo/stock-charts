@@ -41,7 +41,7 @@ function isTransientStatus(status: number): boolean {
 }
 
 function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
@@ -202,7 +202,7 @@ function fetchShared(url: string, maxAttempts: number, baseDelayMs: number): Sha
   const entry: SharedResponse = { body, staleWritten: false };
   sharedResponses.set(url, entry);
   body.then(
-    value => {
+    (value) => {
       if (sharedResponses.get(url) === entry) settledBodies.set(url, value);
     },
     () => {
@@ -529,9 +529,9 @@ export function selectionRequestUrl(
 }
 
 function normalizeListings(listings: IndicatorListing[]): IndicatorListing[] {
-  return listings.map(listing => {
+  return listings.map((listing) => {
     const uiid = listing.uiid.toUpperCase();
-    const normalizedResults = listing.results.map(result => normalizeResult(uiid, result));
+    const normalizedResults = listing.results.map((result) => normalizeResult(uiid, result));
     return {
       ...listing,
       results: normalizedResults
@@ -690,13 +690,13 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       // Echoed selections win over position: the order a response arrives in is not
       // guaranteed, the selection it answers is. A response that echoes nothing is
       // read in request order; one that echoes only some items answers just those.
-      if (!items.some(item => typeof item.selection === "string")) return items;
+      if (!items.some((item) => typeof item.selection === "string")) return items;
       const bySelection = new Map<string, BatchItem>();
       for (const item of items) {
         const key = typeof item.selection === "string" ? item.selection.toLowerCase() : undefined;
         if (key !== undefined && !bySelection.has(key)) bySelection.set(key, item);
       }
-      return keys.map(key => bySelection.get(key.toLowerCase()));
+      return keys.map((key) => bySelection.get(key.toLowerCase()));
     } catch {
       return undefined;
     }
@@ -734,7 +734,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
             }
           }
         }
-        const snapshot = await readOffline(url, body => {
+        const snapshot = await readOffline(url, (body) => {
           if (!Array.isArray(body)) throw new Error("expected an array");
           return normalizeQuotes(body);
         });
@@ -776,7 +776,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
             }
           }
         }
-        const snapshot = await readOffline(url, body => {
+        const snapshot = await readOffline(url, (body) => {
           if (!Array.isArray(body)) throw new Error("expected an array");
           return normalizeListings(body as IndicatorListing[]);
         });
@@ -818,7 +818,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
             return cached as IndicatorDataRow[];
           }
         }
-        const snapshot = await readOffline(url, body => {
+        const snapshot = await readOffline(url, (body) => {
           if (!Array.isArray(body)) throw new Error("expected an array");
           return body as IndicatorDataRow[];
         });

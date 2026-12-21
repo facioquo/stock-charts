@@ -138,8 +138,8 @@ export class OverlayChart {
   reorderIndicatorDatasets(results: IndicatorResult[]): void {
     if (!this._chart) return;
     const datasets = this._chart.data.datasets;
-    const ordered = results.map(result => result.dataset);
-    const rest = datasets.filter(dataset => !ordered.some(moved => moved === dataset));
+    const ordered = results.map((result) => result.dataset);
+    const rest = datasets.filter((dataset) => !ordered.some((moved) => moved === dataset));
     datasets.splice(0, datasets.length, ...rest, ...ordered);
     this._chart.update("none");
   }
@@ -189,8 +189,8 @@ export class OverlayChart {
 
     // Selection order, so the legend matches the order indicators were added in.
     const listed = this._latestLegendSelections
-      .filter(x => x.chartType === CHART_TYPES.OVERLAY)
-      .filter(selection => selection.results.length > 0 && selection.results[0] !== undefined);
+      .filter((x) => x.chartType === CHART_TYPES.OVERLAY)
+      .filter((selection) => selection.results.length > 0 && selection.results[0] !== undefined);
 
     const options = this._chart.options;
     if (!options.plugins?.annotation) return;
@@ -205,8 +205,8 @@ export class OverlayChart {
     }
 
     const { slots, height } = layoutLegend(
-      listed.map(selection => selection.label),
-      label => measureLegendText(this._chart?.ctx, label),
+      listed.map((selection) => selection.label),
+      (label) => measureLegendText(this._chart?.ctx, label),
       this._legendWidth()
     );
 
@@ -292,7 +292,7 @@ export class OverlayChart {
     if (!chart || !area || listed.length === 0) return false;
 
     const widest = Math.max(
-      ...listed.map(selection => measureLegendText(chart.ctx, selection.label))
+      ...listed.map((selection) => measureLegendText(chart.ctx, selection.label))
     );
     const right = area.left + widest + LEGEND_ENTRY_GAP;
     const bottom =
@@ -305,7 +305,7 @@ export class OverlayChart {
     return chart.data.datasets.some(
       (_, index) =>
         chart.isDatasetVisible(index) &&
-        chart.getDatasetMeta(index).data.some(element => {
+        chart.getDatasetMeta(index).data.some((element) => {
           if (element.x < area.left || element.x > right) return false;
           // Candles reach up to their high, which sits above their body's y.
           const { high } = element as { high?: unknown };
@@ -410,7 +410,7 @@ export class OverlayChart {
     const volume = this._chart?.data.datasets[1];
     if (!volumeAxis || volume?.type !== "bar") return;
 
-    const sizes = (volume.data as ScatterDataPoint[]).flatMap(point =>
+    const sizes = (volume.data as ScatterDataPoint[]).flatMap((point) =>
       typeof point.y === "number" && Number.isFinite(point.y) ? [point.y] : []
     );
     const mean = sizes.length > 0 ? sizes.reduce((sum, y) => sum + y, 0) / sizes.length : 0;

@@ -24,7 +24,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
       reject(new Error(`Timed out after ${String(ms)} ms`));
     }, ms);
     promise.then(
-      value => {
+      (value) => {
         clearTimeout(timer);
         resolve(value);
       },
@@ -87,7 +87,7 @@ export class ChartController {
   constructor(api: ApiClient = apiClient) {
     this.api = api;
     this.chartManager = new ChartManager({ settings: this.chartSettings });
-    this.unsubscribeResize = subscribeResize(dimensions => {
+    this.unsubscribeResize = subscribeResize((dimensions) => {
       this.onWindowResize(dimensions);
     });
   }
@@ -117,7 +117,7 @@ export class ChartController {
 
   private setState(patch: Partial<ChartState>): void {
     this.state = { ...this.state, ...patch };
-    this.listeners.forEach(l => {
+    this.listeners.forEach((l) => {
       l();
     });
   }
@@ -158,22 +158,22 @@ export class ChartController {
       ...edited,
       ucid,
       label: listing.legendTemplate,
-      results: edited.results.map(result => ({
+      results: edited.results.map((result) => ({
         ...result,
         label:
-          listing.results.find(config => config.dataName === result.dataName)?.tooltipTemplate ??
+          listing.results.find((config) => config.dataName === result.dataName)?.tooltipTemplate ??
           result.label
       }))
     };
     // Not displayed: an earlier save failed after removing it. Add it back.
-    if (!this.selections.some(s => s.ucid === ucid)) {
+    if (!this.selections.some((s) => s.ucid === ucid)) {
       await this.addSelection(replacement, listing);
       return;
     }
 
     const data = await this.api.getSelectionData(replacement, listing);
 
-    const order = this.selections.map(s => s.ucid);
+    const order = this.selections.map((s) => s.ucid);
     const before = document.getElementById(`${ucid}-container`)?.nextSibling ?? null;
     this.removeDisplayed(ucid);
     this.showSelection(replacement, listing, data as IndicatorDataRow[], false, before);
@@ -206,16 +206,16 @@ export class ChartController {
   private async showSelectionsInOrder(selections: readonly IndicatorSelection[]): Promise<void> {
     this.restoring = true;
     this.changedWhileRestoring = false;
-    this.restoreOrder = selections.map(selection => selection.ucid);
+    this.restoreOrder = selections.map((selection) => selection.ucid);
     try {
       // One batch call for the whole restore; each selection still settles on its own.
-      const known = selections.flatMap(selection => {
-        const listing = this.listings.find(x => x.uiid === selection.uiid);
+      const known = selections.flatMap((selection) => {
+        const listing = this.listings.find((x) => x.uiid === selection.uiid);
         return listing ? [{ selection, listing }] : [];
       });
       const requests = this.api.getSelectionsData(known);
-      const pending = selections.map(async selection => {
-        const index = known.findIndex(x => x.selection === selection);
+      const pending = selections.map(async (selection) => {
+        const index = known.findIndex((x) => x.selection === selection);
         if (index < 0) return undefined;
         const listing = known.at(index)?.listing;
         const request = requests.at(index);
@@ -261,13 +261,13 @@ export class ChartController {
 
   /** An indicator added while restoring displays first; saved order puts it after the restored ones. */
   private placeAddedDuringRestoreLast(restored: readonly IndicatorSelection[]): void {
-    const restoredIds = new Set(restored.map(selection => selection.ucid));
-    const added = this.selections.filter(selection => !restoredIds.has(selection.ucid));
+    const restoredIds = new Set(restored.map((selection) => selection.ucid));
+    const added = this.selections.filter((selection) => !restoredIds.has(selection.ucid));
     if (added.length === 0) return;
     const order = [
-      ...this.selections.filter(selection => restoredIds.has(selection.ucid)),
+      ...this.selections.filter((selection) => restoredIds.has(selection.ucid)),
       ...added
-    ].map(selection => selection.ucid);
+    ].map((selection) => selection.ucid);
     this.chartManager.reorderSelections(order);
     this.syncOscillatorDom();
   }
@@ -278,19 +278,19 @@ export class ChartController {
    * of the group does nothing.
    */
   moveSelection(ucid: string, offset: -1 | 1): void {
-    const moved = this.selections.find(s => s.ucid === ucid);
+    const moved = this.selections.find((s) => s.ucid === ucid);
     if (!moved) return;
 
-    const group = this.selections.filter(s => s.chartType === moved.chartType);
+    const group = this.selections.filter((s) => s.chartType === moved.chartType);
     const from = group.indexOf(moved);
     const to = from + offset;
     if (to < 0 || to >= group.length) return;
 
     // Move within the group, leaving the other group's slots where they are.
-    const reordered = group.filter(s => s !== moved);
+    const reordered = group.filter((s) => s !== moved);
     reordered.splice(to, 0, moved);
     let next = 0;
-    const order = this.selections.map(s =>
+    const order = this.selections.map((s) =>
       s.chartType === moved.chartType ? (reordered.at(next++)?.ucid ?? s.ucid) : s.ucid
     );
     this.applyOrder(order);
@@ -298,7 +298,7 @@ export class ChartController {
 
   /** Create a default selection from the indicator catalog. */
   defaultSelection(uiid: string): IndicatorSelection {
-    const listing = this.listings.find(x => x.uiid === uiid);
+    const listing = this.listings.find((x) => x.uiid === uiid);
     if (!listing) {
       throw new Error(`Indicator listing not found for uiid: ${uiid}`);
     }
@@ -316,7 +316,7 @@ export class ChartController {
 
   /** Removes the chart and its DOM container without touching the saved list. */
   private removeDisplayed(ucid: string): boolean {
-    const selection = this.selections.find(s => s.ucid === ucid);
+    const selection = this.selections.find((s) => s.ucid === ucid);
     if (!selection) return false;
 
     this.chartManager.removeSelection(ucid);
@@ -482,10 +482,10 @@ export class ChartController {
   private withUnrestored(list: readonly IndicatorSelection[]): IndicatorSelection[] {
     const out = [...list];
     for (const item of this.unrestored) {
-      if (out.some(x => x.ucid === item.ucid)) continue;
+      if (out.some((x) => x.ucid === item.ucid)) continue;
       let at = 0;
       for (let i = this.restoreOrder.indexOf(item.ucid) - 1; i >= 0; i--) {
-        const found = out.findIndex(x => x.ucid === this.restoreOrder.at(i));
+        const found = out.findIndex((x) => x.ucid === this.restoreOrder.at(i));
         if (found >= 0) {
           at = found + 1;
           break;
@@ -499,10 +499,10 @@ export class ChartController {
   private persistSelections(list: readonly IndicatorSelection[]): void {
     const ordered = this.withUnrestored(list);
     try {
-      const selections = ordered.map(selection => ({
+      const selections = ordered.map((selection) => ({
         ...selection,
-        params: selection.params.map(param => ({ ...param })),
-        results: selection.results.map(result => ({
+        params: selection.params.map((param) => ({ ...param })),
+        results: selection.results.map((result) => ({
           label: result.label,
           displayName: result.displayName,
           dataName: result.dataName,
@@ -603,7 +603,7 @@ export class ChartController {
       const selection = this.tryDefaultSelection(uiid);
       if (!selection) return [];
 
-      const lookbackParam = selection.params.find(x => x.paramName === "lookbackPeriods");
+      const lookbackParam = selection.params.find((x) => x.paramName === "lookbackPeriods");
       if (lookbackParam && lookbackPeriods !== undefined) {
         lookbackParam.value = lookbackPeriods;
       }
@@ -614,7 +614,7 @@ export class ChartController {
   }
 
   private tryDefaultSelection(uiid: string): IndicatorSelection | undefined {
-    const listing = this.listings.find(x => x.uiid === uiid);
+    const listing = this.listings.find((x) => x.uiid === uiid);
     if (!listing) {
       console.warn(`Skipping default indicator because listing was not found: ${uiid}`);
       return undefined;

@@ -17,14 +17,14 @@ export const test = base.extend<{ errorCollection: ErrorCollection }>({
     };
 
     // Capture console errors
-    page.on("console", msg => {
+    page.on("console", (msg) => {
       if (msg.type() === "error") {
         errors.consoleErrors.push(msg.text());
       }
     });
 
     // Capture page errors
-    page.on("pageerror", error => {
+    page.on("pageerror", (error) => {
       errors.pageErrors.push(`${error.name}: ${error.message}`);
     });
 

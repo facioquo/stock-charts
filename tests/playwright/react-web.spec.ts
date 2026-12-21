@@ -121,7 +121,7 @@ test.describe("Stock Charts React Web", () => {
       const firstRow = await oscillators.locator("li").first().boundingBox();
       if (!from || !firstRow) throw new Error("reorder handle or target row is not laid out");
       const body = page.locator(".settings-body");
-      const scrollBefore = await body.evaluate(element => element.scrollTop);
+      const scrollBefore = await body.evaluate((element) => element.scrollTop);
 
       // Playwright's touchscreen only taps, so the drag goes in as raw touch events.
       const cdp = await page.context().newCDPSession(page);
@@ -139,7 +139,7 @@ test.describe("Stock Charts React Web", () => {
       await touchAt("touchEnd", firstRow.y + 4);
 
       await expect(oscillators.locator("li label").first()).toHaveText(/^ADX/);
-      expect(await body.evaluate(element => element.scrollTop)).toBe(scrollBefore);
+      expect(await body.evaluate((element) => element.scrollTop)).toBe(scrollBefore);
       await expect(page.getByRole("menu")).toHaveCount(0);
 
       expect(errorCollection.pageErrors, "No uncaught page errors should occur").toEqual([]);
@@ -264,7 +264,7 @@ test.describe("Stock Charts React Web", () => {
 
   test("no critical console errors during chart load", async ({ page, errorCollection }) => {
     const consoleErrors: string[] = [];
-    page.on("console", msg => {
+    page.on("console", (msg) => {
       if (msg.type() === "error") consoleErrors.push(msg.text());
     });
 
@@ -275,7 +275,7 @@ test.describe("Stock Charts React Web", () => {
     // Backend is intentionally absent in E2E; connection failures are expected
     // and handled by the backup-data fallback.
     const criticalErrors = consoleErrors.filter(
-      msg =>
+      (msg) =>
         !msg.includes("favicon") &&
         !msg.includes("ERR_CONNECTION_REFUSED") &&
         !msg.includes("Failed to load resource")
@@ -330,15 +330,15 @@ test.describe("Stock Charts React Web", () => {
       served = [];
       inFlight = new Set();
       const isSnapshot = (url: string): boolean => url.includes("/data/chart-api/");
-      page.on("request", req => {
+      page.on("request", (req) => {
         if (isSnapshot(req.url())) inFlight.add(req.url());
       });
-      page.on("requestfinished", req => inFlight.delete(req.url()));
-      page.on("requestfailed", req => inFlight.delete(req.url()));
+      page.on("requestfinished", (req) => inFlight.delete(req.url()));
+      page.on("requestfailed", (req) => inFlight.delete(req.url()));
       // The configured API origin (local dev) and the production origin that
       // snapshot listings name in their endpoints.
-      await page.route(/localhost:5001|charts-api\.stockindicators\.dev/, route => route.abort());
-      page.on("response", res => {
+      await page.route(/localhost:5001|charts-api\.stockindicators\.dev/, (route) => route.abort());
+      page.on("response", (res) => {
         const marker = "/data/chart-api/";
         if (!res.url().includes(marker)) return;
         // A missing file falls through to the dev server's index.html, which is a 200.
@@ -382,12 +382,12 @@ test.describe("Stock Charts React Web", () => {
       const catalog = (await response.json()) as CatalogListing[];
       expect(catalog.length).toBeGreaterThan(0);
 
-      const selections = catalog.map(listing => ({
+      const selections = catalog.map((listing) => ({
         ucid: `chart-${listing.uiid}`,
         uiid: listing.uiid,
         label: listing.legendTemplate,
         chartType: listing.chartType,
-        params: listing.parameters.map(param => ({
+        params: listing.parameters.map((param) => ({
           paramName: param.paramName,
           displayName: param.displayName,
           minimum: param.minimum,
@@ -396,7 +396,7 @@ test.describe("Stock Charts React Web", () => {
         })),
         results: []
       }));
-      await page.addInitScript(saved => {
+      await page.addInitScript((saved) => {
         localStorage.setItem("selections", JSON.stringify(saved));
       }, selections);
 

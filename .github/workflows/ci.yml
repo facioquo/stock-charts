@@ -114,6 +114,9 @@ jobs:
       - name: Lint CSS
         run: pnpm run lint:css
 
+      - name: Lint shell scripts
+        run: pnpm run lint:sh
+
       # Spec files and tooling configs sit outside the library build configs,
       # so `build` alone never checks them; every package's tsconfig.json does.
       - name: Typecheck

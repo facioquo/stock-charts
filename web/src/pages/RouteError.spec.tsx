@@ -21,7 +21,7 @@ describe("isStaleChunkError", () => {
     "error loading dynamically imported module: https://example.test/assets/ChartPage-abc.js",
     "Importing a module script failed.",
     "'text/html' is not a valid JavaScript MIME type."
-  ])("recognizes %s", message => {
+  ])("recognizes %s", (message) => {
     expect(isStaleChunkError(new TypeError(message))).toBe(true);
   });
 

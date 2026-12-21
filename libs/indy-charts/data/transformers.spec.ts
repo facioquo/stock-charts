@@ -206,7 +206,7 @@ describe("buildDataPoints", () => {
     const { dataPoints } = buildDataPoints(data, result, listing);
 
     expect(dataPoints).toHaveLength(3);
-    dataPoints.forEach(dp => {
+    dataPoints.forEach((dp) => {
       expect(dp.y).toBeNaN();
     });
   });
@@ -444,7 +444,7 @@ describe("buildDataPoints", () => {
     });
 
     const { dataPoints } = buildDataPoints(data, result, listing);
-    const ys = dataPoints.map(p => p.y);
+    const ys = dataPoints.map((p) => p.y);
 
     expect(ys[0]).toBe(10); // first window kept whole
     expect(ys[1]).toBe(10);
@@ -462,7 +462,7 @@ describe("buildDataPoints", () => {
 
     const { dataPoints } = buildDataPoints(data, result, listing);
 
-    expect(dataPoints.map(p => p.y)).toEqual([10, 20]);
+    expect(dataPoints.map((p) => p.y)).toEqual([10, 20]);
   });
 
   it("preserves the first real value after a leading null warmup window", () => {
@@ -479,7 +479,7 @@ describe("buildDataPoints", () => {
       makeResult({ dataName: "pp" }),
       makeSegmentedListing("pp")
     );
-    const ys = dataPoints.map(p => p.y);
+    const ys = dataPoints.map((p) => p.y);
 
     expect(Number.isNaN(ys[0])).toBe(true); // warmup
     expect(Number.isNaN(ys[1])).toBe(true);
@@ -501,7 +501,7 @@ describe("buildDataPoints", () => {
       makeResult({ dataName: "pp" }),
       makeSegmentedListing("pp")
     );
-    const ys = dataPoints.map(p => p.y);
+    const ys = dataPoints.map((p) => p.y);
 
     expect(ys[0]).toBe(10);
     expect(Number.isNaN(ys[1])).toBe(true); // the gap itself
@@ -521,7 +521,7 @@ describe("buildDataPoints", () => {
       makeResult({ dataName: "pp" }),
       makeSegmentedListing("pp")
     );
-    const ys = dataPoints.map(p => p.y);
+    const ys = dataPoints.map((p) => p.y);
 
     expect(ys[0]).toBe(10);
     expect(Number.isNaN(ys[1])).toBe(true);
@@ -543,7 +543,7 @@ describe("buildDataPoints", () => {
       makeResult({ dataName: "upperChannel" }),
       makeSlopeSegmentedListing("upperChannel")
     );
-    const ys = dataPoints.map(p => p.y);
+    const ys = dataPoints.map((p) => p.y);
 
     expect(ys[0]).toBe(10);
     expect(ys[1]).toBe(11);
@@ -577,9 +577,9 @@ describe("addExtraBars", () => {
     addExtraBars(dataPoints, 3);
 
     // Extra bars should be Mon 2024-01-08, Tue 2024-01-09, Wed 2024-01-10
-    const extraDates = dataPoints.slice(1).map(dp => new Date(dp.x as number));
+    const extraDates = dataPoints.slice(1).map((dp) => new Date(dp.x as number));
 
-    extraDates.forEach(d => {
+    extraDates.forEach((d) => {
       // addExtraBars uses UTC day arithmetic so the cadence is deterministic
       // across client timezones — assert with getUTCDay() to match.
       const day = d.getUTCDay();
@@ -603,7 +603,7 @@ describe("addExtraBars", () => {
     addExtraBars(dataPoints, 2);
 
     expect(dataPoints).toHaveLength(2);
-    dataPoints.forEach(dp => {
+    dataPoints.forEach((dp) => {
       expect(dp.y).toBeNaN();
       expect(typeof dp.x).toBe("number");
     });
@@ -766,11 +766,13 @@ describe("buildFinancialDataPoints", () => {
 
     expect(points).toHaveLength(300);
     expect(points[150]?.l).toBeNaN();
-    expect(points.filter(p => Number.isNaN(p.l))).toHaveLength(1);
+    expect(points.filter((p) => Number.isNaN(p.l))).toHaveLength(1);
     // Neighbours keep their own values, and every slot keeps its own x.
     expect(points[149]?.l).toBe(99 + 149);
     expect(points[151]?.l).toBe(99 + 151);
-    expect(points.map(p => p.x)).toEqual(rows.map(r => new Date(r.timestamp as string).valueOf()));
+    expect(points.map((p) => p.x)).toEqual(
+      rows.map((r) => new Date(r.timestamp as string).valueOf())
+    );
   });
 
   it("throws when a row is missing its timestamp", () => {
@@ -802,7 +804,7 @@ describe("addExtraFinancialBars", () => {
     // Friday → Monday → Tuesday (weekend skipped)
     expect(points[1]?.x).toBe(new Date("2024-06-17T00:00:00Z").valueOf());
     expect(points[2]?.x).toBe(new Date("2024-06-18T00:00:00Z").valueOf());
-    [points[1], points[2]].forEach(p => {
+    [points[1], points[2]].forEach((p) => {
       expect(p?.o).toBeNaN();
       expect(p?.h).toBeNaN();
       expect(p?.l).toBeNaN();
@@ -820,6 +822,6 @@ describe("addExtraFinancialBars", () => {
     addExtraBars(linePoints, 4);
     addExtraFinancialBars(candlePoints, 4);
 
-    expect(candlePoints.map(p => p.x)).toEqual(linePoints.map(p => p.x));
+    expect(candlePoints.map((p) => p.x)).toEqual(linePoints.map((p) => p.x));
   });
 });

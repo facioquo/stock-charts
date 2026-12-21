@@ -156,7 +156,7 @@ export function createThresholdDataset(
 ): IndicatorDataset {
   // note: thresholds can't be annotated lines since
   // offset fill will only work between certain objects.
-  const lineData: ScatterDataPoint[] = firstResult.dataset.data.map(d => ({
+  const lineData: ScatterDataPoint[] = firstResult.dataset.data.map((d) => ({
     x: d.x,
     y: threshold.value
   }));

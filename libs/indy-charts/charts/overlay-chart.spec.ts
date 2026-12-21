@@ -95,12 +95,12 @@ describe("OverlayChart.reorderIndicatorDatasets", () => {
     const { overlay, update } = withDatasets(datasets);
 
     overlay.reorderIndicatorDatasets(
-      [c, a, b].map(dataset => ({ dataset })) as unknown as Parameters<
+      [c, a, b].map((dataset) => ({ dataset })) as unknown as Parameters<
         OverlayChart["reorderIndicatorDatasets"]
       >[0]
     );
 
-    expect(datasets.map(d => d.label)).toEqual(["Price", "Volume", "C", "A", "B"]);
+    expect(datasets.map((d) => d.label)).toEqual(["Price", "Volume", "C", "A", "B"]);
     expect(update).toHaveBeenCalledWith("none");
   });
 
@@ -122,7 +122,7 @@ describe("OverlayChart.updateLegends", () => {
       options: { plugins: { annotation: { annotations } } },
       update: vi.fn()
     };
-    const overlays = ["ATR-STOP", "LINEAR", "MARUBOZU", "BB"].map(label => ({
+    const overlays = ["ATR-STOP", "LINEAR", "MARUBOZU", "BB"].map((label) => ({
       ucid: label,
       label,
       chartType: "overlay",
@@ -136,8 +136,8 @@ describe("OverlayChart.updateLegends", () => {
         .options.plugins.annotation as {
         annotations: Array<{ id?: string; content: string[] | string }>;
       }
-    ).annotations.filter(a => !a.id?.endsWith("-swatch"));
-    expect(written.map(a => [a.content].flat().join(""))).toEqual([
+    ).annotations.filter((a) => !a.id?.endsWith("-swatch"));
+    expect(written.map((a) => [a.content].flat().join(""))).toEqual([
       "ATR-STOP",
       "LINEAR",
       "MARUBOZU",
@@ -161,12 +161,14 @@ describe("OverlayChart legend layout", () => {
     };
     return { overlay, options };
   }
-  const selections = ["LINEAR(50)", "BB(20,2)", "SUPERTREND(10,3)", "MARUBOZU(90%)"].map(label => ({
-    ucid: label,
-    label,
-    chartType: "overlay",
-    results: [{ color: "#abc123" }]
-  }));
+  const selections = ["LINEAR(50)", "BB(20,2)", "SUPERTREND(10,3)", "MARUBOZU(90%)"].map(
+    (label) => ({
+      ucid: label,
+      label,
+      chartType: "overlay",
+      results: [{ color: "#abc123" }]
+    })
+  );
   type Listed = Parameters<OverlayChart["updateLegends"]>[0];
   type Written = Array<{
     id: string;
@@ -193,9 +195,9 @@ describe("OverlayChart legend layout", () => {
       overlay.updateLegends(selections as unknown as Listed);
 
       const entries = written(options);
-      expect(entries.map(a => a.id)).toEqual(["legend1", "legend2", "legend3", "legend4"]);
-      expect(entries.map(a => a.color)).toEqual(Array(4).fill("#abc123"));
-      expect(entries.map(a => a.yAdjust)).toEqual([10, 25, 40, 55]);
+      expect(entries.map((a) => a.id)).toEqual(["legend1", "legend2", "legend3", "legend4"]);
+      expect(entries.map((a) => a.color)).toEqual(Array(4).fill("#abc123"));
+      expect(entries.map((a) => a.yAdjust)).toEqual([10, 25, 40, 55]);
     });
 
     /**
@@ -219,7 +221,7 @@ describe("OverlayChart legend layout", () => {
       overlay.updateLegends(selections as unknown as Listed);
 
       expect(options.layout.padding.top).toBeGreaterThan(0);
-      expect(written(options).some(a => a.id === "legend1-swatch")).toBe(true);
+      expect(written(options).some((a) => a.id === "legend1-swatch")).toBe(true);
     });
 
     it("moves the legend above the plot when a line point sits under the stacked rows", () => {
@@ -283,8 +285,8 @@ describe("OverlayChart legend layout", () => {
       overlay.updateLegends(listed(1));
 
       const entries = written(options);
-      const swatch = entries.find(a => a.id === "legend1-swatch");
-      const label = entries.find(a => a.id === "legend1");
+      const swatch = entries.find((a) => a.id === "legend1-swatch");
+      const label = entries.find((a) => a.id === "legend1");
       expect(swatch?.xAdjust).toBe(0);
       expect(label?.xAdjust).toBe(LEGEND_SWATCH_WIDTH);
       expect(swatch?.yAdjust).toBe(label?.yAdjust);
@@ -296,8 +298,8 @@ describe("OverlayChart legend layout", () => {
       overlay.updateLegends(listed(1));
 
       const entries = written(options);
-      expect(entries.find(a => a.id === "legend1-swatch")?.color).toBe("#abc123");
-      expect(entries.find(a => a.id === "legend1")?.color).toBe(getThemeColors(settings).text);
+      expect(entries.find((a) => a.id === "legend1-swatch")?.color).toBe("#abc123");
+      expect(entries.find((a) => a.id === "legend1")?.color).toBe(getThemeColors(settings).text);
     });
 
     it("wraps to the plot area, not the full canvas, when the axis labels take the right edge", () => {
@@ -355,7 +357,7 @@ describe("OverlayChart legend layout", () => {
     (overlay as unknown as { _applyLegendAnnotations: () => void })._applyLegendAnnotations();
 
     expect(options.layout.padding.top).toBe(0);
-    expect(written(options).map(a => a.id)).toEqual(["legend1", "legend2"]);
+    expect(written(options).map((a) => a.id)).toEqual(["legend1", "legend2"]);
   });
 
   it("anchors to the y max of the taller plot when a narrow chart widens", () => {
@@ -411,7 +413,7 @@ describe("OverlayChart legend layout", () => {
     await Promise.resolve();
 
     expect(options.layout.padding.top).toBeGreaterThan(0);
-    expect(written(options).some(a => a.id === "legend1-swatch")).toBe(true);
+    expect(written(options).some((a) => a.id === "legend1-swatch")).toBe(true);
   });
 
   it("clears the reserved height when no overlay is listed", () => {

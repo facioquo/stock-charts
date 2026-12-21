@@ -42,7 +42,7 @@ function listedOrEmpty<T>(items: readonly T[] | undefined): readonly T[] {
 
 /** The lines a pane actually draws; `none` results are hidden datasets. */
 function drawnResults(selection: IndicatorSelection): IndicatorResult[] {
-  return selection.results.filter(result => result.lineType !== "none");
+  return selection.results.filter((result) => result.lineType !== "none");
 }
 
 export class OscillatorChart {
@@ -123,7 +123,7 @@ export class OscillatorChart {
     }
 
     // A line labelled like the indicator, such as ADX(14), already names it.
-    const repeated = drawnResults(selection).some(result => result.label === selection.label);
+    const repeated = drawnResults(selection).some((result) => result.label === selection.label);
     const startX = repeated
       ? 0
       : measureLegendText(this._chart.ctx, selection.label) + LEGEND_ENTRY_GAP;
@@ -147,8 +147,8 @@ export class OscillatorChart {
   ): Array<AnnotationOptions & LabelAnnotationOptions> {
     const results = drawnResults(selection);
     const { slots } = layoutLegend(
-      results.map(result => result.label),
-      label => measureLegendText(this._chart?.ctx, label),
+      results.map((result) => result.label),
+      (label) => measureLegendText(this._chart?.ctx, label),
       this.legendWidth(),
       startX
     );
@@ -192,7 +192,7 @@ export class OscillatorChart {
 
     const widest = Math.max(
       0,
-      ...y.ticks.map(tick =>
+      ...y.ticks.map((tick) =>
         tick.label == null ? 0 : measureLegendText(this._chart?.ctx, String(tick.label))
       )
     );

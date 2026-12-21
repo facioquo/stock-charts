@@ -68,14 +68,14 @@ function createMockOverlay() {
     } as unknown as Chart,
     render: vi.fn<OverlayChart["render"]>().mockImplementation((quotes: Bar[]) => {
       // Return full-length datasets so slicing can be validated.
-      const priceData = quotes.map(q => ({
+      const priceData = quotes.map((q) => ({
         x: new Date(q.timestamp).valueOf(),
         o: q.open,
         h: q.high,
         l: q.low,
         c: q.close
       }));
-      const volumeData = quotes.map(q => ({
+      const volumeData = quotes.map((q) => ({
         x: new Date(q.timestamp).valueOf(),
         y: q.volume
       }));
@@ -99,14 +99,14 @@ function createMockOverlay() {
     updateLegends: vi.fn(),
     updateTheme: vi.fn(),
     buildFullDatasets: vi.fn().mockImplementation((quotes: Bar[]) => {
-      const priceData = quotes.map(q => ({
+      const priceData = quotes.map((q) => ({
         x: new Date(q.timestamp).valueOf(),
         o: q.open,
         h: q.high,
         l: q.low,
         c: q.close
       }));
-      const volumeData = quotes.map(q => ({
+      const volumeData = quotes.map((q) => ({
         x: new Date(q.timestamp).valueOf(),
         y: q.volume
       }));
@@ -451,7 +451,7 @@ describe("ChartManager", () => {
       });
       const selection = makeSelection(listing, "ha-1");
       const quotes = makeQuotes(5);
-      const data: IndicatorDataRow[] = quotes.map(q => ({
+      const data: IndicatorDataRow[] = quotes.map((q) => ({
         timestamp: new Date(q.timestamp).toISOString(),
         open: q.open,
         high: q.high,
@@ -608,7 +608,7 @@ describe("ChartManager", () => {
       mgr.processSelectionData(
         selection,
         listing,
-        quotes.map(q => ({
+        quotes.map((q) => ({
           timestamp: new Date(q.timestamp).toISOString(),
           open: q.open,
           high: q.high,
@@ -788,7 +788,7 @@ describe("ChartManager", () => {
       const passedDatasets = vi.mocked(osc.applySlicedData).mock.calls[0]?.[1];
       assert.isDefined(passedDatasets);
       expect(passedDatasets.length).toBe(selection.results.length);
-      expect(passedDatasets.every(ds => Array.isArray(ds.data) && ds.data.length > 0)).toBe(true);
+      expect(passedDatasets.every((ds) => Array.isArray(ds.data) && ds.data.length > 0)).toBe(true);
     });
 
     it("does not slice on initial create when currentBarCount covers all quotes", () => {
@@ -858,7 +858,7 @@ describe("ChartManager", () => {
       const ctx = {} as CanvasRenderingContext2D;
       mgr.initializeOverlay(ctx, makeQuotes(50), 25);
       const listing = makeOverlayListing();
-      return ucids.map(ucid => {
+      return ucids.map((ucid) => {
         const selection = makeSelection(listing, ucid);
         mgr.processSelectionData(selection, listing, makeIndicatorData(makeQuotes(50)));
         mgr.displaySelection(selection, listing);
@@ -875,7 +875,7 @@ describe("ChartManager", () => {
 
       mgr.reorderSelections(["c", "a", "b"]);
 
-      expect(mgr.selections.map(s => s.ucid)).toEqual(["c", "a", "b"]);
+      expect(mgr.selections.map((s) => s.ucid)).toEqual(["c", "a", "b"]);
       expect(overlay.reorderIndicatorDatasets).toHaveBeenCalledWith([
         ...c.results,
         ...a.results,
@@ -889,7 +889,7 @@ describe("ChartManager", () => {
 
       mgr.reorderSelections(["c", "nope"]);
 
-      expect(mgr.selections.map(s => s.ucid)).toEqual(["c", "a", "b"]);
+      expect(mgr.selections.map((s) => s.ucid)).toEqual(["c", "a", "b"]);
     });
 
     it("leaves oscillators out of the overlay stack", () => {
@@ -903,7 +903,7 @@ describe("ChartManager", () => {
 
       mgr.reorderSelections(["osc", "a"]);
 
-      expect(mgr.selections.map(s => s.ucid)).toEqual(["osc", "a"]);
+      expect(mgr.selections.map((s) => s.ucid)).toEqual(["osc", "a"]);
       expect(overlay.reorderIndicatorDatasets).toHaveBeenCalledWith([...a.results]);
     });
   });

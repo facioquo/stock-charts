@@ -113,10 +113,10 @@ export function baseOverlayOptions(volumeAxisSize: number, settings: ChartSettin
         right: 5
       },
       padding: 0,
-      callback: value => formatVolume(Number(value))
+      callback: (value) => formatVolume(Number(value))
     },
-    afterBuildTicks: scale => {
-      scale.ticks = volumeTickValues(scale.max).map(value => ({ value }));
+    afterBuildTicks: (scale) => {
+      scale.ticks = volumeTickValues(scale.max).map((value) => ({ value }));
     },
     max: volumeAxisSize
   } as ScaleOptions;

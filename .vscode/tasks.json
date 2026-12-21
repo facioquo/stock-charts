@@ -12,17 +12,14 @@
   },
   "tasks": [
     // ===================================
-    // DEV ENVIRONMENT SETUP
+    // SETUP
     // ===================================
     {
-      "label": "Setup: Dev environment",
-      "detail": "Restore .NET tools and packages, trust the HTTPS dev cert, and install the Playwright browser",
-      "dependsOn": [
-        "Install: .NET tools",
-        "Install: All package dependencies",
-        "Setup: HTTPS dev certificate",
-        "Setup: Playwright browsers"
-      ],
+      "label": "Setup: Developer tools",
+      "detail": "Restore .NET tools, then install ShellCheck, actionlint, and Playwright's Chromium",
+      "type": "shell",
+      "command": "bash scripts/setup-tools.sh",
+      "dependsOn": ["Install: Node packages"],
       "dependsOrder": "sequence"
     },
     {
@@ -31,23 +28,12 @@
       "type": "shell",
       "command": "dotnet dev-certs https --trust"
     },
-    {
-      "label": "Setup: Playwright browsers",
-      "detail": "Install the Chromium build the Playwright E2E tests launch",
-      "type": "shell",
-      "command": "pnpm exec playwright install chromium",
-      "presentation": {
-        "echo": false,
-        "clear": true,
-        "panel": "shared"
-      }
-    },
     // ===================================
     // INSTALL/UPDATE DEPENDENCIES
     // ===================================
     {
       "label": "Initialize: Pull, rebuild, and verify",
-      "detail": "Pull latest, clean, rebuild, format, lint, and run tests",
+      "detail": "Pull latest, clean, rebuild, apply lint fixes, and run tests",
       "dependsOn": [
         "Git: pull",
         "Build: All projects (full rebuild)",
@@ -65,9 +51,9 @@
       "command": "git pull || echo No remote branch"
     },
     {
-      "label": "Install: All package dependencies",
+      "label": "Install: All code dependencies",
       "detail": "Restore NuGet and Node.js packages across workspaces",
-      "dependsOn": ["Install: Packages (NuGet)", "Install: Packages (pnpm)"],
+      "dependsOn": ["Install: .NET packages", "Install: Node packages"],
       "dependsOrder": "parallel"
     },
     {
@@ -77,13 +63,13 @@
       "command": "dotnet tool restore"
     },
     {
-      "label": "Install: Packages (pnpm)",
+      "label": "Install: Node packages",
       "detail": "Restore Node.js packages across workspaces",
       "type": "shell",
       "command": "pnpm install --config.confirmModulesPurge=false"
     },
     {
-      "label": "Install: Packages (NuGet)",
+      "label": "Install: .NET packages",
       "detail": "Restore .NET packages for solution",
       "type": "shell",
       "command": "dotnet restore Charts.slnx",
@@ -100,10 +86,10 @@
       "label": "Update: Node packages",
       "detail": "Update dependencies in root and all workspace packages to latest versions",
       "type": "shell",
-      "command": "pnpm run deps:update && pnpm install"
+      "command": "pnpm run deps:update"
     },
     {
-      "label": "Update: NuGet packages",
+      "label": "Update: .NET packages",
       "detail": "Update NuGet packages to latest compatible versions using dotnet-outdated",
       "type": "shell",
       "command": "dotnet outdated Charts.slnx --upgrade",
@@ -116,9 +102,9 @@
       "command": "dotnet tool update --all"
     },
     {
-      "label": "Update: All packages",
+      "label": "Update: All code dependencies",
       "detail": "Update all Node and NuGet packages to latest compatible versions",
-      "dependsOn": ["Update: Node packages", "Update: NuGet packages"],
+      "dependsOn": ["Update: Node packages", "Update: .NET packages"],
       "dependsOrder": "sequence"
     },
     // ===================================
@@ -127,16 +113,9 @@
     {
       "label": "Build: All projects (incremental)",
       "detail": "Incremental build of Libraries, Website, and Backend .NET",
-      "dependsOn": [
-        "Build: Libraries",
-        "Build: Backend .NET (incremental)",
-        "Build: Website"
-      ],
+      "dependsOn": ["Build: Libraries", "Build: Backend .NET (incremental)", "Build: Website"],
       "dependsOrder": "sequence",
-      "group": {
-        "kind": "build",
-        "isDefault": true
-      },
+      "group": "build",
       "problemMatcher": ["$tsc", "$msCompile"]
     },
     {
@@ -144,7 +123,7 @@
       "detail": "Full hard-reset rebuild of Libraries, Website, and Backend .NET",
       "dependsOn": [
         "Clean: All (hard reset)",
-        "Install: All package dependencies",
+        "Install: All code dependencies",
         "Build: Libraries",
         "Build: Backend .NET (non-incremental)",
         "Build: Website"
@@ -168,7 +147,7 @@
       "command": "pnpm --filter @stock-charts/web run build",
       "group": "build",
       "problemMatcher": "$tsc",
-      "dependsOn": ["Install: Packages (pnpm)", "Build: Libraries"],
+      "dependsOn": ["Install: Node packages", "Build: Libraries"],
       "dependsOrder": "sequence"
     },
     {
@@ -216,43 +195,23 @@
     // LINT & TEST
     // ===================================
     {
-      "label": "Lint: All (check)",
-      "detail": "Run all linting and formatting checks (ESLint, Prettier, dotnet format, markdownlint, stylelint)",
-      "dependsOn": [
-        "Lint: TypeScript (check)",
-        "Lint: Prettier (check)",
-        "Lint: Typecheck",
-        "Lint: .NET (check)",
-        "Lint: Markdown (check)",
-        "Lint: Stylelint (check)"
-      ],
-      "dependsOrder": "parallel",
+      "label": "Lint: All (verify)",
+      "detail": "Run every check: ESLint, Prettier, markdownlint, stylelint, dotnet format, ShellCheck, and the typecheck",
+      "type": "shell",
+      "command": "pnpm run lint",
       "group": "test",
-      "problemMatcher": "$markdownlint"
+      "problemMatcher": ["$eslint-stylish", "$markdownlint", "$tsc", "$msCompile"]
     },
     {
       "label": "Lint: All (fix)",
-      "detail": "Auto-fix all linting and formatting (ESLint, Prettier, dotnet format, markdownlint)",
-      "dependsOn": ["Lint: All code (fix)", "Lint: Markdown (fix)"],
-      "dependsOrder": "sequence",
+      "detail": "Apply ESLint, Prettier, markdownlint, stylelint, and dotnet format fixes",
+      "type": "shell",
+      "command": "pnpm run lint:fix",
       "group": "none",
-      "problemMatcher": "$markdownlint"
+      "problemMatcher": ["$eslint-stylish", "$markdownlint", "$msCompile"]
     },
     {
-      "label": "Lint: All code (fix)",
-      "detail": "Auto-fix TypeScript (ESLint), formatting (Prettier), Backend (dotnet format), and CSS (stylelint)",
-      "dependsOn": [
-        "Lint: TypeScript (fix)",
-        "Lint: Prettier (fix)",
-        "Lint: .NET (fix)",
-        "Lint: Stylelint (fix)"
-      ],
-      "dependsOrder": "parallel",
-      "group": "none",
-      "problemMatcher": ["$tsc", "$markdownlint"]
-    },
-    {
-      "label": "Lint: TypeScript (check)",
+      "label": "Lint: TypeScript (verify)",
       "detail": "Check every package, script, and Markdown code fence with the root ESLint config",
       "type": "shell",
       "command": "pnpm run lint:ts",
@@ -268,7 +227,7 @@
       "problemMatcher": "$eslint-stylish"
     },
     {
-      "label": "Lint: Prettier (check)",
+      "label": "Lint: Prettier (verify)",
       "detail": "Check formatting of code, JSON, and YAML with Prettier",
       "type": "shell",
       "command": "pnpm run lint:prettier",
@@ -284,45 +243,23 @@
       "problemMatcher": []
     },
     {
-      "label": "Lint: Typecheck",
-      "detail": "Typecheck the root tooling and every workspace package",
-      "type": "shell",
-      "command": "pnpm run typecheck",
-      "group": "test",
-      "problemMatcher": "$tsc"
-    },
-    {
-      "label": "Lint: .NET (check)",
+      "label": "Lint: .NET (verify)",
       "detail": "Verify .NET formatting and style with dotnet format (every analyzer finding, hidden severity up)",
-      "dependsOn": ["Lint: .NET format"],
-      "group": "test",
-      "problemMatcher": "$msCompile"
-    },
-    {
-      "label": "Lint: .NET (fix)",
-      "detail": "Fix .NET formatting and style with dotnet format",
-      "dependsOn": ["Lint: .NET format (fix)"],
-      "group": "none",
-      "problemMatcher": "$msCompile"
-    },
-    {
-      "label": "Lint: .NET format",
-      "detail": "Verify code formatting and style with 'dotnet format'",
       "type": "shell",
       "command": "pnpm run lint:dotnet",
       "group": "test",
       "problemMatcher": "$msCompile"
     },
     {
-      "label": "Lint: .NET format (fix)",
-      "detail": "Fix code formatting and style with 'dotnet format'",
+      "label": "Lint: .NET (fix)",
+      "detail": "Fix .NET formatting and style with dotnet format",
       "type": "shell",
       "command": "pnpm run lint:dotnet:fix",
       "group": "none",
       "problemMatcher": "$msCompile"
     },
     {
-      "label": "Lint: Markdown (check)",
+      "label": "Lint: Markdown (verify)",
       "detail": "Lint markdown files",
       "type": "shell",
       "command": "pnpm run lint:md",
@@ -338,7 +275,7 @@
       "problemMatcher": "$markdownlint"
     },
     {
-      "label": "Lint: Stylelint (check)",
+      "label": "Lint: Stylelint (verify)",
       "detail": "Check CSS files with stylelint",
       "type": "shell",
       "command": "pnpm run lint:css",
@@ -350,6 +287,26 @@
       "type": "shell",
       "command": "pnpm run lint:css:fix",
       "group": "none"
+    },
+    {
+      "label": "Lint: Workflows",
+      "detail": "Run actionlint across the workflows, with ShellCheck on every run: block",
+      "type": "shell",
+      "command": "pnpm run lint:workflows"
+    },
+    {
+      "label": "Lint: Shell",
+      "detail": "Run ShellCheck on every shell script in the repository",
+      "type": "shell",
+      "command": "pnpm run lint:sh"
+    },
+    {
+      "label": "Lint: Typecheck",
+      "detail": "Typecheck the root tooling and every workspace package",
+      "type": "shell",
+      "command": "pnpm run typecheck",
+      "group": "test",
+      "problemMatcher": "$tsc"
     },
     {
       "label": "Test: All tests",
@@ -408,6 +365,19 @@
       }
     },
     // ===================================
+    // VERIFY
+    // ===================================
+    {
+      "label": "Verify: All",
+      "detail": "Run the completion gate: build, lint, type check, and every test",
+      "dependsOn": ["Build: All projects (incremental)", "Lint: All (verify)", "Test: All tests"],
+      "dependsOrder": "sequence",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    // ===================================
     // CODE REVIEW
     // ===================================
     {
@@ -419,11 +389,7 @@
       "windows": {
         "type": "process",
         "command": "wsl",
-        "args": [
-          "bash",
-          "-lc",
-          "cd \"$(wslpath '${workspaceFolder}')\" && cr --agent"
-        ]
+        "args": ["bash", "-lc", "cd \"$(wslpath '${workspaceFolder}')\" && cr --agent"]
       }
     },
     {
@@ -451,11 +417,7 @@
       "windows": {
         "type": "process",
         "command": "wsl",
-        "args": [
-          "bash",
-          "-lc",
-          "cd \"$(wslpath '${workspaceFolder}')\" && cr --plain"
-        ]
+        "args": ["bash", "-lc", "cd \"$(wslpath '${workspaceFolder}')\" && cr --plain"]
       }
     },
     {
@@ -480,11 +442,7 @@
     {
       "label": "Run: Full development stack",
       "detail": "Start the Web API and Website dev server directly (without the edge Worker; use \"Run: Edge worker\" separately for the Cloudflare-fronted stack)",
-      "dependsOn": [
-        "Stop: All services",
-        "Run: Backend services",
-        "Run: Website dev server"
-      ],
+      "dependsOn": ["Stop: All services", "Run: Backend services", "Run: Website dev server"],
       "dependsOrder": "sequence"
     },
     {
@@ -638,10 +596,7 @@
     {
       "label": "Stop: VitePress chart demo full stack",
       "detail": "Stop the VitePress demo server plus backend services",
-      "dependsOn": [
-        "Stop: VitePress chart demo dev server",
-        "Stop: Backend services"
-      ],
+      "dependsOn": ["Stop: VitePress chart demo dev server", "Stop: Backend services"],
       "dependsOrder": "sequence",
       "group": "none",
       "presentation": {
@@ -671,11 +626,7 @@
     {
       "label": "Clean: All (hard reset)",
       "detail": "Hard reset: composite of all clean tasks (deep clean)",
-      "dependsOn": [
-        "Clean: Backend .NET (hard reset)",
-        "Clean: Website",
-        "Clean: Root"
-      ],
+      "dependsOn": ["Clean: Backend .NET (hard reset)", "Clean: Website", "Clean: Root"],
       "dependsOrder": "sequence",
       "group": "build"
     },

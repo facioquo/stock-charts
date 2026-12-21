@@ -139,8 +139,8 @@ export class ChartManager {
     // overlay re-initialization (e.g., theme/canvas reset). Without this,
     // displaySelection() would silently skip these (duplicate ucid guard),
     // leaving the chart without their datasets.
-    const overlaySelections = this._selections.filter(s => s.chartType === CHART_TYPES.OVERLAY);
-    overlaySelections.forEach(selection => {
+    const overlaySelections = this._selections.filter((s) => s.chartType === CHART_TYPES.OVERLAY);
+    overlaySelections.forEach((selection) => {
       this.displayOnOverlay(selection);
     });
   }
@@ -204,7 +204,7 @@ export class ChartManager {
     // NaN values and avoid crashes on undefined fields.
     this._allProcessedDatasets.set(
       selection.ucid,
-      selection.results.map(result => structuredClone(result.dataset))
+      selection.results.map((result) => structuredClone(result.dataset))
     );
   }
 
@@ -221,7 +221,7 @@ export class ChartManager {
           `pick a different ucid for this selection.`
       );
     }
-    if (this._selections.some(s => s.ucid === selection.ucid)) return;
+    if (this._selections.some((s) => s.ucid === selection.ucid)) return;
     this._selections.push(selection);
 
     if (listing.chartType === CHART_TYPES.OVERLAY) {
@@ -257,7 +257,7 @@ export class ChartManager {
   private syncPriceCandleVisibility(): void {
     if (!this._overlayChart) return;
     const hasCandleOverlay = this._selections.some(
-      s => s.chartType === CHART_TYPES.OVERLAY && s.results.some(r => r.lineType === "candle")
+      (s) => s.chartType === CHART_TYPES.OVERLAY && s.results.some((r) => r.lineType === "candle")
     );
     this._overlayChart.setPriceVisibility(!hasCandleOverlay);
   }
@@ -290,7 +290,7 @@ export class ChartManager {
   ): OscillatorChart {
     // Guard: selection must be registered via displaySelection() first, otherwise
     // setBarCount() (which iterates this._selections) will never update this oscillator.
-    if (!this._selections.some(s => s.ucid === selection.ucid)) {
+    if (!this._selections.some((s) => s.ucid === selection.ucid)) {
       throw new Error(
         `createOscillator: selection "${selection.ucid}" has not been registered. ` +
           `Call displaySelection() before createOscillator() to ensure setBarCount() ` +
@@ -342,8 +342,8 @@ export class ChartManager {
    * `order` than lines and stay behind them). The caller orders oscillator canvases itself.
    */
   reorderSelections(ucids: readonly string[]): void {
-    const byUcid = new Map(this._selections.map(selection => [selection.ucid, selection]));
-    const listed = ucids.flatMap(ucid => {
+    const byUcid = new Map(this._selections.map((selection) => [selection.ucid, selection]));
+    const listed = ucids.flatMap((ucid) => {
       const selection = byUcid.get(ucid);
       byUcid.delete(ucid);
       return selection ? [selection] : [];
@@ -352,8 +352,8 @@ export class ChartManager {
 
     if (!this._overlayChart) return;
     const overlayResults = this._selections
-      .filter(selection => selection.chartType === CHART_TYPES.OVERLAY)
-      .flatMap(selection => selection.results);
+      .filter((selection) => selection.chartType === CHART_TYPES.OVERLAY)
+      .flatMap((selection) => selection.results);
     this._overlayChart.reorderIndicatorDatasets(overlayResults);
     this._overlayChart.updateLegends(this._selections);
   }
@@ -363,7 +363,7 @@ export class ChartManager {
    */
   removeSelection(ucid: string): void {
     // Use findIndex for a single O(n) pass instead of find + indexOf.
-    const sx = this._selections.findIndex(x => x.ucid === ucid);
+    const sx = this._selections.findIndex((x) => x.ucid === ucid);
     if (sx === -1) return;
 
     const [selection] = this._selections.splice(sx, 1);
@@ -400,7 +400,7 @@ export class ChartManager {
 
     this._oscillators.forEach((oscillator, ucid) => {
       oscillator.updateTheme(settings);
-      const selection = this._selections.find(s => s.ucid === ucid);
+      const selection = this._selections.find((s) => s.ucid === ucid);
       if (selection) {
         oscillator.updateLegend(selection);
       }
@@ -507,7 +507,7 @@ export class ChartManager {
     this._overlayChart?.updateLegends(this._selections);
 
     // Update oscillators
-    this._selections.forEach(selection => {
+    this._selections.forEach((selection) => {
       if (selection.chartType !== CHART_TYPES.OSCILLATOR) return;
 
       const fullDatasets = this._allProcessedDatasets.get(selection.ucid);
@@ -578,7 +578,7 @@ export class ChartManager {
   resize(): void {
     requestAnimationFrame(() => {
       this._overlayChart?.resize();
-      this._oscillators.forEach(oscillator => {
+      this._oscillators.forEach((oscillator) => {
         oscillator.resize();
       });
     });
@@ -591,7 +591,7 @@ export class ChartManager {
     this._overlayChart?.destroy();
     this._overlayChart = undefined;
 
-    this._oscillators.forEach(oscillator => {
+    this._oscillators.forEach((oscillator) => {
       oscillator.destroy();
     });
     this._oscillators.clear();

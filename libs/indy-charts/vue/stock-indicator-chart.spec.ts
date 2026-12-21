@@ -150,7 +150,7 @@ function findByTestId(node: TestNode, testId: string): TestElement | undefined {
 
 function textContent(node: TestNode): string {
   if (node.kind === "text") return node.text;
-  return node.children.map(child => textContent(child)).join("");
+  return node.children.map((child) => textContent(child)).join("");
 }
 
 function responseJson(body: unknown): Response {
@@ -515,7 +515,7 @@ function bollingerFetch() {
     close: 101 + i,
     volume: 1000 + i
   }));
-  const rows = quotes.map(q => ({
+  const rows = quotes.map((q) => ({
     timestamp: q.timestamp,
     candle: q,
     upperBand: 110,
@@ -874,10 +874,10 @@ describe("StockIndicatorChart data sharing and accessibility", () => {
     });
 
     const urls = fetchMock.mock.calls.map(([input]) => requestUrl(input));
-    expect(urls.filter(url => url.endsWith("/indicators"))).toHaveLength(1);
-    expect(urls.filter(url => url.endsWith("/quotes"))).toHaveLength(1);
+    expect(urls.filter((url) => url.endsWith("/indicators"))).toHaveLength(1);
+    expect(urls.filter((url) => url.endsWith("/quotes"))).toHaveLength(1);
 
-    apps.forEach(app => {
+    apps.forEach((app) => {
       app.unmount();
     });
   });

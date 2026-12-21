@@ -54,7 +54,7 @@ const obv: IndicatorListing = {
 const bands: IndicatorListing = {
   ...sma,
   uiid: "BANDS",
-  parameters: ["a", "b"].map(paramName => ({
+  parameters: ["a", "b"].map((paramName) => ({
     ...smaParameter,
     paramName,
     minimum: 1,
@@ -67,7 +67,7 @@ const duo: IndicatorListing = {
   ...sma,
   uiid: "DUO",
   parameters: [],
-  results: ["one", "two"].map(dataName => ({
+  results: ["one", "two"].map((dataName) => ({
     ...smaResult,
     dataName
   }))
@@ -88,7 +88,7 @@ describe("share link encoding", () => {
 
     const decoded = decodeSelections(encodeSelections([first, second], listings), listings);
 
-    expect(decoded.map(s => s.uiid)).toEqual(["SMA", "OBV"]);
+    expect(decoded.map((s) => s.uiid)).toEqual(["SMA", "OBV"]);
     expect(decoded[0]?.params[0]?.value).toBe(50);
     expect(decoded[0]?.results[0]).toMatchObject({
       color: "#ff0000",
@@ -166,7 +166,7 @@ describe("share link encoding", () => {
     );
 
     const base = createDefaultSelection(sma).results[0];
-    expect(decoded.map(s => s.results[0]?.color)).toEqual([
+    expect(decoded.map((s) => s.results[0]?.color)).toEqual([
       base?.color,
       base?.color,
       base?.color,
@@ -193,7 +193,7 @@ describe("share link encoding", () => {
 
     const [decoded] = decodeSelections(encoded, [reordered]);
 
-    expect(Object.fromEntries(decoded?.params.map(p => [p.paramName, p.value]) ?? [])).toEqual({
+    expect(Object.fromEntries(decoded?.params.map((p) => [p.paramName, p.value]) ?? [])).toEqual({
       a: 3,
       b: 7
     });
@@ -201,7 +201,7 @@ describe("share link encoding", () => {
 
   it("binds a style to its result by name, so a catalog that reorders results does not shift it", () => {
     const selection = createDefaultSelection(duo);
-    const second = selection.results.find(r => r.dataName === "two");
+    const second = selection.results.find((r) => r.dataName === "two");
     if (second) second.color = "#ff0000";
     const encoded = encodeSelections([selection], [duo]);
     const reordered: IndicatorListing = {
@@ -211,8 +211,8 @@ describe("share link encoding", () => {
 
     const [decoded] = decodeSelections(encoded, [reordered]);
 
-    expect(decoded?.results.find(r => r.dataName === "two")?.color).toBe("#ff0000");
-    expect(decoded?.results.find(r => r.dataName === "one")?.color).not.toBe("#ff0000");
+    expect(decoded?.results.find((r) => r.dataName === "two")?.color).toBe("#ff0000");
+    expect(decoded?.results.find((r) => r.dataName === "one")?.color).not.toBe("#ff0000");
   });
 
   it("compares a style with the default of the same result when the catalog reordered results", () => {
@@ -225,7 +225,7 @@ describe("share link encoding", () => {
     };
     const saved = createDefaultSelection(colored);
     // Result "one" takes the color that result "two" has by default.
-    const one = saved.results.find(r => r.dataName === "one");
+    const one = saved.results.find((r) => r.dataName === "one");
     if (one) one.color = "#222222";
     const reordered: IndicatorListing = {
       ...colored,
@@ -234,7 +234,7 @@ describe("share link encoding", () => {
 
     const [decoded] = decodeSelections(encodeSelections([saved], [reordered]), [colored]);
 
-    expect(decoded?.results.find(r => r.dataName === "one")?.color).toBe("#222222");
+    expect(decoded?.results.find((r) => r.dataName === "one")?.color).toBe("#222222");
   });
 
   it("builds a URL on the current path carrying only the share parameter", () => {

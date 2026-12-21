@@ -1,54 +1,47 @@
-# Dependencies and lockfiles
-node_modules
-*/node_modules
-package-lock.json
-**/package-lock.json
+# Packages
+node_modules/
+*.lock
+*.log
+*-lock.json
 pnpm-lock.yaml
 pnpm-workspace.yaml
 
-# Build outputs
-dist
-*/dist
-build
-*/build
-coverage
-*/coverage
-playwright-report
-test-results
-.wrangler
-tests/vitepress/.vitepress/cache
-tests/vitepress/.vitepress/dist
+# Build and test caches
+dist/
+coverage/
+test-results/
+playwright-report/
+
+# IDE configs and caches
+.idea/
+.vs/
+
+# markdownlint formats Markdown; Prettier would pad table delimiter rows
+*.md
+*.markdown
+
+# Repository-specific
+build/
+.wrangler/
+tests/vitepress/.vitepress/cache/
 
 # Generated from the API by `pnpm run generate:offline-snapshot`
-web/public/data
+web/public/data/
 
 # .NET sources, formatted by `dotnet format`; the edge Worker is TypeScript and
 # formatted here
-server/WebApi
-server/WebApi.Tests
+server/WebApi/
+server/WebApi.Tests/
 server/*.json
 
 # Written by `dotnet tool`
 dotnet-tools.json
 
-# Generated files
+# Generated and temporary files
 *.min.js
 *.min.css
-
-# Environment files
-.env
-.env.local
-.env.production
-
-# Logs
-*.log
-
-# Test results
 junit.xml
-
-# markdownlint formats Markdown; Prettier would pad table delimiter rows
-**/*.md
-
-# Temporary files
 *.tmp
 *.temp
+.env
+.env.*
