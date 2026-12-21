@@ -79,7 +79,7 @@ pnpm run build:prod           # Production build with optimizations
 dotnet build Charts.slnx       # Build .NET solution
 
 # Code quality
-pnpm run lint                 # lint:ts, lint:prettier, lint:md, lint:css, lint:dotnet, lint:sh, then typecheck
+pnpm run lint                 # library build, lint:ts, lint:prettier, lint:md, lint:css, lint:dotnet, lint:sh, then typecheck
 pnpm run lint:fix             # Auto-fix linting issues
 pnpm run lint:ts              # ESLint over the whole repository, warnings fail
 pnpm run lint:workflows       # actionlint over the GitHub workflows
