@@ -206,7 +206,7 @@ There is no fixed list of indicator routes: each catalog entry carries the `endp
 
 ## License
 
-Apache-2.0. The full license text is shipped in the `LICENSE` file alongside this README.
+Apache-2.0. The full license text is shipped in the `LICENSE` file alongside this README. The `NOTICE` file holds the license text of the third-party code bundled in this package; include it when you redistribute the package or a site built with it.
 
 ## Related projects
 
