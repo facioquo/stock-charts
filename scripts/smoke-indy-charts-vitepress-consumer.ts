@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -134,6 +134,15 @@ export default {
   );
 
   runPnpm(["install", "--ignore-scripts"], consumerDir);
+
+  // npm packs LICENSE on its own, but NOTICE only when `files` lists it.
+  const installedDir = path.join(consumerDir, "node_modules", "@facioquo", "indy-charts");
+  for (const file of ["LICENSE", "NOTICE"]) {
+    if (!existsSync(path.join(installedDir, file))) {
+      throw new Error(`The packed package has no ${file} file`);
+    }
+  }
+
   runPnpm(["run", "build"], consumerDir);
   console.log("Packed VitePress consumer smoke test passed.");
 } finally {

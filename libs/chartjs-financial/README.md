@@ -114,7 +114,7 @@ Full TypeScript definitions are included:
 
 ## License
 
-Apache-2.0 License - see LICENSE file for details.
+Apache-2.0 License - see LICENSE file for details. NOTICE holds the MIT license of the upstream project this code derives from.
 
 ## Credits
 

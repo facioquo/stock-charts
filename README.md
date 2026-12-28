@@ -66,7 +66,7 @@ Financial chart support (`candlestick`, `ohlc`, `volume`) is integrated as typed
 - Use factories (`buildCandlestickDataset`, `buildVolumeDataset`, `buildFinancialChartOptions`) for consistent typed chart config.
 - For large datasets (5k-10k candles), prefer `animation: false`, keep tooltip interaction non-intersecting, and avoid unnecessary redraws.
 
-This integration is derived from [chartjs-chart-financial](https://github.com/chartjs/chartjs-chart-financial) and keeps upstream license attribution in source headers.
+This integration is derived from [chartjs-chart-financial](https://github.com/chartjs/chartjs-chart-financial) and keeps upstream license attribution in source headers. The upstream license text is in [NOTICE](libs/chartjs-financial/NOTICE), and `notices.spec.ts` keeps the copies shipped with the package and both sites in step with it.
 
 ## AI agents
 

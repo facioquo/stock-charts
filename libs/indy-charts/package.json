@@ -38,6 +38,7 @@
   "files": [
     "dist",
     "llms.md",
+    "NOTICE",
     "README.md"
   ],
   "scripts": {
