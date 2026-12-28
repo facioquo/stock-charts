@@ -1,21 +1,24 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const read = (file: string): string => readFileSync(resolve(import.meta.dirname, file), "utf8");
-
 describe("third-party notices", () => {
-  const packageNotice = read("libs/indy-charts/NOTICE");
+  const packageNotice = readFileSync("libs/indy-charts/NOTICE", "utf8");
 
   it("carries the bundled library's notice in the indy-charts package", () => {
-    expect(packageNotice).toContain(read("libs/chartjs-financial/NOTICE"));
+    expect(packageNotice).toContain(readFileSync("libs/chartjs-financial/NOTICE", "utf8"));
   });
 
-  it.each(["web/public/NOTICE.txt", "tests/vitepress/public/NOTICE.txt"])(
-    "publishes the package's notice as %s",
-    (file) => {
-      expect(read(file)).toBe(packageNotice);
-    }
-  );
+  // npm packs LICENSE on its own, but NOTICE only when `files` lists it.
+  it("packs the notice", () => {
+    const manifest = JSON.parse(readFileSync("libs/indy-charts/package.json", "utf8")) as {
+      files: string[];
+    };
+    expect(manifest.files).toContain("NOTICE");
+  });
+
+  it("publishes the same notice on both sites", () => {
+    expect(readFileSync("web/public/NOTICE.txt", "utf8")).toBe(packageNotice);
+    expect(readFileSync("tests/vitepress/public/NOTICE.txt", "utf8")).toBe(packageNotice);
+  });
 });
