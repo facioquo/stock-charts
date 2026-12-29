@@ -1,5 +1,13 @@
 # @facioquo/indy-charts
 
+## 0.18.3
+
+### Patch Changes
+
+- af0daf7: Move the overlay legend above the plot whenever its in-plot rows would cover a candle or indicator line, instead of only at chart widths of 600 px or less.
+- 7eb7091: Optional properties on `ChartSettings` (`showRightAxisLabels`, `showSeriesLegend`, `background`), `IndicatorResultConfig.fill`, `IndicatorParam.value`, and `StockIndicatorChartConfig.uiid` now accept an explicit `undefined`, so projects compiled with `exactOptionalPropertyTypes` can pass them through. The bundled financial element's `direction` is typed as possibly `undefined`, as it already was at runtime.
+- 7694849: Ship a `NOTICE` file with the copyright line and MIT license text of chartjs-chart-financial, which the package bundles. Include it when you redistribute the package or a site built with it.
+
 ## 0.18.2
 
 ### Patch Changes
