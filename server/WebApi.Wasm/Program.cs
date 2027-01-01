@@ -71,7 +71,7 @@ internal static partial class Program
         {
             _ = stored.Remove(symbol);
 
-            if (json.Length > 0 && JsonSerializer.Deserialize(json, QuoteJson.Default.ListBar) is { Count: > 0 } bars)
+            if (json.Length > 0 && JsonSerializer.Deserialize(json, IndicatorJsonContext.Default.IReadOnlyListBar) is { Count: > 0 } bars)
             {
                 stored[symbol] = [.. bars.OrderBy(static bar => bar.Timestamp)];
             }
