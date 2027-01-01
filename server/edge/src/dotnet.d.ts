@@ -21,6 +21,6 @@ declare module "*/dotnet/index.js" {
   export const native: WebAssembly.Module;
   /** The assemblies the runtime loads, by file name. */
   export const assemblies: Record<string, ArrayBuffer>;
-  /** The loader, and the two scripts it would otherwise fetch. */
+  /** A loader with no state yet, and the two scripts it would otherwise fetch. */
   export function loadScripts(): Promise<[{ dotnet: HostBuilder }, unknown, unknown]>;
 }

@@ -26,6 +26,22 @@ const loaderEdits: { file: string; from: RegExp; to: string }[] = [
   { file: "dotnet.native.js", from: /import\.meta\.url/g, to: '"https://dotnet.invalid/dotnet.js"' }
 ];
 
+/**
+ * The loader keeps its state in module variables and refuses to start twice. As a function, each
+ * call gets state of its own, so a Worker can replace a runtime that failed.
+ */
+function asFactory(file: string, script: string): string {
+  const body = script
+    .replace(/\bexport\s*\{([^}]*)\}/, (_, names: string) => {
+      const entries = names.split(",").map((name) => name.trim().split(" as "));
+      return `const exported={${entries.map(([local = "", as = local]) => `${as}:${local}`).join(",")}}`;
+    })
+    .replace(/^export default (\w+)/m, "const exported={default:$1}");
+
+  if (body === script) throw new Error(`${file} no longer has an export to return`);
+  return `export default function load() {\n${body}\nreturn exported;\n}\n`;
+}
+
 try {
   execFileSync(
     "dotnet",
@@ -56,7 +72,7 @@ try {
         script = edited;
       }
 
-      fs.writeFileSync(path.join(outDir, file), script);
+      fs.writeFileSync(path.join(outDir, file), asFactory(file, script));
     }
   }
 
@@ -69,7 +85,8 @@ try {
       'export { default as native } from "./dotnet.native.wasm";',
       `export const assemblies = {\n${entries.join(",\n")}\n};`,
       "export const loadScripts = () =>",
-      '  Promise.all([import("./dotnet.js"), import("./dotnet.runtime.js"), import("./dotnet.native.js")]);',
+      '  Promise.all([import("./dotnet.js"), import("./dotnet.runtime.js"), import("./dotnet.native.js")])',
+      "    .then((scripts) => scripts.map((script) => script.default()));",
       ""
     ].join("\n")
   );

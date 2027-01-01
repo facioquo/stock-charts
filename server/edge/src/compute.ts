@@ -17,18 +17,25 @@ interface Instance {
   api: IndicatorApi;
   /** Etag of the dataset each symbol was last loaded from. */
   loaded: Map<string, string>;
+  /** Makes the next request start a runtime in place of this one. */
+  discard: () => void;
 }
 
 let starting: Promise<Instance> | undefined;
 
 function start(ctx: ExecutionContext): Promise<Instance> {
-  const started = startRuntime().then((api) => ({ api, loaded: new Map<string, string>() }));
-  starting = started;
-  started.catch(() => {
+  const discard = () => {
     if (starting === started) {
       starting = undefined;
     }
-  });
+  };
+  const started: Promise<Instance> = startRuntime().then((api) => ({
+    api,
+    loaded: new Map<string, string>(),
+    discard
+  }));
+  starting = started;
+  started.catch(discard);
   // Later requests share this start, so it must outlive the visitor who caused it.
   ctx.waitUntil(started.catch(() => undefined));
   return started;
@@ -61,11 +68,13 @@ async function instance(ctx: ExecutionContext): Promise<Instance> {
 }
 
 /**
- * Loads a dataset that changed since this isolate last read it. An unreadable or missing one is
- * cleared, and the API then answers from its bundled backup, marked `no-store`.
+ * Loads a dataset that changed since this isolate last read it, and returns whether the read
+ * succeeded. After a failed one the API answers from the quotes it already has, or else from its
+ * bundled backup.
  */
-async function syncQuotes({ api, loaded }: Instance, env: Env, symbol: string): Promise<void> {
+async function syncQuotes({ api, loaded }: Instance, env: Env, symbol: string): Promise<boolean> {
   const etag = loaded.get(symbol);
+  let changed: { etag?: string; json: string };
 
   try {
     const object = await env.QUOTES.get(
@@ -74,21 +83,23 @@ async function syncQuotes({ api, loaded }: Instance, env: Env, symbol: string): 
     );
 
     if (object !== null && !("body" in object)) {
-      return;
+      return true;
     }
 
-    const json = (await object?.text()) ?? "";
-    loaded.delete(symbol);
-    api.SetQuotes(symbol, json);
-
-    if (object !== null) {
-      loaded.set(symbol, object.etag);
-    }
+    changed = object === null ? { json: "" } : { etag: object.etag, json: await object.text() };
   } catch (error) {
     console.error(`Quote dataset read failed for ${symbol}`, error);
-    loaded.delete(symbol);
-    api.SetQuotes(symbol, "");
+    return false;
   }
+
+  loaded.delete(symbol);
+  api.SetQuotes(symbol, changed.json);
+
+  if (changed.etag !== undefined) {
+    loaded.set(symbol, changed.etag);
+  }
+
+  return true;
 }
 
 /** Splits the API's answer into the response it describes. */
@@ -111,19 +122,24 @@ export function toResponse(answer: string): Response {
 /** Computes the API's answer to `url`. */
 export async function compute(url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
   const ready = await instance(ctx);
-  await Promise.all(SYMBOLS.map((symbol) => syncQuotes(ready, env, symbol)));
+  const configured = env.PUBLIC_BASE_URL?.trim() ?? "";
+  const baseUrl = (configured === "" ? url.origin : configured).replace(/\/+$/, "");
 
   try {
-    return toResponse(
-      ready.api.Answer(
-        decodeURIComponent(url.pathname),
-        url.search,
-        (env.PUBLIC_BASE_URL ?? url.origin).replace(/\/+$/, "")
-      )
+    const read = await Promise.all(SYMBOLS.map((symbol) => syncQuotes(ready, env, symbol)));
+    const response = toResponse(
+      ready.api.Answer(decodeURIComponent(url.pathname), url.search, baseUrl)
     );
+
+    // Quotes that could not be checked may be out of date, which a shared cache would not notice.
+    if (read.includes(false) && response.headers.has("cache-control")) {
+      response.headers.set("cache-control", "no-store");
+    }
+
+    return response;
   } catch (error) {
     // The API answers its own failures, so an exception here means the runtime itself failed.
-    starting = undefined;
+    ready.discard();
     throw error;
   }
 }

@@ -27,3 +27,14 @@ engines:
       - "web/src/components/picker/PickConfigDialog.tsx"
       - "web/src/components/picker/SettingsDialog.spec.tsx"
       - "web/src/test-setup.ts"
+      # Codacy's ESLint reports the parameter names in function types as unused variables.
+      - "server/edge/src/compute.spec.ts"
+      - "server/edge/src/dotnet.d.ts"
+      - "server/edge/src/runtime.ts"
+      # Build and check scripts: every path and URL is the script's own, none comes from a caller.
+      - "scripts/build-edge-api.ts"
+      - "scripts/check-edge-api.ts"
+  opengrep:
+    exclude_paths:
+      - "scripts/build-edge-api.ts"
+      - "scripts/check-edge-api.ts"

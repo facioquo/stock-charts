@@ -48,7 +48,7 @@ const stored = () =>
 
 describe("compute", () => {
   let compute: (url: URL, env: Env, ctx: ExecutionContext) => Promise<Response>;
-  const url = new URL("https://api.example/indicators/%62atch?s=ADL");
+  const url = new URL("https://edge.example/indicators/%62atch?s=ADL");
 
   beforeEach(async () => {
     vi.resetModules();
@@ -145,32 +145,55 @@ describe("compute", () => {
     expect(api.SetQuotes).toHaveBeenLastCalledWith("QQQ", "[newer]");
   });
 
-  it("clears a missing or unreadable dataset, then loads it once it is back", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  it("clears a missing dataset, then loads it once it is back", async () => {
     const api = makeApi();
     startRuntimeMock.mockResolvedValue(api);
     const { env, get } = stored();
 
-    get.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error("R2 is down"));
+    get.mockResolvedValueOnce(null);
     await compute(url, env, makeCtx());
-    expect(api.SetQuotes).toHaveBeenCalledTimes(2);
-    expect(api.SetQuotes).toHaveBeenCalledWith("QQQ", "");
-    expect(api.SetQuotes).toHaveBeenCalledWith("SPY", "");
+    await compute(url, env, makeCtx());
 
-    await compute(url, env, makeCtx());
-    expect(api.SetQuotes).toHaveBeenCalledWith("QQQ", "[qqq]");
-    expect(api.SetQuotes).toHaveBeenCalledWith("SPY", "[spy]");
+    expect(api.SetQuotes.mock.calls.filter(([symbol]) => symbol === "QQQ")).toEqual([
+      ["QQQ", ""],
+      ["QQQ", "[qqq]"]
+    ]);
   });
 
-  it("clears a dataset the API cannot parse", async () => {
+  it("keeps the loaded quotes after a failed read, and keeps the answer out of caches", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const api = makeApi();
-    api.SetQuotes.mockImplementationOnce(() => {
-      throw new Error("invalid JSON");
+    api.Answer.mockReturnValue("200\nCache-Control: public, max-age=900\n\n[1]");
+    startRuntimeMock.mockResolvedValue(api);
+    const { env, get } = stored();
+
+    const fresh = await compute(url, env, makeCtx());
+    get.mockRejectedValueOnce(new Error("R2 is down"));
+    const unchecked = await compute(url, env, makeCtx());
+
+    expect(api.SetQuotes).toHaveBeenCalledTimes(2);
+    expect(fresh.headers.get("cache-control")).toBe("public, max-age=900");
+    expect(unchecked.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("starts again after the runtime fails while it loads quotes", async () => {
+    const broken = makeApi();
+    broken.SetQuotes.mockImplementation(() => {
+      throw new Error("out of memory");
     });
+    startRuntimeMock.mockResolvedValueOnce(broken).mockResolvedValue(makeApi());
+    const { env } = stored();
+
+    await expect(compute(url, env, makeCtx())).rejects.toThrow("out of memory");
+    expect((await compute(url, env, makeCtx())).status).toBe(200);
+  });
+
+  it("falls back to the request's origin when no public origin is set", async () => {
+    const api = makeApi();
     startRuntimeMock.mockResolvedValue(api);
 
-    expect((await compute(url, stored().env, makeCtx())).status).toBe(200);
-    expect(api.SetQuotes).toHaveBeenCalledWith("QQQ", "");
+    await compute(url, { ...stored().env, PUBLIC_BASE_URL: " " }, makeCtx());
+
+    expect(api.Answer).toHaveBeenCalledWith("/indicators/batch", "?s=ADL", "https://edge.example");
   });
 });

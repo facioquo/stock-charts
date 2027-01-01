@@ -26,7 +26,9 @@ It has two responsibilities:
 
 `pnpm run edge:build-api` ([../../scripts/build-edge-api.ts](../../scripts/build-edge-api.ts)) publishes `WebApi.Wasm` and edits the .NET loader, which assumes a browser or Node.js, so it starts in a Worker. The build fails when an edit no longer matches, which a new .NET SDK can cause.
 
-An isolate starts the runtime on its first cache miss and keeps it. Each miss asks R2 for both quote datasets with the last etag it saw, so a changed dataset is used at once and an unchanged one is not read again. A missing or unreadable dataset is replaced by the API's bundled backup, and those answers are `no-store`.
+An isolate starts the runtime on its first cache miss and keeps it. Each miss asks R2 for both quote datasets with the last etag it saw, so a changed dataset is used at once and an unchanged one is not read again. A missing or malformed dataset is replaced by the API's bundled backup. When R2 cannot be read, the isolate answers from the quotes it already has. Both kinds of answer are `no-store`.
+
+A runtime that fails is discarded, and the next miss starts a new one.
 
 `pnpm run edge:check-api` ([../../scripts/check-edge-api.ts](../../scripts/check-edge-api.ts)) starts the Worker and the ASP.NET Core host on the same quotes, and fails unless every catalog indicator answers with the same JSON from both. CI runs it on every pull request.
 

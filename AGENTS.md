@@ -266,7 +266,7 @@ Client-side project dependencies are strictly in this direction only: web → in
   - A result the library does not list needs its own display name.
   - A route or parameter named differently from the library needs an entry in its alias maps. A numeric library parameter an endpoint does not take goes in `NotServed`. A library listing the demo does not chart goes in `NotOffered`.
   - `LibraryCatalogTests` fails when a served parameter list differs from its endpoint's signature. It fails when a library listing is neither charted nor marked not offered. It fails when a chart value repeats the library's, or a threshold differs from the library's levels for its pane.
-- **Cloudflare Worker** (`server/edge/`): serves the API. Answers CORS preflight, serves cached responses, and computes misses with the WebAssembly build. `API_HOST` in `wrangler.jsonc` sends misses to the container instead. Also owns the `scheduled` cron that refreshes quote datasets from Alpaca into R2
+- **Cloudflare Worker** (`server/edge/`): serves the API. Answers CORS preflight, serves cached responses, and computes misses with the WebAssembly build. Setting `API_HOST` to `container` in `wrangler.jsonc` sends misses to the container. Also owns the `scheduled` cron that refreshes quote datasets from Alpaca into R2
 - **R2**: stores one quote dataset per symbol, keyed by symbol and bar interval. The Worker reads them through its R2 binding
 - **Directory.Packages.props**: Centralized NuGet version management
 - **Directory.Build.props**: Centralized MSBuild settings — target framework, language version, and analyzer switches, so no `.csproj` restates them

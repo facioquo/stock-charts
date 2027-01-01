@@ -165,8 +165,8 @@ try {
   );
 } finally {
   store.close();
-  for (const { pid, exitCode } of children) {
-    if (pid !== undefined && exitCode === null) process.kill(-pid);
+  for (const { pid, exitCode, signalCode } of children) {
+    if (pid !== undefined && exitCode === null && signalCode === null) process.kill(-pid);
   }
   await delay(500);
   fs.rmSync(tempDir, { recursive: true, force: true });
