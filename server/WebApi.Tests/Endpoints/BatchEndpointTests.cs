@@ -1,14 +1,11 @@
-using System.Collections;
-using System.Reflection;
+using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using WebApi.Controllers;
 
 namespace WebApi.Tests.Endpoints;
 
@@ -17,35 +14,21 @@ namespace WebApi.Tests.Endpoints;
 /// </summary>
 public class BatchEndpointTests
 {
-    private readonly Main _controller;
-    private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
-
     private readonly Mock<IQuoteService> _quoteService = new();
 
     public BatchEndpointTests()
     {
-        Mock<IQuoteService> quoteService = _quoteService;
-        quoteService
-            .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Quotes(120));
-
-        _controller = new Main(
-            quoteService.Object,
-            Options.Create(new CacheSettings()),
-            Options.Create(new ApiSettings()),
-            Mock.Of<IHostEnvironment>(static e => e.EnvironmentName == Environments.Development),
-            Mock.Of<ILogger<Main>>()) {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
-        };
+        _quoteService
+                .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
+                .ReturnsAsync(Quotes(120));
     }
+
+    private Task<ApiResponse> Get(string url) => ApiHost.Get(_quoteService.Object, url);
 
     /// <summary>Runs the batch with each value as a repeated <c>s</c> query key, as the wire carries it.</summary>
-    private Task<IActionResult> Batch(string[]? selections)
-    {
-        _controller.Request.QueryString = QueryString.Create(
-            (selections ?? []).Select(static value => new KeyValuePair<string, string?>("s", value)));
-        return _controller.GetIndicatorBatch();
-    }
+    private Task<ApiResponse> Batch(string[] selections)
+        => Get("indicators/batch" + QueryString.Create(
+            selections.Select(static value => new KeyValuePair<string, string?>("s", value))));
 
     private static List<Bar> Quotes(int count)
         => [.. Enumerable.Range(0, count)
@@ -53,37 +36,30 @@ public class BatchEndpointTests
                 new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc).AddDays(i),
                 100m + i, 102m + i, 99m + i, 101m + i, 1_000_000 + i))];
 
-    private static List<object> Items(object? value)
-        => [.. ((IEnumerable)value!).Cast<object>()];
+    private static List<JsonElement> Items(ApiResponse response) => ApiHost.Rows<JsonElement>(response);
 
-    /// <summary>One batch item's rows, serialized so two items compare by value.</summary>
-    private static string Rows(List<object> items, int index)
-        => JsonSerializer.Serialize(Property(items[index], "Data"));
+    /// <summary>One batch item's rows, as the JSON the client reads.</summary>
+    private static string Rows(ApiResponse response, int index)
+        => Items(response)[index].GetProperty("data").GetRawText();
 
-    private static object? Property(object item, string name)
-        => item.GetType().GetProperty(name)!.GetValue(item);
-
-    private static List<object?> Statuses(IEnumerable<object> items)
-        => [.. items.Select(static item => Property(item, "Status"))];
+    private static List<int> Statuses(ApiResponse response)
+        => [.. Items(response).Select(static item => item.GetProperty("status").GetInt32())];
 
     [Fact]
     public async Task Batch_ReturnsEverySelectionInRequestOrder()
     {
-        IActionResult result = await Batch(
+        ApiResponse result = await Batch(
             ["ADX?lookbackPeriods=14", "BB?lookbackPeriods=20&standardDeviations=2", "ADL"]);
 
-        OkObjectResult ok = Assert.IsType<OkObjectResult>(result);
-        Assert.Equal([200, 200, 200], Statuses(Items(ok.Value)));
+        Assert.Equal(200, result.Status);
+        Assert.Equal([200, 200, 200], Statuses(result));
     }
 
     [Fact]
     public async Task Batch_EchoesEachSelectionOutOfAlphabeticalOrder()
     {
         string[] selections = ["SLOPE?lookbackPeriods=50", "ADX?lookbackPeriods=14", "RSI?lookbackPeriods=5", "ADX?lookbackPeriods=14"];
-        OkObjectResult ok = Assert.IsType<OkObjectResult>(await Batch(selections));
-
-        using JsonDocument json = JsonDocument.Parse(JsonSerializer.Serialize(ok.Value, WebJson));
-        JsonElement[] items = [.. json.RootElement.EnumerateArray()];
+        List<JsonElement> items = Items(await Batch(selections));
 
         Assert.Equal(selections, items.Select(static item => item.GetProperty("selection").GetString()));
         Assert.True(items[0].GetProperty("data")[0].TryGetProperty("slope", out _));
@@ -92,42 +68,50 @@ public class BatchEndpointTests
     }
 
     [Fact]
-    public void Batch_OptsOutOfTheControllersOutputCache()
+    public async Task Batch_OptsOutOfTheOutputCache()
     {
-        OutputCacheAttribute? cache = typeof(Main)
-            .GetMethod(nameof(Main.GetIndicatorBatch))!
-            .GetCustomAttribute<OutputCacheAttribute>();
+        WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
+        builder.Services.AddSingleton(new ChartsApi(_quoteService.Object, TimeSpan.Zero));
+        await using WebApplication app = builder.Build();
+        app.MapCharts();
 
-        Assert.True(cache?.NoStore);
+        Dictionary<string, bool> cached = ((IEndpointRouteBuilder)app).DataSources
+            .SelectMany(static source => source.Endpoints)
+            .OfType<RouteEndpoint>()
+            .ToDictionary(
+                static endpoint => endpoint.RoutePattern.RawText!,
+                static endpoint => endpoint.Metadata.GetMetadata<IOutputCachePolicy>() is not null);
+
+        Assert.False(cached["/indicators/batch"]);
+        Assert.True(cached["/quotes"]);
+        Assert.True(cached["/EMA"]);
     }
 
     [Fact]
     public async Task Batch_RowsMatchTheSingleIndicatorCall()
     {
-        OkObjectResult single = Assert.IsType<OkObjectResult>(await _controller.GetAdx(14));
-        OkObjectResult batch = Assert.IsType<OkObjectResult>(
-            await Batch(["ADX?lookbackPeriods=14"]));
+        ApiResponse single = await Get("ADX?lookbackPeriods=14");
+        ApiResponse batch = await Batch(["ADX?lookbackPeriods=14"]);
 
-        object data = Property(Items(batch.Value).Single(), "Data")!;
-
-        Assert.Equal(JsonSerializer.Serialize(single.Value), JsonSerializer.Serialize(data));
+        Assert.Equal(200, batch.Status);
+        Assert.Equal(Encoding.UTF8.GetString(single.Body.Span), Rows(batch, 0));
     }
 
     [Fact]
     public async Task Batch_MatchesRouteNamesAndParametersCaseInsensitively()
     {
-        IActionResult result = await Batch(["adx?LOOKBACKPERIODS=14"]);
+        ApiResponse result = await Batch(["adx?LOOKBACKPERIODS=14"]);
 
-        Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(200, result.Status);
     }
 
     [Fact]
     public async Task Batch_SetsSharedCacheHeadersWhenEverySelectionSucceeds()
     {
-        await Batch(["ADX?lookbackPeriods=14", "ADL"]);
+        ApiResponse result = await Batch(["ADX?lookbackPeriods=14", "ADL"]);
 
-        Assert.Contains("public", _controller.Response.Headers.CacheControl.ToString());
-        Assert.Equal("Origin", _controller.Response.Headers.Vary.ToString());
+        Assert.Contains("public", result.Headers["Cache-Control"]);
+        Assert.Equal("Origin", result.Headers["Vary"]);
     }
 
     [Fact]
@@ -137,29 +121,28 @@ public class BatchEndpointTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(QuoteBackup.BackupQuotes);
 
-        IActionResult result = await Batch(["ADX?lookbackPeriods=14", "ADL"]);
+        ApiResponse result = await Batch(["ADX?lookbackPeriods=14", "ADL"]);
 
-        Assert.IsType<OkObjectResult>(result);
-        Assert.Equal("no-store", _controller.Response.Headers.CacheControl.ToString());
+        Assert.Equal(200, result.Status);
+        Assert.Equal("no-store", result.Headers["Cache-Control"]);
     }
 
     [Fact]
     public async Task Batch_ReportsEachFailureAndReturnsMultiStatusWithoutCaching()
     {
-        IActionResult result = await Batch(
+        ApiResponse result = await Batch(
             ["ADX?lookbackPeriods=14", "NOPE", "ADX", "ADX?lookbackPeriods=abc", "ADX?lookbackPeriods=0"]);
 
-        ObjectResult multi = Assert.IsType<ObjectResult>(result);
-        Assert.Equal(StatusCodes.Status207MultiStatus, multi.StatusCode);
-        Assert.Equal([200, 404, 400, 400, 400], Statuses(Items(multi.Value)));
-        Assert.False(_controller.Response.Headers.ContainsKey("Cache-Control"));
+        Assert.Equal(207, result.Status);
+        Assert.Equal([200, 404, 400, 400, 400], Statuses(result));
+        Assert.False(result.Headers.ContainsKey("Cache-Control"));
     }
 
     [Fact]
     public async Task Batch_RejectsAnEmptyRequest()
     {
-        Assert.IsType<BadRequestObjectResult>(await Batch(null));
-        Assert.IsType<BadRequestObjectResult>(await Batch([]));
+        Assert.Equal(400, (await Get("indicators/batch")).Status);
+        Assert.Equal(400, (await Get("indicators/batch?lookbackPeriods=14")).Status);
     }
 
     [Fact]
@@ -167,18 +150,18 @@ public class BatchEndpointTests
     {
         string[] tooMany = [.. Enumerable.Repeat("ADL", 21)];
 
-        Assert.IsType<BadRequestObjectResult>(await Batch(tooMany));
-        Assert.IsType<OkObjectResult>(await Batch([.. tooMany.Take(20)]));
+        Assert.Equal(400, (await Batch(tooMany)).Status);
+        Assert.Equal(200, (await Batch([.. tooMany.Take(20)])).Status);
     }
 
     [Fact]
     public async Task Batch_DoesNotRunNonIndicatorRoutes()
     {
-        IActionResult result = await Batch(
+        ApiResponse result = await Batch(
             ["quotes", "indicators", "indicators/batch"]);
 
-        ObjectResult multi = Assert.IsType<ObjectResult>(result);
-        Assert.Equal([404, 404, 404], Statuses(Items(multi.Value)));
+        Assert.Equal(207, result.Status);
+        Assert.Equal([404, 404, 404], Statuses(result));
     }
 
     [Fact]
@@ -188,11 +171,11 @@ public class BatchEndpointTests
             .Setup(static q => q.GetQuotes(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Quotes(120));
 
-        IActionResult result = await Batch(
+        ApiResponse result = await Batch(
             ["BETA?lookbackPeriods=14&type=Up", "BETA?lookbackPeriods=14&type=Sideways", "BETA?lookbackPeriods=14&type=up"]);
 
-        ObjectResult multi = Assert.IsType<ObjectResult>(result);
-        Assert.Equal([200, 400, 200], Statuses(Items(multi.Value)));
+        Assert.Equal(207, result.Status);
+        Assert.Equal([200, 400, 200], Statuses(result));
     }
 
     [Fact]
@@ -203,69 +186,63 @@ public class BatchEndpointTests
             .ReturnsAsync(Quotes(120));
 
         // "99" parses as an enum but names no member; the second overflows int.
-        IActionResult result = await Batch(
+        ApiResponse result = await Batch(
             ["BETA?lookbackPeriods=14&type=99", "ADX?lookbackPeriods=99999999999", "ADL"]);
 
-        ObjectResult multi = Assert.IsType<ObjectResult>(result);
-        Assert.Equal([400, 400, 200], Statuses(Items(multi.Value)));
+        Assert.Equal(207, result.Status);
+        Assert.Equal([400, 400, 200], Statuses(result));
     }
 
     [Fact]
     public async Task Batch_AnItemThatThrowsDoesNotDiscardItsNeighbours()
     {
         // A jaw offset of int.MaxValue overflows inside the indicator.
-        IActionResult result = await Batch(
+        ApiResponse result = await Batch(
             ["ADL", "ALLIGATOR?jawPeriods=13&jawOffset=2147483647&teethPeriods=8&teethOffset=5&lipsPeriods=5&lipsOffset=3", "ADX?lookbackPeriods=14"]);
 
-        ObjectResult multi = Assert.IsType<ObjectResult>(result);
-        Assert.Equal(StatusCodes.Status207MultiStatus, multi.StatusCode);
-        Assert.Equal([200, 500, 200], Statuses(Items(multi.Value)));
+        Assert.Equal(207, result.Status);
+        Assert.Equal([200, 500, 200], Statuses(result));
     }
 
     [Fact]
     public async Task Batch_BindsARepeatedParameterToItsFirstValue()
     {
-        OkObjectResult single = Assert.IsType<OkObjectResult>(await _controller.GetAdx(14));
-        OkObjectResult batch = Assert.IsType<OkObjectResult>(
-            await Batch(["ADX?lookbackPeriods=14&lookbackPeriods=20"]));
+        ApiResponse single = await Get("ADX?lookbackPeriods=14");
+        ApiResponse batch = await Batch(["ADX?lookbackPeriods=14&lookbackPeriods=20"]);
 
-        object data = Property(Items(batch.Value).Single(), "Data")!;
-
-        Assert.Equal(JsonSerializer.Serialize(single.Value), JsonSerializer.Serialize(data));
+        Assert.Equal(200, batch.Status);
+        Assert.Equal(Encoding.UTF8.GetString(single.Body.Span), Rows(batch, 0));
     }
 
     [Fact]
     public async Task Batch_BindsAMissingParameterToItsDefaultLikeASingleCall()
     {
-        BadRequestObjectResult single = Assert.IsType<BadRequestObjectResult>(await _controller.GetAdx(0));
-        IActionResult result = await Batch(["ADX"]);
+        ApiResponse single = await Get("ADX");
+        ApiResponse result = await Batch(["ADX"]);
 
-        ObjectResult multi = Assert.IsType<ObjectResult>(result);
-        Assert.Equal([single.StatusCode], Statuses(Items(multi.Value)));
+        Assert.Equal(207, result.Status);
+        Assert.Equal(400, single.Status);
+        Assert.Equal([single.Status], Statuses(result));
     }
 
     [Fact]
     public async Task Batch_ComputesIdenticalSelectionsOnceAndAnswersEveryPosition()
     {
-        OkObjectResult ok = Assert.IsType<OkObjectResult>(await Batch(
-            ["ADX?lookbackPeriods=14", "adx?LOOKBACKPERIODS=14", "ADL", "ADX?lookbackPeriods=14"]));
+        ApiResponse result = await Batch(
+            ["ADX?lookbackPeriods=14", "adx?LOOKBACKPERIODS=14", "ADL", "ADX?lookbackPeriods=14"]);
 
-        List<object> items = Items(ok.Value);
-        Assert.Equal(4, items.Count);
-        Assert.Equal(Rows(items, 0), Rows(items, 1));
-        Assert.Equal(Rows(items, 0), Rows(items, 3));
-        Assert.NotEqual(Rows(items, 0), Rows(items, 2));
+        Assert.Equal([200, 200, 200, 200], Statuses(result));
+        Assert.Equal(Rows(result, 0), Rows(result, 1));
+        Assert.Equal(Rows(result, 0), Rows(result, 3));
+        Assert.NotEqual(Rows(result, 0), Rows(result, 2));
         _quoteService.Verify(static q => q.GetQuotes(It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
     [Fact]
     public async Task Batch_SerializesTheDocumentedWireShape()
     {
-        ObjectResult multi = Assert.IsType<ObjectResult>(await Batch(
+        List<JsonElement> items = Items(await Batch(
             ["ADL", "ALLIGATOR?jawPeriods=13&jawOffset=2147483647&teethPeriods=8&teethOffset=5&lipsPeriods=5&lipsOffset=3", "NOPE"]));
-
-        using JsonDocument json = JsonDocument.Parse(JsonSerializer.Serialize(multi.Value, WebJson));
-        JsonElement[] items = [.. json.RootElement.EnumerateArray()];
 
         Assert.Equal(200, items[0].GetProperty("status").GetInt32());
         Assert.Equal(JsonValueKind.Array, items[0].GetProperty("data").ValueKind);
@@ -282,19 +259,13 @@ public class BatchEndpointTests
     [Fact]
     public async Task Batch_IgnoresIndexedSelectionKeys()
     {
-        _controller.Request.QueryString = new QueryString("?s[0]=ADL&s[1]=ADX%3FlookbackPeriods%3D14");
+        ApiResponse result = await Get("indicators/batch?s[0]=ADL&s[1]=ADX%3FlookbackPeriods%3D14");
 
-        Assert.IsType<BadRequestObjectResult>(await _controller.GetIndicatorBatch());
+        Assert.Equal(400, result.Status);
     }
 
     [Fact]
-    public async Task Batch_ReadsTheSelectionKeyCaseInsensitively()
-    {
-        _controller.Request.QueryString = new QueryString("?S=ADL&s=ADL");
-
-        OkObjectResult ok = Assert.IsType<OkObjectResult>(await _controller.GetIndicatorBatch());
-        Assert.Equal(2, Items(ok.Value).Count);
-    }
+    public async Task Batch_ReadsTheSelectionKeyCaseInsensitively() => Assert.Equal([200, 200], Statuses(await Get("indicators/batch?S=ADL&s=ADL")));
 
     [Fact]
     public void Batch_RunsExactlyTheCatalogsIndicatorRoutes()
@@ -303,11 +274,7 @@ public class BatchEndpointTests
             .Select(static listing => listing.Endpoint.Trim('/'))
             .Distinct(StringComparer.OrdinalIgnoreCase)];
 
-        string[] actions = [.. typeof(Main).GetMethods()
-            .Where(static m => m.DeclaringType == typeof(Main) && m.ReturnType == typeof(Task<IActionResult>))
-            .Select(static m => m.GetCustomAttributes(typeof(HttpGetAttribute), false).Cast<HttpGetAttribute>().SingleOrDefault()?.Template)
-            .OfType<string>()
-            .Where(static route => route is not ("" or "quotes" or "indicators" or "indicators/batch"))];
+        string[] actions = [.. IndicatorRoutes.All.Keys];
 
         Assert.Empty(advertised.Except(actions, StringComparer.OrdinalIgnoreCase));
         Assert.Empty(actions.Except(advertised, StringComparer.OrdinalIgnoreCase));
@@ -319,6 +286,6 @@ public class BatchEndpointTests
         using JsonDocument contract = JsonDocument.Parse(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "batch.contract.json")));
 
-        Assert.Equal(Main.MaxBatchSelections, contract.RootElement.GetProperty("maxSelections").GetInt32());
+        Assert.Equal(ChartsApi.MaxBatchSelections, contract.RootElement.GetProperty("maxSelections").GetInt32());
     }
 }

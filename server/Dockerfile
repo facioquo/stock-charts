@@ -13,9 +13,11 @@ WORKDIR /src
 # props files are evaluated during restore, so they precede it: Build.props
 # carries TargetFramework and the analyzer settings, Packages.props the versions.
 COPY Directory.Build.props Directory.Packages.props ./
+COPY WebApi.Core/WebApi.Core.csproj WebApi.Core/packages.lock.json WebApi.Core/
 COPY WebApi/WebApi.csproj WebApi/packages.lock.json WebApi/
 RUN dotnet restore WebApi/WebApi.csproj --locked-mode
 
+COPY WebApi.Core/ WebApi.Core/
 COPY WebApi/ WebApi/
 RUN dotnet publish WebApi/WebApi.csproj \
     --configuration Release \

@@ -2,14 +2,12 @@
 
 using System.IO.Compression;
 using Microsoft.AspNetCore.ResponseCompression;
+using WebApi;
 using WebApi.Services;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 ConfigurationManager configuration = builder.Configuration;
 IServiceCollection services = builder.Services;
-
-// Add framework services
-services.AddControllers();
 
 // Get CORS origins from appsettings (semicolon-separated list)
 // reminder: in production the edge Worker owns CORS — it answers preflight
@@ -37,7 +35,7 @@ if (allowedOrigins.Length > 0)
                 .AllowAnyMethod()
                 .WithOrigins(allowedOrigins)
                 .SetIsOriginAllowedToAllowWildcardSubdomains()
-                .WithExposedHeaders(WebApi.Controllers.Main.QuotesAsOfHeader);
+                .WithExposedHeaders(ChartsApi.QuotesAsOfHeader);
         });
     });
 
@@ -114,6 +112,7 @@ services.AddHttpClient(HttpQuoteStore.HttpClientName, client => {
 // Add application services
 services.AddSingleton<IQuoteStore, HttpQuoteStore>();
 services.AddSingleton<IQuoteService, QuoteService>();
+services.AddSingleton(provider => new ChartsApi(provider.GetRequiredService<IQuoteService>(), cacheSettings.Duration));
 
 // Build application
 WebApplication app = builder.Build();
@@ -132,6 +131,5 @@ app.UseCors("CorsPolicy");
 app.UseOutputCache();
 app.UseResponseCompression();
 
-// Controller endpoints
-app.MapControllers();
+app.MapCharts();
 app.Run();

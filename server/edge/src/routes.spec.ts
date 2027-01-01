@@ -6,9 +6,9 @@ import { describe, expect, it } from "vitest";
 
 import { HEALTH_TEXT, isApiRoute } from "./routes";
 
-const webApiPath = resolve(dirname(fileURLToPath(import.meta.url)), "../../WebApi");
-const endpointsPath = resolve(webApiPath, "Endpoints.cs");
-const batchEndpointsPath = resolve(webApiPath, "Endpoints.Batch.cs");
+const serverPath = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const endpointsPath = resolve(serverPath, "WebApi/Endpoints.cs");
+const indicatorRoutesPath = resolve(serverPath, "WebApi.Core/Services/IndicatorRoutes.cs");
 
 describe("isApiRoute", () => {
   it.each([
@@ -48,14 +48,13 @@ describe("isApiRoute", () => {
     expect(isApiRoute(path)).toBe(false);
   });
 
-  it("accepts every route the API controller declares", () => {
-    // The controller is the source of truth for what the API serves; any route
+  it("accepts every indicator route the API declares", () => {
+    // The route table is the source of truth for what the API serves; any route
     // this check refused would 404 at the edge without reaching it.
-    const source = readFileSync(endpointsPath, "utf8") + readFileSync(batchEndpointsPath, "utf8");
-    const named = [...source.matchAll(/\[HttpGet\("([^"]*)"\)\]/g)].map(
+    const source = readFileSync(indicatorRoutesPath, "utf8");
+    const routes = [...source.matchAll(/^\s*\["([^"]+)"\] =/gm)].map(
       (match) => `/${match.at(1) ?? ""}`
     );
-    const routes = source.includes("[HttpGet]") ? ["/", ...named] : named;
 
     expect(routes.length).toBeGreaterThan(50);
     expect(routes.filter((route) => !isApiRoute(route))).toEqual([]);

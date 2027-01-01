@@ -13,7 +13,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="FacioQuo.Stock.Indicators" />
+    <ProjectReference Include="../WebApi.Core/WebApi.Core.csproj" />
   </ItemGroup>
 
     <ItemGroup>
