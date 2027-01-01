@@ -1,10 +1,11 @@
 import { getContainer } from "@cloudflare/containers";
 
+import { compute } from "./compute";
 import { ApiContainer } from "./container";
 import { applyCors, preflightResponse, resolveAllowedOrigin, stripCors } from "./cors";
 import type { Env } from "./env";
 import { isStale, refreshQuotes } from "./quotes";
-import { HEALTH_TEXT, isApiRoute, ROBOTS_TXT } from "./routes";
+import { HEALTH_TEXT, isApiRoute, MAX_BATCH_SELECTIONS, ROBOTS_TXT } from "./routes";
 import { readShared, sharedKey, writeShared } from "./shared-cache";
 
 export { ApiContainer };
@@ -24,13 +25,7 @@ const INSTANCE = "api";
 const CACHE_STATUS = "x-edge-cache";
 
 /**
- * The most selections one batch request may carry. Asserted against
- * `server/batch.contract.json`, which the API and both clients check too.
- */
-export const MAX_BATCH_SELECTIONS = 20;
-
-/**
- * Selections a request asks the container to compute: one per `s` query key,
+ * Selections a request asks the API to compute: one per `s` query key,
  * else one. Counted by key, whatever the path, and case-insensitively, because
  * ASP.NET binds query keys without regard to case and decodes the path; no
  * indicator route takes a parameter named `s`.
@@ -129,7 +124,7 @@ export default {
     }
 
     // Refused before the cache and the rate limiter: a path the API does not
-    // serve would only reach its 404 by waking the container.
+    // serve would only reach its 404 by running the API.
     if (!isApiRoute(pathname)) {
       const unknown = new Response("Not found", { status: 404 });
       applyCors(unknown.headers, allowedOrigin);
@@ -193,10 +188,9 @@ export default {
     }
 
     // Rate-limit only the cache-miss path: cached serves are effectively free,
-    // but every miss below wakes the billable container, and unique query
-    // strings can bypass the cache at will. Legitimate chart loads make ~10
-    // uncached requests; sustained cache-busting gets a 429 instead of
-    // compute time.
+    // but every miss below costs compute time, and unique query strings can
+    // bypass the cache at will. Legitimate chart loads make ~10
+    // uncached requests; sustained cache-busting gets a 429.
     // A batch spends one token per selection, so it costs what the same
     // selections cost as separate requests.
     const selections = selectionCount(url);
@@ -231,17 +225,20 @@ export default {
     let upstream: Response;
 
     try {
-      upstream = await getContainer(env.API, INSTANCE).fetch(upstreamRequest(request));
+      upstream =
+        env.API_HOST === "container"
+          ? await getContainer(env.API, INSTANCE).fetch(upstreamRequest(request))
+          : await compute(url, env, ctx);
     } catch (error) {
-      // Without CORS headers here, a container that failed to start surfaces in
-      // the browser as an opaque CORS error rather than the actual fault.
-      console.error("Container request failed", error);
+      // Without CORS headers here, an API that failed to start surfaces in the
+      // browser as an opaque CORS error rather than the actual fault.
+      console.error("API request failed", error);
       const failed = new Response("Upstream API unavailable", { status: 502 });
       applyCors(failed.headers, allowedOrigin);
       return failed;
     }
 
-    const response = new Response(upstream.body, upstream);
+    const response = new Response(request.method === "HEAD" ? null : upstream.body, upstream);
     stripCors(response.headers);
     reportStaleQuotes(response);
 

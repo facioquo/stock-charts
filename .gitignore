@@ -140,3 +140,6 @@ CDF_GUID.txt
 dlldata.c
 FodyWeavers.xsd
 .vitepress/cache/
+
+# .NET API compiled for the edge Worker, by `pnpm run edge:build-api`
+server/edge/dotnet/

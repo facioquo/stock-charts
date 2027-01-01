@@ -2,6 +2,9 @@ import type { ApiContainer } from "./container";
 
 /** Bindings, vars, and secrets declared in wrangler.jsonc. */
 export interface Env {
+  /** Where a cache miss is computed: in this Worker unless set to `container`. */
+  API_HOST?: string;
+
   /** Durable Object namespace backing the .NET indicator API container. */
   API: DurableObjectNamespace<ApiContainer>;
 
@@ -27,9 +30,8 @@ export interface Env {
   ALPACA_FEED?: string;
 
   /**
-   * Public origin the API is served at. Forwarded to the container so the
-   * indicator catalog emits reachable absolute URLs — the container itself only
-   * ever sees its own internal address.
+   * Public origin the API is served at, which the indicator catalog's endpoint
+   * URLs start with.
    */
   PUBLIC_BASE_URL?: string;
 

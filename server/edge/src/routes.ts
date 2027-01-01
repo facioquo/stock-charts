@@ -48,3 +48,9 @@ export const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
  * idle window. This reports that the Worker is up, not the container.
  */
 export const HEALTH_TEXT = "API is functioning nominally.";
+
+/**
+ * The most selections one batch request may carry. Asserted against
+ * `server/batch.contract.json`, which the API and both clients check too.
+ */
+export const MAX_BATCH_SELECTIONS = 20;

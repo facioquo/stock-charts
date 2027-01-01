@@ -3,3 +3,4 @@
 coverage/
 edge/
 WebApi.Tests/
+WebApi.Wasm/
