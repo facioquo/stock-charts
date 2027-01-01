@@ -1,7 +1,5 @@
 using System.Globalization;
 using System.Reflection;
-using Microsoft.AspNetCore.Mvc;
-using WebApi.Controllers;
 using WebApi.Models;
 using ApiListing = WebApi.Models.IndicatorListing;
 using LibraryListing = FacioQuo.Stock.Indicators.IndicatorListing;
@@ -21,19 +19,15 @@ public class LibraryCatalogTests
         = [.. Served.Select(static listing => LibraryCatalog.RouteOf(listing.Endpoint))];
 
     /// <summary>
-    /// Each GET action's query parameters, keyed by route: what the endpoint actually binds.
+    /// Each route's numeric query parameters: what the calculation actually binds.
     /// </summary>
     private static readonly Dictionary<string, ParameterInfo[]> EndpointParameters
-        = typeof(Main).GetMethods()
-            .SelectMany(method => method.GetCustomAttributes<HttpGetAttribute>()
-                .Where(get => get.Template is not null)
-                .Select(get => (Route: get.Template!, Method: method)))
-            .ToDictionary(
-                action => action.Route,
-                action => action.Method.GetParameters()
-                    .Where(p => p.ParameterType.IsPrimitive || p.ParameterType == typeof(decimal))
-                    .ToArray(),
-                StringComparer.Ordinal);
+        = IndicatorRoutes.All.ToDictionary(
+            static route => route.Key,
+            static route => route.Value.Parameters.ToArray()
+                .Where(static p => p.ParameterType.IsPrimitive || p.ParameterType == typeof(decimal))
+                .ToArray(),
+            StringComparer.Ordinal);
 
     private static IndicatorParam LibraryParam(string route, string apiName)
     {
@@ -93,7 +87,7 @@ public class LibraryCatalogTests
         foreach (ApiListing listing in Served)
         {
             string route = LibraryCatalog.RouteOf(listing.Endpoint);
-            Assert.True(EndpointParameters.TryGetValue(route, out ParameterInfo[]? accepted), $"{listing.Uiid}: no GET /{route} action.");
+            Assert.True(EndpointParameters.TryGetValue(route, out ParameterInfo[]? accepted), $"{listing.Uiid}: no /{route} route.");
 
             string served = string.Join(", ", listing.Parameters.Select(static p => $"{p.ParamName}:{p.DataType}"));
             string bound = string.Join(", ", accepted.Select(static p => $"{p.Name}:{(p.ParameterType == typeof(int) ? "int" : "number")}"));

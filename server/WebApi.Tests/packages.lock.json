@@ -166,6 +166,12 @@
       "webapi": {
         "type": "Project",
         "dependencies": {
+          "WebApi.Core": "[1.0.0, )"
+        }
+      },
+      "webapi.core": {
+        "type": "Project",
+        "dependencies": {
           "FacioQuo.Stock.Indicators": "[3.1.1, )"
         }
       },

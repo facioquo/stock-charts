@@ -192,7 +192,7 @@ internal static class IndicatorRoutes
         // reset) labeled "VWAP (session)".
         ["VWAP"] = static (IReadOnlyList<Bar> quotes)
             => quotes.Count == 0
-                ? (IReadOnlyList<VwapResult>)[]
+                ? []
                 : quotes.ToVwap(quotes.TakeLast(LimitLast).First().Timestamp),
         ["VWMA"] = static (IReadOnlyList<Bar> quotes, int lookbackPeriods)
             => quotes.ToVwma(lookbackPeriods),

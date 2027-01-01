@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="server/WebApi.Tests/WebApi.Tests.csproj" />
+  <Project Path="server/WebApi.Core/WebApi.Core.csproj" />
   <Project Path="server/WebApi/WebApi.csproj" />
 </Solution>

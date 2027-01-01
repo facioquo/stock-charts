@@ -11,7 +11,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="WebApi" />
     <InternalsVisibleTo Include="WebApi.Tests" />
-    <InternalsVisibleTo Include="WebApi.Wasm" />
   </ItemGroup>
 
 </Project>

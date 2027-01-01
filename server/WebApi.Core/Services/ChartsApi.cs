@@ -9,10 +9,20 @@ namespace WebApi.Services;
 /// Answers every data route, the same way in the ASP.NET Core host and in the edge Worker.
 /// </summary>
 /// <param name="quoteFeed">Supplies the quotes each calculation reads.</param>
-internal sealed class ChartsApi(IQuoteService quoteFeed)
+/// <param name="cacheDuration">How long a successful answer may be cached.</param>
+public sealed class ChartsApi(IQuoteService quoteFeed, TimeSpan cacheDuration)
 {
+    /// <summary>
+    /// The newest bar a <c>quotes</c> answer carries, so a client or operator can tell a
+    /// stalled dataset from a current one without parsing the body.
+    /// </summary>
+    public static readonly string QuotesAsOfHeader = "X-Quotes-As-Of";
+
     /// <summary>Most selections one batch may carry; asserted against <c>batch.contract.json</c>.</summary>
-    internal const int MaxBatchSelections = 20;
+    public static readonly int MaxBatchSelections = 20;
+
+    private const string json = "application/json; charset=utf-8";
+    private const string text = "text/plain; charset=utf-8";
 
     // Fixed rather than a request parameter: the quote refresh maintains only the default symbol
     // and this one, so a caller-supplied symbol would have no data behind it.
@@ -23,14 +33,15 @@ internal sealed class ChartsApi(IQuoteService quoteFeed)
     /// <param name="queryString">The raw query string.</param>
     /// <param name="baseUrl">The public origin the catalog's endpoint URLs start with.</param>
     /// <param name="ct">Cancellation token.</param>
-    internal async Task<ApiResponse?> Answer(string path, string queryString, string baseUrl, CancellationToken ct)
+    public async Task<ApiResponse?> Answer(string path, string queryString, string baseUrl, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(queryString);
         string route = path.Trim('/');
 
         return route.ToUpperInvariant() switch {
             "QUOTES" => await Quotes(ct),
-            "INDICATORS" => Json(200, writer => JsonSerializer.Serialize(
-                writer, [.. Metadata.IndicatorListing(baseUrl)], ApiJson.Web.ListIndicatorListing)),
+            "INDICATORS" => Catalog(baseUrl),
             "INDICATORS/BATCH" => await Batch(queryString, ct),
             _ => IndicatorRoutes.All.TryGetValue(route, out IndicatorRoute? indicator)
                 ? await Single(indicator, queryString, ct)
@@ -43,19 +54,33 @@ internal sealed class ChartsApi(IQuoteService quoteFeed)
         IEnumerable<Bar> quotes = await quoteFeed.GetQuotes(ct);
         List<Bar> served = [.. quotes.TakeLast(IndicatorRoutes.LimitLast)];
 
-        return Json(200, writer => JsonSerializer.Serialize(writer, served, ApiJson.Web.ListBar)) with {
-            FromFailover = QuoteBackup.IsBackup(quotes),
-            QuotesAsOf = served.Count == 0 ? null : FormatUtc(served.Max(static q => q.Timestamp))
-        };
+        Dictionary<string, string> headers = Cached(QuoteBackup.IsBackup(quotes));
+
+        if (served.Count > 0)
+        {
+            headers[QuotesAsOfHeader] = FormatUtc(served.Max(static q => q.Timestamp));
+        }
+
+        return Json(200, headers, writer => JsonSerializer.Serialize(writer, served, ApiJson.Web.ListBar));
+    }
+
+    private ApiResponse Catalog(string baseUrl)
+    {
+        Dictionary<string, string> headers = Cached(fromFailover: false);
+        headers["ETag"] = "YYYY.MM.DD"; // replaced in build deployment
+        headers["Last-Modified"] = DateTime.UtcNow.ToString("R", CultureInfo.InvariantCulture);
+
+        return Json(200, headers, writer => JsonSerializer.Serialize(
+            writer, [.. Metadata.IndicatorListing(baseUrl)], ApiJson.Web.ListIndicatorListing));
     }
 
     private async Task<ApiResponse> Single(IndicatorRoute indicator, string queryString, CancellationToken ct)
     {
         Outcome outcome = await Run(indicator, queryString, ct);
 
-        return (outcome.Rows is null
-            ? new ApiResponse(outcome.Status, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(outcome.Error ?? string.Empty))
-            : Json(outcome.Status, writer => WriteRows(writer, outcome.Rows))) with { FromFailover = outcome.FromFailover };
+        return outcome.Rows is null
+            ? Text(outcome.Status, outcome.Error ?? string.Empty)
+            : Json(outcome.Status, Cached(outcome.FromFailover), writer => WriteRows(writer, outcome.Rows));
     }
 
     /// <summary>
@@ -75,11 +100,11 @@ internal sealed class ChartsApi(IQuoteService quoteFeed)
             .Where(static pair => pair.Key.Equals("s", StringComparison.OrdinalIgnoreCase))
             .Select(static pair => pair.Value)];
 
-        if (selections.Length is 0 or > MaxBatchSelections)
+        if (selections.Length == 0 || selections.Length > MaxBatchSelections)
         {
-            return new ApiResponse(400, "text/plain; charset=utf-8", Encoding.UTF8.GetBytes(selections.Length == 0
+            return Text(400, selections.Length == 0
                 ? "Provide at least one selection as s=<indicator>?<parameters>."
-                : $"At most {MaxBatchSelections} selections per request."));
+                : $"At most {MaxBatchSelections} selections per request.");
         }
 
         // Identical selections are computed once.
@@ -90,9 +115,10 @@ internal sealed class ChartsApi(IQuoteService quoteFeed)
             computed[selection] = await RunSelection(selection, ct);
         }
 
-        int status = computed.Values.All(static outcome => outcome.Status == 200) ? 200 : 207;
+        bool complete = computed.Values.All(static outcome => outcome.Status == 200);
+        bool fromFailover = computed.Values.Any(static outcome => outcome.FromFailover);
 
-        return Json(status, writer => {
+        return Json(complete ? 200 : 207, complete ? Cached(fromFailover) : [], writer => {
             writer.WriteStartArray();
 
             foreach (string selection in selections)
@@ -117,7 +143,7 @@ internal sealed class ChartsApi(IQuoteService quoteFeed)
             }
 
             writer.WriteEndArray();
-        }) with { FromFailover = computed.Values.Any(static outcome => outcome.FromFailover) };
+        });
     }
 
     private async Task<Outcome> RunSelection(string selection, CancellationToken ct)
@@ -192,10 +218,36 @@ internal sealed class ChartsApi(IQuoteService quoteFeed)
             yield return split < 0 ? new(Decode(pair), string.Empty) : new(Decode(pair[..split]), Decode(pair[(split + 1)..]));
         }
 
-        static string Decode(string text) => Uri.UnescapeDataString(text.Replace('+', ' '));
+        static string Decode(string text)
+        {
+            return Uri.UnescapeDataString(text.Replace('+', ' '));
+        }
     }
 
-    private static ApiResponse Json(int status, Action<Utf8JsonWriter> write)
+    /// <summary>
+    /// The caching headers of a successful answer. One computed from the failover dataset is
+    /// <c>no-store</c>: it stands in for data the API could not read, and the edge Worker's
+    /// shared tier would otherwise keep serving it while the stored quotes stay unchanged.
+    /// </summary>
+    /// <remarks>
+    /// <c>Vary: Origin</c> is required because a host adds a per-origin
+    /// <c>Access-Control-Allow-Origin</c>. Without it, a cache keyed by URL alone serves one
+    /// site's copy to a sibling site, which then fails the browser's CORS check
+    /// (facioquo/stock-charts#517).
+    /// </remarks>
+    /// <param name="fromFailover">Whether any quotes behind the answer are the failover dataset.</param>
+    private Dictionary<string, string> Cached(bool fromFailover)
+        => fromFailover
+            ? new() { ["Cache-Control"] = "no-store" }
+            : new() {
+                ["Cache-Control"] = $"public, max-age={(int)cacheDuration.TotalSeconds}",
+                ["Vary"] = "Origin"
+            };
+
+    private static ApiResponse Text(int status, string message)
+        => new(status, Encoding.UTF8.GetBytes(message), new Dictionary<string, string> { ["Content-Type"] = text });
+
+    private static ApiResponse Json(int status, Dictionary<string, string> headers, Action<Utf8JsonWriter> write)
     {
         ArrayBufferWriter<byte> buffer = new();
 
@@ -204,7 +256,8 @@ internal sealed class ChartsApi(IQuoteService quoteFeed)
             write(writer);
         }
 
-        return new ApiResponse(status, "application/json; charset=utf-8", buffer.WrittenMemory);
+        headers["Content-Type"] = json;
+        return new ApiResponse(status, buffer.WrittenMemory, headers);
     }
 
     private static void WriteRows(Utf8JsonWriter writer, object[] rows)

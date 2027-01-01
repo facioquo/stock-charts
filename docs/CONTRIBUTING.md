@@ -116,6 +116,7 @@ stock-charts/          # Root
 ├── pnpm-workspace.yaml # pnpm workspace definition
 ├── web/               # React + Vite frontend
 └── server/            # Backend
+    ├── WebApi.Core/   # Indicator routes and calculations
     ├── WebApi/        # .NET indicator API (runs as a container)
     └── edge/          # Cloudflare Worker: caching/CORS front door + quote refresh cron
 ```

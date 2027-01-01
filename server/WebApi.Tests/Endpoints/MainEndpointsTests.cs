@@ -1,42 +1,34 @@
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Moq;
-using WebApi.Controllers;
 
 namespace WebApi.Tests.Endpoints;
 
 /// <summary>
-/// Unit tests for Main controller endpoints.
-/// Tests endpoint initialization and basic functionality.
+/// The quotes, catalog, and indicator routes, requested through the API's HTTP endpoint.
 /// </summary>
 public class MainEndpointsTests
 {
-    private readonly Mock<IQuoteService> _quoteServiceMock;
-    private readonly Main _controller;
+    private readonly Mock<IQuoteService> _quoteServiceMock = new();
 
-    public MainEndpointsTests()
+    private Task<ApiResponse> Get(string url) => ApiHost.Get(_quoteServiceMock.Object, url);
+
+    private static List<T> Rows<T>(ApiResponse result) => ApiHost.Rows<T>(result);
+
+    [Theory]
+    [InlineData("nope")]
+    [InlineData("indicators/nope")]
+    public async Task Get_UnknownRoute_ReturnsNotFound(string route)
+        => Assert.Equal(404, (await Get(route)).Status);
+
+    [Theory]
+    [InlineData("RSI?lookbackPeriods=abc")]
+    [InlineData("RSI?lookbackPeriods=")]
+    [InlineData("RSI?lookbackPeriods=1.5")]
+    public async Task Get_MalformedParameter_ReturnsBadRequestWithoutCaching(string url)
     {
-        _quoteServiceMock = new Mock<IQuoteService>();
-        _controller = new Main(
-            _quoteServiceMock.Object,
-            Options.Create(new CacheSettings()),
-            Options.Create(new ApiSettings()),
-            Mock.Of<IHostEnvironment>(static e => e.EnvironmentName == Environments.Development),
-            Mock.Of<ILogger<Main>>());
-    }
+        ApiResponse result = await Get(url);
 
-    [Fact]
-    public void Get_ReturnsHealthCheckMessage()
-    {
-        // Act
-        string result = _controller.Get();
-
-        // Assert
-        Assert.NotNull(result);
-        Assert.Contains("functioning", result, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(400, result.Status);
+        Assert.False(result.Headers.ContainsKey("Cache-Control"));
     }
 
     [Fact]
@@ -53,18 +45,12 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Setup HttpContext for the controller
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        IActionResult result = await _controller.GetQuotes();
+        ApiResponse result = await Get("quotes");
 
         // Assert
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        Assert.NotNull(okResult.Value);
+        Assert.Equal(200, result.Status);
+        Assert.False(result.Body.IsEmpty);
     }
 
     [Fact]
@@ -75,22 +61,17 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync([new Bar(DateTime.UtcNow, 100m, 102m, 99m, 101m, 1_000_000)]);
 
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        await _controller.GetQuotes();
+        ApiResponse result = await Get("quotes");
 
         // Assert — these responses are cached `public` AND carry a per-origin
         // Access-Control-Allow-Origin, so they MUST advertise `Vary: Origin`.
         // Without it a shared/browser cache serves one origin's cached copy (ACAO
         // included) to a sibling same-site origin, breaking CORS for the whole
         // max-age window (regression guard for #517).
-        Assert.Contains("Origin", httpContext.Response.Headers.Vary.ToString(), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Origin", result.Headers["Vary"], StringComparison.OrdinalIgnoreCase);
 
-        string cacheControl = httpContext.Response.Headers.CacheControl.ToString();
+        string cacheControl = result.Headers["Cache-Control"];
         Assert.Contains("public", cacheControl, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("max-age", cacheControl, StringComparison.OrdinalIgnoreCase);
     }
@@ -104,16 +85,11 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(QuoteBackup.BackupQuotes);
 
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        await _controller.GetQuotes();
+        ApiResponse result = await Get("quotes");
 
         // Assert — a public entry would outlive the outage in shared caches.
-        Assert.Equal("no-store", httpContext.Response.Headers.CacheControl.ToString());
+        Assert.Equal("no-store", result.Headers["Cache-Control"]);
     }
 
     [Fact]
@@ -124,17 +100,12 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(QuoteBackup.BackupQuotes);
 
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        IActionResult result = await _controller.GetEma(20);
+        ApiResponse result = await Get("EMA?lookbackPeriods=20");
 
         // Assert — still served, just never stored.
-        Assert.IsType<OkObjectResult>(result);
-        Assert.Equal("no-store", httpContext.Response.Headers.CacheControl.ToString());
+        Assert.Equal(200, result.Status);
+        Assert.Equal("no-store", result.Headers["Cache-Control"]);
     }
 
     [Fact]
@@ -149,16 +120,11 @@ public class MainEndpointsTests
                 new Bar(new DateTime(2026, 10, 5, 4, 0, 0, DateTimeKind.Utc), 99m, 101m, 98m, 100m, 900_000)
             ]);
 
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        await _controller.GetQuotes();
+        ApiResponse result = await Get("quotes");
 
         // Assert
-        Assert.Equal("2026-10-06T04:00:00Z", httpContext.Response.Headers["X-Quotes-As-Of"].ToString());
+        Assert.Equal("2026-10-06T04:00:00Z", result.Headers["X-Quotes-As-Of"]);
     }
 
     [Fact]
@@ -169,16 +135,11 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync([new Bar(new DateTime(2018, 12, 31), 100m, 102m, 99m, 101m, 1_000_000)]);
 
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        await _controller.GetQuotes();
+        ApiResponse result = await Get("quotes");
 
         // Assert
-        Assert.Equal("2018-12-31T00:00:00Z", httpContext.Response.Headers["X-Quotes-As-Of"].ToString());
+        Assert.Equal("2018-12-31T00:00:00Z", result.Headers["X-Quotes-As-Of"]);
     }
 
     [Fact]
@@ -189,67 +150,38 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        await _controller.GetQuotes();
+        ApiResponse result = await Get("quotes");
 
         // Assert
-        Assert.False(httpContext.Response.Headers.ContainsKey("X-Quotes-As-Of"));
+        Assert.False(result.Headers.ContainsKey("X-Quotes-As-Of"));
     }
 
     [Fact]
-    public void GetIndicatorCatalog_ReturnsOkResultWithMetadata()
+    public async Task GetIndicatorCatalog_ReturnsOkResultWithMetadata()
     {
-        // Arrange
-        DefaultHttpContext httpContext = new();
-        HttpRequest request = httpContext.Request;
-        request.Scheme = "https";
-        request.Host = new HostString("localhost:5001");
-
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        IActionResult result = _controller.GetIndicatorCatalog();
+        ApiResponse result = await Get("indicators");
 
         // Assert
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        Assert.NotNull(okResult.Value);
+        Assert.Equal(200, result.Status);
+        Assert.False(result.Body.IsEmpty);
     }
 
     [Fact]
-    public void GetIndicatorCatalog_WithPublicBaseUrlConfigured_UsesConfiguredOriginNotRequestHost()
+    public async Task GetIndicatorCatalog_WithPublicBaseUrlConfigured_UsesConfiguredOriginNotRequestHost()
     {
         // Arrange — behind the edge Worker the container only sees its own
         // internal request host, so a configured PublicBaseUrl must win over
         // whatever host the request arrived on.
-        Main controller = new(
-            _quoteServiceMock.Object,
-            Options.Create(new CacheSettings()),
-            Options.Create(new ApiSettings { PublicBaseUrl = "https://charts.stockindicators.dev/" }),
-            Mock.Of<IHostEnvironment>(static e => e.EnvironmentName == Environments.Development),
-            Mock.Of<ILogger<Main>>());
-
-        DefaultHttpContext httpContext = new();
-        HttpRequest request = httpContext.Request;
-        request.Scheme = "http";
-        request.Host = new HostString("internal-container-host:8080");
-
-        controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
+        ApiSettings settings = new() { PublicBaseUrl = "https://charts.stockindicators.dev/" };
 
         // Act
-        IActionResult result = controller.GetIndicatorCatalog();
+        ApiResponse result = await ApiHost.Get(_quoteServiceMock.Object, "indicators", settings);
 
         // Assert
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        List<Models.IndicatorListing> listings = Assert.IsType<IEnumerable<Models.IndicatorListing>>(okResult.Value, exactMatch: false).ToList();
+        Assert.Equal(200, result.Status);
+        List<Models.IndicatorListing> listings = Rows<Models.IndicatorListing>(result);
         Assert.NotEmpty(listings);
         Assert.All(listings, static l => Assert.StartsWith("https://charts.stockindicators.dev/", l.Endpoint, StringComparison.Ordinal));
     }
@@ -263,16 +195,11 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        IActionResult result = await _controller.GetAdl();
+        ApiResponse result = await Get("ADL");
 
         // Assert
-        Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(200, result.Status);
     }
 
     [Fact]
@@ -284,16 +211,11 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        IActionResult result = await _controller.GetAdx(14);
+        ApiResponse result = await Get("ADX?lookbackPeriods=14");
 
         // Assert
-        Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(200, result.Status);
     }
 
     [Fact]
@@ -305,16 +227,11 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        IActionResult result = await _controller.GetRsi(14);
+        ApiResponse result = await Get("RSI?lookbackPeriods=14");
 
         // Assert
-        Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(200, result.Status);
     }
 
     [Fact]
@@ -326,16 +243,11 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        IActionResult result = await _controller.GetMacd(12, 26, 9);
+        ApiResponse result = await Get("MACD?fastPeriods=12&slowPeriods=26&signalPeriods=9");
 
         // Assert
-        Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(200, result.Status);
     }
 
     [Fact]
@@ -347,16 +259,11 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        IActionResult result = await _controller.GetBollingerBands(20, 2.0);
+        ApiResponse result = await Get("BB?lookbackPeriods=20&standardDeviations=2.0");
 
         // Assert
-        Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(200, result.Status);
     }
 
     [Fact]
@@ -368,16 +275,11 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        IActionResult result = await _controller.GetSma(20);
+        ApiResponse result = await Get("SMA?lookbackPeriods=20");
 
         // Assert
-        Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(200, result.Status);
     }
 
     [Fact]
@@ -389,20 +291,15 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        IActionResult result = await _controller.GetVwap();
+        ApiResponse result = await Get("VWAP");
 
         // Assert — anchor is the first of the last limitLast (120) quotes, so the
         // sliced response carries exactly 120 results, every one with a computed
         // (non-null) VWAP. A bare status-code check would let a regression that
         // returns fewer rows or leaks pre-anchor nulls pass silently.
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        List<VwapResult> vwap = Assert.IsType<IEnumerable<VwapResult>>(okResult.Value, exactMatch: false).ToList();
+        Assert.Equal(200, result.Status);
+        List<VwapResult> vwap = Rows<VwapResult>(result);
         Assert.Equal(120, vwap.Count);
         Assert.All(vwap, static r => Assert.NotNull(r.Vwap));
         // Anchor contract: the line must begin at the first candle of the visible
@@ -421,18 +318,13 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act
-        IActionResult result = await _controller.GetVwap();
+        ApiResponse result = await Get("VWAP");
 
         // Assert — fewer quotes than the window means the anchor falls on the
         // first quote, so all 50 rows are visible and every VWAP is computed.
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        List<VwapResult> vwap = Assert.IsType<IEnumerable<VwapResult>>(okResult.Value, exactMatch: false).ToList();
+        Assert.Equal(200, result.Status);
+        List<VwapResult> vwap = Rows<VwapResult>(result);
         Assert.Equal(50, vwap.Count);
         Assert.All(vwap, static r => Assert.NotNull(r.Vwap));
         // With fewer quotes than the window, the anchor falls on the very first quote.
@@ -447,17 +339,12 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        DefaultHttpContext httpContext = new();
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = httpContext
-        };
-
         // Act — should not throw despite empty collection
-        IActionResult result = await _controller.GetVwap();
+        ApiResponse result = await Get("VWAP");
 
         // Assert — empty input is guarded before First(), yielding an empty 200.
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        List<VwapResult> vwap = Assert.IsType<IEnumerable<VwapResult>>(okResult.Value, exactMatch: false).ToList();
+        Assert.Equal(200, result.Status);
+        List<VwapResult> vwap = Rows<VwapResult>(result);
         Assert.Empty(vwap);
     }
 
@@ -471,17 +358,13 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = new DefaultHttpContext()
-        };
-
         // Act
-        IActionResult result = await _controller.GetHl2();
+        ApiResponse result = await Get("HL2");
 
         // Assert — the visible window carries the limitLast slice, every value
         // computed from the expected (high + low) / 2 formula.
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        List<TimeValue> values = Assert.IsType<IEnumerable<TimeValue>>(okResult.Value, exactMatch: false).ToList();
+        Assert.Equal(200, result.Status);
+        List<TimeValue> values = Rows<TimeValue>(result);
         Assert.Equal(120, values.Count);
         Assert.All(values.Zip(sampleQuotes.TakeLast(120)), static pair =>
             Assert.Equal((double)(pair.Second.High + pair.Second.Low) / 2, pair.First.Value, 6));
@@ -496,16 +379,12 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = new DefaultHttpContext()
-        };
-
         // Act
-        IActionResult result = await _controller.GetHlc3();
+        ApiResponse result = await Get("HLC3");
 
         // Assert
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        List<TimeValue> values = Assert.IsType<IEnumerable<TimeValue>>(okResult.Value, exactMatch: false).ToList();
+        Assert.Equal(200, result.Status);
+        List<TimeValue> values = Rows<TimeValue>(result);
         Assert.Equal(120, values.Count);
         Assert.All(values.Zip(sampleQuotes.TakeLast(120)), static pair =>
             Assert.Equal((double)(pair.Second.High + pair.Second.Low + pair.Second.Close) / 3, pair.First.Value, 6));
@@ -520,16 +399,12 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = new DefaultHttpContext()
-        };
-
         // Act
-        IActionResult result = await _controller.GetOc2();
+        ApiResponse result = await Get("OC2");
 
         // Assert
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        List<TimeValue> values = Assert.IsType<IEnumerable<TimeValue>>(okResult.Value, exactMatch: false).ToList();
+        Assert.Equal(200, result.Status);
+        List<TimeValue> values = Rows<TimeValue>(result);
         Assert.Equal(120, values.Count);
         Assert.All(values.Zip(sampleQuotes.TakeLast(120)), static pair =>
             Assert.Equal((double)(pair.Second.Open + pair.Second.Close) / 2, pair.First.Value, 6));
@@ -544,16 +419,12 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = new DefaultHttpContext()
-        };
-
         // Act
-        IActionResult result = await _controller.GetOhl3();
+        ApiResponse result = await Get("OHL3");
 
         // Assert
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        List<TimeValue> values = Assert.IsType<IEnumerable<TimeValue>>(okResult.Value, exactMatch: false).ToList();
+        Assert.Equal(200, result.Status);
+        List<TimeValue> values = Rows<TimeValue>(result);
         Assert.Equal(120, values.Count);
         Assert.All(values.Zip(sampleQuotes.TakeLast(120)), static pair =>
             Assert.Equal((double)(pair.Second.Open + pair.Second.High + pair.Second.Low) / 3, pair.First.Value, 6));
@@ -568,16 +439,12 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = new DefaultHttpContext()
-        };
-
         // Act
-        IActionResult result = await _controller.GetOhlc4();
+        ApiResponse result = await Get("OHLC4");
 
         // Assert
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        List<TimeValue> values = Assert.IsType<IEnumerable<TimeValue>>(okResult.Value, exactMatch: false).ToList();
+        Assert.Equal(200, result.Status);
+        List<TimeValue> values = Rows<TimeValue>(result);
         Assert.Equal(120, values.Count);
         Assert.All(values.Zip(sampleQuotes.TakeLast(120)), static pair =>
             Assert.Equal((double)(pair.Second.Open + pair.Second.High + pair.Second.Low + pair.Second.Close) / 4, pair.First.Value, 6));
@@ -593,17 +460,13 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = new DefaultHttpContext()
-        };
-
         // Act
-        IActionResult result = await _controller.GetGator();
+        ApiResponse result = await Get("GATOR");
 
         // Assert — the catalog exposes upper/lower histograms; confirm the
         // endpoint returns the GatorResult series for the visible window.
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        List<GatorResult> gator = Assert.IsType<IEnumerable<GatorResult>>(okResult.Value, exactMatch: false).ToList();
+        Assert.Equal(200, result.Status);
+        List<GatorResult> gator = Rows<GatorResult>(result);
         Assert.Equal(120, gator.Count);
     }
 
@@ -616,16 +479,12 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = new DefaultHttpContext()
-        };
-
         // Act
-        IActionResult result = await _controller.GetPivotPoints();
+        ApiResponse result = await Get("PIVOT-POINTS");
 
         // Assert
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        List<PivotPointsResult> pivots = Assert.IsType<IEnumerable<PivotPointsResult>>(okResult.Value, exactMatch: false).ToList();
+        Assert.Equal(200, result.Status);
+        List<PivotPointsResult> pivots = Rows<PivotPointsResult>(result);
         Assert.Equal(120, pivots.Count);
     }
 
@@ -638,16 +497,12 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = new DefaultHttpContext()
-        };
-
         // Act — leftSpan, rightSpan, maxTrendPeriods
-        IActionResult result = await _controller.GetPivots(2, 2, 20);
+        ApiResponse result = await Get("PIVOTS?leftSpan=2&rightSpan=2&maxTrendPeriods=20");
 
         // Assert
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        List<PivotsResult> pivots = Assert.IsType<IEnumerable<PivotsResult>>(okResult.Value, exactMatch: false).ToList();
+        Assert.Equal(200, result.Status);
+        List<PivotsResult> pivots = Rows<PivotsResult>(result);
         Assert.Equal(120, pivots.Count);
     }
 
@@ -660,16 +515,12 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = new DefaultHttpContext()
-        };
-
         // Act — maxTrendPeriods must exceed leftSpan; the library throws and the
         // Get<T> helper surfaces it as a 400 rather than a 500.
-        IActionResult result = await _controller.GetPivots(2, 2, 1);
+        ApiResponse result = await Get("PIVOTS?leftSpan=2&rightSpan=2&maxTrendPeriods=1");
 
         // Assert
-        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal(400, result.Status);
     }
 
     [Fact]
@@ -681,16 +532,12 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = new DefaultHttpContext()
-        };
-
         // Act — windowPeriods, offsetPeriods
-        IActionResult result = await _controller.GetRollingPivots(11, 9);
+        ApiResponse result = await Get("ROLLING-PIVOTS?windowPeriods=11&offsetPeriods=9");
 
         // Assert
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        List<RollingPivotsResult> pivots = Assert.IsType<IEnumerable<RollingPivotsResult>>(okResult.Value, exactMatch: false).ToList();
+        Assert.Equal(200, result.Status);
+        List<RollingPivotsResult> pivots = Rows<RollingPivotsResult>(result);
         Assert.Equal(120, pivots.Count);
     }
 
@@ -703,18 +550,14 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = new DefaultHttpContext()
-        };
-
         // Act
-        IActionResult result = await _controller.GetHeikinAshi();
+        ApiResponse result = await Get("HEIKIN-ASHI");
 
         // Assert — rows stay 1:1 with the visible quote window (the client's
         // index-based window slicing depends on it), and every row carries the
         // full OHLC set the candle renderer reads.
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        List<HeikinAshiResult> ha = Assert.IsType<IEnumerable<HeikinAshiResult>>(okResult.Value, exactMatch: false).ToList();
+        Assert.Equal(200, result.Status);
+        List<HeikinAshiResult> ha = Rows<HeikinAshiResult>(result);
         Assert.Equal(120, ha.Count);
         Assert.All(ha, static r => {
             Assert.NotEqual(default, r.Open);
@@ -750,18 +593,14 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = new DefaultHttpContext()
-        };
-
         // Act
-        IActionResult result = await _controller.GetSmaAnalysis(14);
+        ApiResponse result = await Get("SMA-ANALYSIS?lookbackPeriods=14");
 
         // Assert — the response carries all four metrics (sma, mad, mse, mape)
         // for the visible window; the catalog splits them into per-metric
         // listings client-side, so the endpoint itself stays whole.
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
-        List<SmaAnalysisResult> analysis = Assert.IsType<IEnumerable<SmaAnalysisResult>>(okResult.Value, exactMatch: false).ToList();
+        Assert.Equal(200, result.Status);
+        List<SmaAnalysisResult> analysis = Rows<SmaAnalysisResult>(result);
         Assert.Equal(120, analysis.Count);
         Assert.All(analysis, static r => {
             Assert.NotNull(r.Mad);
@@ -779,16 +618,12 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = new DefaultHttpContext()
-        };
-
         // Act — lookbackPeriods below the library minimum surfaces as 400 via
         // the Get<T> helper, not a 500.
-        IActionResult result = await _controller.GetSmaAnalysis(0);
+        ApiResponse result = await Get("SMA-ANALYSIS?lookbackPeriods=0");
 
         // Assert
-        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal(400, result.Status);
     }
 
     [Theory]
@@ -878,15 +713,15 @@ public class MainEndpointsTests
             GenerateSampleQuotes(60, BenchmarkStart));
 
         // Act
-        IActionResult result = indicator switch {
-            "CORRELATION" => await _controller.GetCorrelation(20),
-            "PRS" => await _controller.GetPrs(20),
-            _ => await _controller.GetBeta(20, BetaType.Standard)
+        ApiResponse result = indicator switch {
+            "CORRELATION" => await Get("CORRELATION?lookbackPeriods=20"),
+            "PRS" => await Get("PRS?lookbackPeriods=20"),
+            _ => await Get("BETA?lookbackPeriods=20&type=Standard")
         };
 
         // Assert — the benchmark series is fetched by symbol, not inferred from
         // the default feed.
-        Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(200, result.Status);
         _quoteServiceMock.Verify(
             static q => q.GetQuotes("SPY", It.IsAny<CancellationToken>()),
             Times.Once);
@@ -904,12 +739,12 @@ public class MainEndpointsTests
             GenerateDivergentQuotes(60, BenchmarkStart));
 
         // Act
-        IActionResult result = await _controller.GetCorrelation(20);
+        ApiResponse result = await Get("CORRELATION?lookbackPeriods=20");
 
         // Assert
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(200, result.Status);
         IEnumerable<CorrResult> results
-            = Assert.IsType<IEnumerable<CorrResult>>(okResult.Value, exactMatch: false);
+            = Rows<CorrResult>(result);
 
         List<double> correlations = results
             .Where(static r => r.Correlation is not null)
@@ -932,12 +767,12 @@ public class MainEndpointsTests
             GenerateDivergentQuotes(60, BenchmarkStart));
 
         // Act
-        IActionResult result = await _controller.GetPrs(20);
+        ApiResponse result = await Get("PRS?lookbackPeriods=20");
 
         // Assert
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(200, result.Status);
         IEnumerable<PrsResult> results
-            = Assert.IsType<IEnumerable<PrsResult>>(okResult.Value, exactMatch: false);
+            = Rows<PrsResult>(result);
 
         List<double> percents = results
             .Where(static r => r.PrsPercent is not null)
@@ -957,12 +792,12 @@ public class MainEndpointsTests
             GenerateDivergentQuotes(60, BenchmarkStart));
 
         // Act
-        IActionResult result = await _controller.GetBeta(20, BetaType.Standard);
+        ApiResponse result = await Get("BETA?lookbackPeriods=20&type=Standard");
 
         // Assert
-        OkObjectResult okResult = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(200, result.Status);
         IEnumerable<BetaResult> results
-            = Assert.IsType<IEnumerable<BetaResult>>(okResult.Value, exactMatch: false);
+            = Rows<BetaResult>(result);
 
         List<double> betas = results
             .Where(static r => r.Beta is not null)
@@ -987,16 +822,15 @@ public class MainEndpointsTests
         SetupBenchmarkQuotes(GenerateSampleQuotes(60, BenchmarkStart), []);
 
         // Act
-        IActionResult result = indicator switch {
-            "CORRELATION" => await _controller.GetCorrelation(20),
-            "PRS" => await _controller.GetPrs(20),
-            _ => await _controller.GetBeta(20, BetaType.Standard)
+        ApiResponse result = indicator switch {
+            "CORRELATION" => await Get("CORRELATION?lookbackPeriods=20"),
+            "PRS" => await Get("PRS?lookbackPeriods=20"),
+            _ => await Get("BETA?lookbackPeriods=20&type=Standard")
         };
 
         // Assert — 503, because both chart clients treat 5xx as transient and
         // fall back to their stale cache, where a 4xx surfaces as an error.
-        ObjectResult objectResult = Assert.IsType<ObjectResult>(result);
-        Assert.Equal(StatusCodes.Status503ServiceUnavailable, objectResult.StatusCode);
+        Assert.Equal(503, result.Status);
     }
 
     // The shared helper translates the library's ArgumentOutOfRangeException
@@ -1013,14 +847,14 @@ public class MainEndpointsTests
             GenerateDivergentQuotes(60, BenchmarkStart));
 
         // Act
-        IActionResult result = indicator switch {
-            "CORRELATION" => await _controller.GetCorrelation(0),
-            "PRS" => await _controller.GetPrs(0),
-            _ => await _controller.GetBeta(0, BetaType.Standard)
+        ApiResponse result = indicator switch {
+            "CORRELATION" => await Get("CORRELATION?lookbackPeriods=0"),
+            "PRS" => await Get("PRS?lookbackPeriods=0"),
+            _ => await Get("BETA?lookbackPeriods=0&type=Standard")
         };
 
         // Assert
-        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal(400, result.Status);
     }
 
     // Wires the default feed and the "SPY" benchmark feed to separate datasets.
@@ -1033,10 +867,6 @@ public class MainEndpointsTests
         _quoteServiceMock
             .Setup(static q => q.GetQuotes("SPY", It.IsAny<CancellationToken>()))
             .ReturnsAsync(benchmark);
-
-        _controller.ControllerContext = new ControllerContext {
-            HttpContext = new DefaultHttpContext()
-        };
     }
 
     // Fixed so the evaluated and benchmark series carry identical timestamps;

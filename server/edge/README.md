@@ -79,7 +79,8 @@ in the scheduled invocation's logs to confirm runs.
 The Worker refuses any path the API does not serve with a `404` before the cache, the rate limiter,
 or the container, so scanners probing paths like `/wp-login.php` never wake the container. The API's
 fixed routes match without regard to case; indicator routes must be the catalog's uppercase ids.
-`src/routes.spec.ts` checks every `[HttpGet]` route in the controller passes.
+`src/routes.spec.ts` checks that every route in the API's
+[route table](../WebApi.Core/Services/IndicatorRoutes.cs) passes.
 
 `/robots.txt` is answered at the edge and disallows everything. The API serves chart data, not
 pages, so crawlers have nothing to index there.

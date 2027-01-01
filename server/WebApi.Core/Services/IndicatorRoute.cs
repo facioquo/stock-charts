@@ -40,6 +40,7 @@ internal sealed class IndicatorRoute(Delegate calculate)
         return true;
     }
 
+    /// <summary>Runs the calculation over bound arguments.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The library refused an argument.</exception>
     internal IEnumerable<object> Calculate(IReadOnlyList<Bar> quotes, IReadOnlyList<Bar>? market, object?[] arguments)
     {
