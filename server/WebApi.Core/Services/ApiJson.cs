@@ -7,7 +7,7 @@ namespace WebApi.Services;
 
 /// <summary>
 /// Source-generated JSON for the catalog. The library's own context covers bars and results, so
-/// the WebAssembly build needs no reflection.
+/// the WebAssembly build needs no reflection-based JSON.
 /// </summary>
 [JsonSerializable(typeof(List<IndicatorListing>))]
 internal sealed partial class ApiJson : JsonSerializerContext
