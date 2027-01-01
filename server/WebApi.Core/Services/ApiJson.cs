@@ -1,105 +1,20 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace WebApi.Services;
 
 /// <summary>
-/// Source-generated JSON for everything the API returns, so the WebAssembly build needs no
-/// reflection over types its trimmer removes.
+/// Source-generated JSON for the catalog. The library's own context covers bars and results, so
+/// the WebAssembly build needs no reflection.
 /// </summary>
-[JsonSerializable(typeof(AdlResult))]
-[JsonSerializable(typeof(AdxResult))]
-[JsonSerializable(typeof(AlligatorResult))]
-[JsonSerializable(typeof(AlmaResult))]
-[JsonSerializable(typeof(AroonResult))]
-[JsonSerializable(typeof(AtrResult))]
-[JsonSerializable(typeof(AtrStopResult))]
-[JsonSerializable(typeof(AwesomeResult))]
-[JsonSerializable(typeof(BetaResult))]
-[JsonSerializable(typeof(BollingerBandsResult))]
-[JsonSerializable(typeof(BopResult))]
-[JsonSerializable(typeof(CandleResult))]
-[JsonSerializable(typeof(CciResult))]
-[JsonSerializable(typeof(ChaikinOscResult))]
-[JsonSerializable(typeof(ChandelierResult))]
-[JsonSerializable(typeof(ChopResult))]
-[JsonSerializable(typeof(CmfResult))]
-[JsonSerializable(typeof(CmoResult))]
-[JsonSerializable(typeof(ConnorsRsiResult))]
-[JsonSerializable(typeof(CorrResult))]
-[JsonSerializable(typeof(DemaResult))]
-[JsonSerializable(typeof(DonchianResult))]
-[JsonSerializable(typeof(DpoResult))]
-[JsonSerializable(typeof(DynamicResult))]
-[JsonSerializable(typeof(ElderRayResult))]
-[JsonSerializable(typeof(EmaResult))]
-[JsonSerializable(typeof(EpmaResult))]
-[JsonSerializable(typeof(FcbResult))]
-[JsonSerializable(typeof(FisherTransformResult))]
-[JsonSerializable(typeof(ForceIndexResult))]
-[JsonSerializable(typeof(FractalResult))]
-[JsonSerializable(typeof(GatorResult))]
-[JsonSerializable(typeof(HeikinAshiResult))]
-[JsonSerializable(typeof(HmaResult))]
-[JsonSerializable(typeof(HtlResult))]
-[JsonSerializable(typeof(HurstResult))]
-[JsonSerializable(typeof(IchimokuResult))]
-[JsonSerializable(typeof(KamaResult))]
-[JsonSerializable(typeof(KeltnerResult))]
-[JsonSerializable(typeof(KvoResult))]
-[JsonSerializable(typeof(MaEnvelopeResult))]
-[JsonSerializable(typeof(MacdResult))]
-[JsonSerializable(typeof(MamaResult))]
-[JsonSerializable(typeof(MfiResult))]
-[JsonSerializable(typeof(ObvResult))]
-[JsonSerializable(typeof(ParabolicSarResult))]
-[JsonSerializable(typeof(PivotPointsResult))]
-[JsonSerializable(typeof(PivotsResult))]
-[JsonSerializable(typeof(PmoResult))]
-[JsonSerializable(typeof(PrsResult))]
-[JsonSerializable(typeof(PvoResult))]
-[JsonSerializable(typeof(RocResult))]
-[JsonSerializable(typeof(RocWbResult))]
-[JsonSerializable(typeof(RollingPivotsResult))]
-[JsonSerializable(typeof(RsiResult))]
-[JsonSerializable(typeof(SlopeResult))]
-[JsonSerializable(typeof(SmaAnalysisResult))]
-[JsonSerializable(typeof(SmaResult))]
-[JsonSerializable(typeof(SmiResult))]
-[JsonSerializable(typeof(SmmaResult))]
-[JsonSerializable(typeof(StarcBandsResult))]
-[JsonSerializable(typeof(StcResult))]
-[JsonSerializable(typeof(StdDevChannelsResult))]
-[JsonSerializable(typeof(StdDevResult))]
-[JsonSerializable(typeof(StochResult))]
-[JsonSerializable(typeof(StochRsiResult))]
-[JsonSerializable(typeof(SuperTrendResult))]
-[JsonSerializable(typeof(T3Result))]
-[JsonSerializable(typeof(TemaResult))]
-[JsonSerializable(typeof(TimeValue))]
-[JsonSerializable(typeof(TrResult))]
-[JsonSerializable(typeof(TrixResult))]
-[JsonSerializable(typeof(TsiResult))]
-[JsonSerializable(typeof(UlcerIndexResult))]
-[JsonSerializable(typeof(UltimateResult))]
-[JsonSerializable(typeof(VolatilityStopResult))]
-[JsonSerializable(typeof(VortexResult))]
-[JsonSerializable(typeof(VwapResult))]
-[JsonSerializable(typeof(VwmaResult))]
-[JsonSerializable(typeof(WilliamsResult))]
-[JsonSerializable(typeof(WmaResult))]
-[JsonSerializable(typeof(ZigZagResult))]
-[JsonSerializable(typeof(List<Bar>))]
 [JsonSerializable(typeof(List<IndicatorListing>))]
 internal sealed partial class ApiJson : JsonSerializerContext
 {
     /// <summary>The naming and escaping ASP.NET Core's JSON formatter uses.</summary>
-    internal static readonly ApiJson Web = new(new JsonSerializerOptions(JsonSerializerDefaults.Web) {
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
-    });
+    internal static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web) {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        TypeInfoResolver = JsonTypeInfoResolver.Combine(new ApiJson(), IndicatorJsonContext.Default)
+    };
 }
-
-/// <summary>Reads the stored quote dataset, whose keys are PascalCase.</summary>
-[JsonSerializable(typeof(List<Bar>))]
-internal sealed partial class QuoteJson : JsonSerializerContext;

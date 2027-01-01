@@ -109,7 +109,7 @@ public partial class QuoteService(
             return null;
         }
 
-        List<Bar>? quotes = await JsonSerializer.DeserializeAsync(stream, QuoteJson.Default.ListBar, ct);
+        IReadOnlyList<Bar>? quotes = await JsonSerializer.DeserializeAsync(stream, IndicatorJsonContext.Default.IReadOnlyListBar, ct);
 
         if (quotes is null || quotes.Count == 0)
         {
