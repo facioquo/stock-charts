@@ -1,0 +1,33 @@
+# Temporary: step 1 of facioquo/stock-charts#760. Deploys a Worker with no public route.
+name: Wasm probe
+
+on:
+  push:
+    branches: ["claude/project-thread-dfbdlz"]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.x"
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+          save-cache: false
+          require-lockfile: true
+      - run: dotnet workload install wasm-tools
+      - run: dotnet publish server/WebApi.Wasm -c Release -o out
+      - run: node server/edge/probe/pack.mjs out/wwwroot/_framework server/edge/probe/dotnet
+      - run: pnpm --filter @stock-charts/edge exec wrangler deploy -c probe/wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
