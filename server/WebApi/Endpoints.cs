@@ -32,7 +32,7 @@ internal static partial class Endpoints
 
         if (string.IsNullOrWhiteSpace(baseUrl))
         {
-            if (!environment.IsDevelopment() && request.Path.StartsWithSegments("/indicators", out PathString rest) && !rest.HasValue)
+            if (!environment.IsDevelopment() && string.Equals(request.Path.Value?.Trim('/'), "indicators", StringComparison.OrdinalIgnoreCase))
             {
                 LogPublicBaseUrlMissing(logger, request.Scheme, request.Host.ToString());
             }
@@ -63,4 +63,7 @@ internal static partial class Endpoints
         Message = "Api:PublicBaseUrl is not configured; the indicator catalog is falling back to "
             + "the request-derived origin {Scheme}://{Host}, which may be unreachable behind the edge Worker.")]
     private static partial void LogPublicBaseUrlMissing(ILogger logger, string scheme, string host);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Batch selection {Selection} failed")]
+    internal static partial void LogSelectionFailed(ILogger logger, string selection, Exception exception);
 }

@@ -71,7 +71,7 @@ public class BatchEndpointTests
     public async Task Batch_OptsOutOfTheOutputCache()
     {
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
-        builder.Services.AddSingleton(new ChartsApi(_quoteService.Object, TimeSpan.Zero));
+        builder.Services.AddSingleton(new ChartsApi(_quoteService.Object, TimeSpan.Zero, static (_, _) => { }));
         await using WebApplication app = builder.Build();
         app.MapCharts();
 
@@ -202,6 +202,19 @@ public class BatchEndpointTests
 
         Assert.Equal(207, result.Status);
         Assert.Equal([200, 500, 200], Statuses(result));
+    }
+
+    [Fact]
+    public async Task Batch_ReportsAThrowingSelectionWithoutItsControlCharacters()
+    {
+        List<string> failed = [];
+
+        _ = await ApiHost.Get(
+            _quoteService.Object,
+            "indicators/batch?s=ALLIGATOR%3FjawPeriods%3D13%26jawOffset%3D2147483647%26teethPeriods%3D8%26teethOffset%3D5%26lipsPeriods%3D5%26lipsOffset%3D3%26x%3D%0D%0Aforged",
+            onSelectionFailed: (selection, _) => failed.Add(selection));
+
+        Assert.EndsWith("&x=forged", Assert.Single(failed));
     }
 
     [Fact]

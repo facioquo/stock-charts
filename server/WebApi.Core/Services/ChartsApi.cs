@@ -10,7 +10,8 @@ namespace WebApi.Services;
 /// </summary>
 /// <param name="quoteFeed">Supplies the quotes each calculation reads.</param>
 /// <param name="cacheDuration">How long a successful answer may be cached.</param>
-public sealed class ChartsApi(IQuoteService quoteFeed, TimeSpan cacheDuration)
+/// <param name="onSelectionFailed">Logs a batch selection that threw, which the answer reports without detail.</param>
+public sealed class ChartsApi(IQuoteService quoteFeed, TimeSpan cacheDuration, Action<string, Exception> onSelectionFailed)
 {
     /// <summary>
     /// The newest bar a <c>quotes</c> answer carries, so a client or operator can tell a
@@ -163,7 +164,8 @@ public sealed class ChartsApi(IQuoteService quoteFeed, TimeSpan cacheDuration)
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // One selection's failure must not discard its valid neighbours.
-            Console.Error.WriteLine($"Batch selection '{selection}' failed: {ex}");
+            // Control characters would let a caller forge log lines.
+            onSelectionFailed(string.Concat(selection.Where(static c => !char.IsControl(c))), ex);
             return new Outcome(500, null, "The indicator could not be calculated.");
         }
     }

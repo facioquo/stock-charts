@@ -40,7 +40,7 @@ stock-charts/
 │       ├── backing-api.yml   # Published HTTP contract for a self-hosted data source
 │       └── llms.md           # Agent guide; built to dist/llms.txt
 ├── server/                   # Backend
-│   ├── WebApi.Core/          # Indicator routes, batch, and catalog, free of ASP.NET Core
+│   ├── WebApi.Core/          # Indicator routes, batch, and catalog, with no web framework
 │   │   ├── Models/           # Data models
 │   │   └── Services/         # Route table, calculations, and responses
 │   ├── WebApi/               # ASP.NET Core host for WebApi.Core, for local development

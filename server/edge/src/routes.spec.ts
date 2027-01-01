@@ -60,6 +60,14 @@ describe("isApiRoute", () => {
     expect(routes.filter((route) => !isApiRoute(route))).toEqual([]);
   });
 
+  it("accepts every fixed route the API maps", () => {
+    const source = readFileSync(endpointsPath, "utf8");
+    const routes = [...source.matchAll(/"(\/[a-z/]*)"/g)].map((match) => match.at(1) ?? "");
+
+    expect(routes).toEqual(expect.arrayContaining(["/", "/quotes", "/indicators"]));
+    expect(routes.filter((route) => !isApiRoute(route))).toEqual([]);
+  });
+
   it("answers / with the same health message the API returns", () => {
     expect(readFileSync(endpointsPath, "utf8")).toContain(`"${HEALTH_TEXT}"`);
   });
