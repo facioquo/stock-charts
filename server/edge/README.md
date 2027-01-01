@@ -26,7 +26,7 @@ It has two responsibilities:
 
 `pnpm run edge:build-api` ([../../scripts/build-edge-api.ts](../../scripts/build-edge-api.ts)) publishes `WebApi.Wasm` and edits the .NET loader, which assumes a browser or Node.js, so it starts in a Worker. The build fails when an edit no longer matches, which a new .NET SDK can cause.
 
-An isolate starts the runtime on its first cache miss and keeps it. Each miss asks R2 for both quote datasets with the last etag it saw, so a changed dataset is used at once and an unchanged one is not read again. A missing or malformed dataset is replaced by the API's bundled backup. When R2 cannot be read, the isolate answers from the quotes it already has. Both kinds of answer are `no-store`.
+An isolate starts the runtime on its first cache miss and keeps it. Each miss asks R2 for both quote datasets with the last etag it saw, so a changed dataset is used at once and an unchanged one is not read again. The API's bundled backup replaces a missing or malformed QQQ dataset. SPY has no backup, so without it the indicators that compare against it answer 503. When R2 cannot be read, the isolate answers from the quotes it already has. Answers from the backup or from unchecked quotes are `no-store`.
 
 A runtime that fails is discarded, and the next miss starts a new one.
 

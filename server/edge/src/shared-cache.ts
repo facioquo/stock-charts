@@ -30,9 +30,9 @@ export function maxAgeMs(cacheControl: string | null): number | null {
  *
  * An entry computed at least two `maxAge` windows after the newest dataset
  * change is provably computed from the current data, and gets a full window
- * each time it is served. The API caches quotes in memory, and computed
- * responses in its output cache, for `maxAge` each, so a response can reflect
- * quotes read up to two windows before it was computed. Any other entry is
+ * each time it is served. The container build of the API caches quotes in
+ * memory, and computed responses in its output cache, for `maxAge` each, so its
+ * response can reflect quotes read up to two windows before. Any other entry is
  * served only for what remains of its own window, as the per-location cache
  * would serve it.
  */
