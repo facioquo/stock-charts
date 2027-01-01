@@ -43,7 +43,7 @@ stock-charts/
 │   ├── WebApi.Core/          # Indicator routes, batch, and catalog, with no web framework
 │   │   ├── Models/           # Data models
 │   │   └── Services/         # Route table, calculations, and responses
-│   ├── WebApi/               # ASP.NET Core host for WebApi.Core
+│   ├── WebApi/               # HTTP host for WebApi.Core
 │   ├── WebApi.Tests/         # xUnit tests for the Web API
 │   ├── edge/                 # Cloudflare Worker: caching/CORS front door + quote refresh cron
 │   ├── Dockerfile            # Container image for the Web API
