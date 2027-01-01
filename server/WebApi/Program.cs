@@ -112,7 +112,14 @@ services.AddHttpClient(HttpQuoteStore.HttpClientName, client => {
 // Add application services
 services.AddSingleton<IQuoteStore, HttpQuoteStore>();
 services.AddSingleton<IQuoteService, QuoteService>();
-services.AddSingleton(provider => new ChartsApi(provider.GetRequiredService<IQuoteService>(), cacheSettings.Duration));
+services.AddSingleton(provider => {
+    ILogger<ChartsApi> logger = provider.GetRequiredService<ILogger<ChartsApi>>();
+
+    return new ChartsApi(
+        provider.GetRequiredService<IQuoteService>(),
+        cacheSettings.Duration,
+        (selection, exception) => Endpoints.LogSelectionFailed(logger, selection, exception));
+});
 
 // Build application
 WebApplication app = builder.Build();

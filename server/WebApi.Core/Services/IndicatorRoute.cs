@@ -69,7 +69,8 @@ internal sealed class IndicatorRoute(Delegate calculate)
 
         if (type == typeof(decimal))
         {
-            bool valid = decimal.TryParse(text ?? "0", NumberStyles.Number, CultureInfo.InvariantCulture, out decimal number);
+            bool valid = decimal.TryParse(
+                text ?? "0", NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out decimal number);
             value = number;
             return valid;
         }

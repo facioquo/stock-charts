@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Moq;
 
 namespace WebApi.Tests.Endpoints;
@@ -155,6 +156,50 @@ public class MainEndpointsTests
 
         // Assert
         Assert.False(result.Headers.ContainsKey("X-Quotes-As-Of"));
+    }
+
+    [Fact]
+    public async Task EveryCatalogIndicator_AnswersItsDefaultParameters()
+    {
+        _quoteServiceMock.Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>())).ReturnsAsync(QuoteBackup.BackupQuotes);
+        _quoteServiceMock.Setup(static q => q.GetQuotes("SPY", It.IsAny<CancellationToken>())).ReturnsAsync(QuoteBackup.BackupQuotes);
+
+        foreach (Models.IndicatorListing listing in Metadata.IndicatorListing(string.Empty))
+        {
+            string query = string.Join('&', listing.Parameters.Select(static p => FormattableString.Invariant($"{p.ParamName}={p.DefaultValue}")));
+            ApiResponse result = await Get($"{listing.Endpoint.Trim('/')}?{query}");
+
+            Assert.True(result.Status == 200, $"{listing.Uiid} answered {result.Status}");
+            Assert.NotEmpty(Rows<object>(result));
+        }
+    }
+
+    [Theory]
+    [InlineData("1e1")]
+    [InlineData("10.0")]
+    public async Task GetZigZag_ReadsADecimalInAnyForm(string percentChange)
+    {
+        _quoteServiceMock.Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>())).ReturnsAsync(QuoteBackup.BackupQuotes);
+
+        ApiResponse expected = await Get("ZIGZAG-CLOSE?percentChange=10");
+        ApiResponse result = await Get($"ZIGZAG-CLOSE?percentChange={percentChange}");
+
+        Assert.Equal(200, result.Status);
+        Assert.Equal(expected.Body.ToArray(), result.Body.ToArray());
+    }
+
+    [Theory]
+    [InlineData("indicators", 1)]
+    [InlineData("INDICATORS/", 1)]
+    [InlineData("indicators/batch", 0)]
+    public async Task GetIndicatorCatalog_WithoutPublicBaseUrlInProduction_Warns(string url, int warnings)
+    {
+        Mock<ILogger<ChartsApi>> logger = new();
+        logger.Setup(static l => l.IsEnabled(LogLevel.Warning)).Returns(true);
+
+        _ = await ApiHost.Get(_quoteServiceMock.Object, url, productionLogger: logger.Object);
+
+        Assert.Equal(warnings, logger.Invocations.Count(static call => call.Method.Name == nameof(ILogger.Log)));
     }
 
     [Fact]
