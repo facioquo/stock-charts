@@ -1,12 +1,12 @@
 /**
  * Shared response cache in R2, checked after the per-location Worker cache
- * misses and before the container is woken.
+ * misses and before the response is computed.
  *
  * `caches.default` is local to each Cloudflare location, so the same chart
- * request from forty locations would otherwise wake the container forty times.
+ * request from forty locations would otherwise be computed forty times.
  * One entry here serves every location, and it stays valid for as long as the
  * quote datasets it was computed from stay unchanged, so overnight, after the
- * close, and over weekends a repeat request is served without the container.
+ * close, and over weekends a repeat request is served without computing it.
  */
 
 import type { Env } from "./env";

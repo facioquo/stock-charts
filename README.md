@@ -24,7 +24,7 @@ This repo and charting tool is primarily intended to demonstrate the [Stock Indi
   - **Linux**: Corepack (`corepack enable && corepack prepare pnpm --activate`)
 - [.NET SDK](https://dotnet.microsoft.com/download/dotnet) (v11.0 or later)
 - [Visual Studio Code](https://code.visualstudio.com/) (recommended) or [Visual Studio](http://visualstudio.com)
-- [Docker](https://docs.docker.com/get-started/get-docker/) - _optional_, only to run the API in its deployment container via `pnpm run edge:dev`
+- .NET WebAssembly tools (`dotnet workload install wasm-tools`) - _optional_, only to run the API as deployed via `pnpm run edge:dev`
 
 After installing the prerequisites above, run `pnpm install` from the repository root.
 
@@ -52,8 +52,8 @@ a bundled backup dataset, so charts render on a fresh clone. That dataset covers
 only, so the three endpoints that compare against a second security — beta, correlation, and price
 relative strength — report 503 until a real quote host is configured.
 
-To exercise the API exactly as it is deployed — inside its container, behind the caching/CORS
-Worker — run `pnpm run edge:dev` (requires Docker) and point the site at <http://localhost:8787>
+To exercise the API exactly as it is deployed — compiled to WebAssembly, inside the caching/CORS
+Worker — run `pnpm run edge:dev` (requires the .NET WebAssembly tools) and point the site at <http://localhost:8787>
 with `VITE_API_URL`. See [server/edge/README.md](server/edge/README.md).
 
 ## Financial charts

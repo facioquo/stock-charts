@@ -26,7 +26,7 @@ If you're using AI coding agents (GitHub Copilot, Claude, etc.), refer to [AGENT
   - **Linux**: Corepack (`corepack enable && corepack prepare pnpm --activate`)
 - [.NET SDK](https://dotnet.microsoft.com/download/dotnet) (v11.0 or later)
 - [Visual Studio Code](https://code.visualstudio.com/) (recommended) or [Visual Studio](http://visualstudio.com)
-- [Docker](https://docs.docker.com/get-started/get-docker/) - _optional_, only to run the API in its deployment container via `pnpm run edge:dev`
+- .NET WebAssembly tools (`dotnet workload install wasm-tools`) - _optional_, only to run the API as deployed via `pnpm run edge:dev`
 
 ### Installation
 
@@ -96,11 +96,11 @@ falls back to a bundled backup dataset, so a fresh clone renders charts immediat
 
 ### Running the API as deployed
 
-In production the API runs as a container behind a Cloudflare Worker that owns caching and CORS.
-To reproduce that locally (requires Docker):
+In production the API runs as WebAssembly inside a Cloudflare Worker that owns caching and CORS.
+To reproduce that locally (requires `dotnet workload install wasm-tools`):
 
 ```bash
-pnpm run edge:dev   # Worker + API container on http://localhost:8787
+pnpm run edge:dev   # Worker and API on http://localhost:8787
 ```
 
 See [server/edge/README.md](../server/edge/README.md) for the full local workflow, the R2 dataset
@@ -117,8 +117,9 @@ stock-charts/          # Root
 ├── web/               # React + Vite frontend
 └── server/            # Backend
     ├── WebApi.Core/   # Indicator routes and calculations
-    ├── WebApi/        # .NET indicator API (runs as a container)
-    └── edge/          # Cloudflare Worker: caching/CORS front door + quote refresh cron
+    ├── WebApi/        # ASP.NET Core host for local development
+    ├── WebApi.Wasm/   # WebAssembly build the Worker runs
+    └── edge/          # Cloudflare Worker: serves the API + quote refresh cron
 ```
 
 Available pnpm scripts are in `package.json`. Key scripts:

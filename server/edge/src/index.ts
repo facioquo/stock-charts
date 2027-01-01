@@ -1,10 +1,11 @@
 import { getContainer } from "@cloudflare/containers";
 
+import { compute } from "./compute";
 import { ApiContainer } from "./container";
 import { applyCors, preflightResponse, resolveAllowedOrigin, stripCors } from "./cors";
 import type { Env } from "./env";
 import { isStale, refreshQuotes } from "./quotes";
-import { HEALTH_TEXT, isApiRoute, ROBOTS_TXT } from "./routes";
+import { HEALTH_TEXT, isApiRoute, MAX_BATCH_SELECTIONS, ROBOTS_TXT } from "./routes";
 import { readShared, sharedKey, writeShared } from "./shared-cache";
 
 export { ApiContainer };
@@ -24,13 +25,7 @@ const INSTANCE = "api";
 const CACHE_STATUS = "x-edge-cache";
 
 /**
- * The most selections one batch request may carry. Asserted against
- * `server/batch.contract.json`, which the API and both clients check too.
- */
-export const MAX_BATCH_SELECTIONS = 20;
-
-/**
- * Selections a request asks the container to compute: one per `s` query key,
+ * Selections a request asks the API to compute: one per `s` query key,
  * else one. Counted by key, whatever the path, and case-insensitively, because
  * ASP.NET binds query keys without regard to case and decodes the path; no
  * indicator route takes a parameter named `s`.
@@ -51,7 +46,7 @@ const QUOTES_AS_OF = "x-quotes-as-of";
 /**
  * Logs a `/quotes` response whose dataset has stopped advancing. This is the
  * check that still fires when the scheduled refresh never runs at all, which
- * the refresh's own check cannot see. Runs on container responses and shared
+ * the refresh's own check cannot see. Runs on computed responses and shared
  * cache hits, never on per-location hits, so each location logs at most once
  * per cache window.
  */
@@ -100,7 +95,7 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const allowedOrigin = resolveAllowedOrigin(request.headers.get("Origin"), env.ALLOWED_ORIGINS);
 
-    // Preflight is answered here; the container stays asleep.
+    // Preflight is answered here, without running the API.
     if (request.method === "OPTIONS") {
       return preflightResponse(allowedOrigin);
     }
@@ -129,7 +124,7 @@ export default {
     }
 
     // Refused before the cache and the rate limiter: a path the API does not
-    // serve would only reach its 404 by waking the container.
+    // serve would only reach its 404 by running the API.
     if (!isApiRoute(pathname)) {
       const unknown = new Response("Not found", { status: 404 });
       applyCors(unknown.headers, allowedOrigin);
@@ -156,7 +151,7 @@ export default {
 
     // The shared R2 tier serves every location from one compute, and keeps
     // serving it while the quotes are unchanged. A failed read is not fatal:
-    // the request falls through to the container as it would on a miss.
+    // the request is computed as it would be on a miss.
     const sharedCacheKey = await sharedKey(url, env.CF_VERSION_METADATA.id);
     const now = Date.now();
     let shared: Response | undefined;
@@ -169,7 +164,7 @@ export default {
 
     if (shared !== undefined) {
       // Checked here too: while the quotes stop changing, shared entries stay
-      // valid and the container is never asked, so a stalled refresh would
+      // valid and the API is never asked, so a stalled refresh would
       // otherwise go unreported.
       reportStaleQuotes(shared);
       let body = shared.body;
@@ -193,10 +188,9 @@ export default {
     }
 
     // Rate-limit only the cache-miss path: cached serves are effectively free,
-    // but every miss below wakes the billable container, and unique query
-    // strings can bypass the cache at will. Legitimate chart loads make ~10
-    // uncached requests; sustained cache-busting gets a 429 instead of
-    // compute time.
+    // but every miss below costs compute time, and unique query strings can
+    // bypass the cache at will. Legitimate chart loads make ~10 uncached
+    // requests; sustained cache-busting gets a 429.
     // A batch spends one token per selection, so it costs what the same
     // selections cost as separate requests.
     const selections = selectionCount(url);
@@ -231,17 +225,20 @@ export default {
     let upstream: Response;
 
     try {
-      upstream = await getContainer(env.API, INSTANCE).fetch(upstreamRequest(request));
+      upstream =
+        env.API_HOST === "container"
+          ? await getContainer(env.API, INSTANCE).fetch(upstreamRequest(request))
+          : await compute(url, env, ctx);
     } catch (error) {
-      // Without CORS headers here, a container that failed to start surfaces in
-      // the browser as an opaque CORS error rather than the actual fault.
-      console.error("Container request failed", error);
+      // Without CORS headers here, an API that failed to start surfaces in the
+      // browser as an opaque CORS error rather than the actual fault.
+      console.error("API request failed", error);
       const failed = new Response("Upstream API unavailable", { status: 502 });
       applyCors(failed.headers, allowedOrigin);
       return failed;
     }
 
-    const response = new Response(upstream.body, upstream);
+    const response = new Response(request.method === "HEAD" ? null : upstream.body, upstream);
     stripCors(response.headers);
     reportStaleQuotes(response);
 

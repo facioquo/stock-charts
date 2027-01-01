@@ -16,11 +16,16 @@
     "enabled": true
   },
 
-  // The .NET indicator API. `basic` (1/4 vCPU, 1 GiB, 4 GB disk) is ample for
-  // ~800 daily bars, and a single instance keeps the API's in-memory quote
-  // cache hot while minimising billable memory-hours. The instance sleeps after
-  // 3 minutes idle (sleepAfter in src/container.ts); the Worker response cache
-  // below is what keeps it asleep.
+  // The .NET assemblies in dotnet/, which the runtime reads as data.
+  "rules": [{ "type": "Data", "globs": ["**/*.bin"], "fallthrough": true }],
+
+  // Ignored by deploys: `wrangler dev` computes in the Worker, so it needs no Docker.
+  "dev": { "enable_containers": false },
+
+  // The container build of the API, used only when API_HOST below is
+  // `container`. `basic` (1/4 vCPU, 1 GiB, 4 GB disk) is ample for ~800 daily
+  // bars, and a single instance keeps its in-memory quote cache hot. It sleeps
+  // after 3 minutes idle (sleepAfter in src/container.ts).
   "containers": [
     {
       "class_name": "ApiContainer",
@@ -48,8 +53,8 @@
   ],
 
   // Per-IP abuse damper for the cache-miss path only: cached serves cost
-  // nothing, but every miss wakes the billable container, and unique query
-  // strings bypass the cache at will. 120 misses/min is far above any real
+  // nothing, but every miss costs compute time, and unique query strings
+  // bypass the cache at will. 120 misses/min is far above any real
   // chart page (~10 on first load) and starves cache-busting scrapers.
   // Counting is per-Cloudflare-location and eventually consistent — this is
   // an abuse damper, not an accounting system. The Workers binding is used
@@ -63,8 +68,8 @@
     }
   ],
 
-  // Quote datasets written by the scheduled refresh and read back by the
-  // container through the outbound handler in src/container.ts. Computed
+  // Quote datasets written by the scheduled refresh and read back when a
+  // response is computed. Computed
   // responses shared across locations live under `responses/` (see
   // src/shared-cache.ts); a bucket lifecycle rule expires them.
   "r2_buckets": [
@@ -75,7 +80,7 @@
   ],
 
   // Shared response cache keys start with the version id, so a deploy does not
-  // read entries from the previous version. The container image rolls out
+  // read entries from the previous version. A container image rolls out
   // after the Worker goes live, so entries computed soon after a deploy are
   // served only for their own max-age (see deployedAt in src/shared-cache.ts).
   "version_metadata": {
@@ -116,11 +121,11 @@
     // hosted on Cloudflare Pages. `resolveAllowedOrigin` never matches a `*.`
     // entry against its own bare apex, so both forms are listed.
     "ALLOWED_ORIGINS": "https://charts.stockindicators.dev,https://dotnet.stockindicators.dev,https://stock-charts.pages.dev,https://stock-charts-vitepress.pages.dev,https://stock-indicators-dotnet-76p.pages.dev,https://*.stock-charts.pages.dev,https://*.stock-charts-vitepress.pages.dev,https://*.stock-indicators-dotnet-76p.pages.dev",
-    // The deployed Worker's own origin. Passed through to the container as
-    // Api__PublicBaseUrl (see src/container.ts) so the /indicators catalog
-    // embeds externally-reachable URLs instead of the container's internal
-    // http://localhost:8080 address.
+    // The deployed Worker's own origin, which the /indicators catalog's
+    // endpoint URLs start with.
     "PUBLIC_BASE_URL": "https://charts-api.stockindicators.dev",
+    // Where cache misses are computed: `worker`, or `container` to roll back.
+    "API_HOST": "worker",
     "QUOTE_SYMBOLS": "SPY,QQQ",
     "QUOTE_HISTORY_DAYS": "800"
   }

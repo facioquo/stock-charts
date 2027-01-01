@@ -1,6 +1,6 @@
 /**
- * CORS is owned by the Worker rather than the container for two reasons:
- * preflight never has to wake the container, and cached responses can stay
+ * CORS is owned by the Worker rather than the API for two reasons:
+ * preflight never has to run the API, and cached responses can stay
  * origin-agnostic (see the caching notes in ./index.ts).
  */
 
@@ -75,7 +75,7 @@ export function resolveAllowedOrigin(
   return matches ? requestOrigin : null;
 }
 
-/** Answers a preflight request without touching the container. */
+/** Answers a preflight request without running the API. */
 export function preflightResponse(allowedOrigin: string | null): Response {
   const response = new Response(null, { status: 204 });
   applyCors(response.headers, allowedOrigin);
