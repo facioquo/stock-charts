@@ -53,7 +53,7 @@ public sealed class ChartsApi(IQuoteService quoteFeed, TimeSpan cacheDuration, A
     private async Task<ApiResponse> Quotes(CancellationToken ct)
     {
         IEnumerable<Bar> quotes = await quoteFeed.GetQuotes(ct);
-        List<Bar> served = [.. quotes.TakeLast(IndicatorRoutes.LimitLast)];
+        IReadOnlyList<Bar> served = [.. quotes.TakeLast(IndicatorRoutes.LimitLast)];
 
         Dictionary<string, string> headers = Cached(QuoteBackup.IsBackup(quotes));
 
@@ -62,7 +62,7 @@ public sealed class ChartsApi(IQuoteService quoteFeed, TimeSpan cacheDuration, A
             headers[QuotesAsOfHeader] = FormatUtc(served.Max(static q => q.Timestamp));
         }
 
-        return Json(200, headers, writer => JsonSerializer.Serialize(writer, served, ApiJson.Web.ListBar));
+        return Json(200, headers, writer => JsonSerializer.Serialize(writer, served, ApiJson.Web.GetTypeInfo<IReadOnlyList<Bar>>()));
     }
 
     private ApiResponse Catalog(string baseUrl)
@@ -72,7 +72,7 @@ public sealed class ChartsApi(IQuoteService quoteFeed, TimeSpan cacheDuration, A
         headers["Last-Modified"] = DateTime.UtcNow.ToString("R", CultureInfo.InvariantCulture);
 
         return Json(200, headers, writer => JsonSerializer.Serialize(
-            writer, [.. Metadata.IndicatorListing(baseUrl)], ApiJson.Web.ListIndicatorListing));
+            writer, [.. Metadata.IndicatorListing(baseUrl)], ApiJson.Web.GetTypeInfo<List<IndicatorListing>>()));
     }
 
     private async Task<ApiResponse> Single(IndicatorRoute indicator, string queryString, CancellationToken ct)
@@ -253,7 +253,7 @@ public sealed class ChartsApi(IQuoteService quoteFeed, TimeSpan cacheDuration, A
     {
         ArrayBufferWriter<byte> buffer = new();
 
-        using (Utf8JsonWriter writer = new(buffer, new JsonWriterOptions { Encoder = ApiJson.Web.Options.Encoder }))
+        using (Utf8JsonWriter writer = new(buffer, new JsonWriterOptions { Encoder = ApiJson.Web.Encoder }))
         {
             write(writer);
         }
@@ -268,7 +268,7 @@ public sealed class ChartsApi(IQuoteService quoteFeed, TimeSpan cacheDuration, A
 
         foreach (object row in rows)
         {
-            JsonSerializer.Serialize(writer, row, row.GetType(), ApiJson.Web);
+            JsonSerializer.Serialize(writer, row, ApiJson.Web.GetTypeInfo(row.GetType()));
         }
 
         writer.WriteEndArray();
