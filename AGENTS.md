@@ -43,12 +43,8 @@ stock-charts/
 │   ├── WebApi.Core/          # Indicator routes, batch, and catalog, with no web framework
 │   │   ├── Models/           # Data models
 │   │   └── Services/         # Route table, calculations, and responses
-<<<<<<< HEAD
-│   ├── WebApi/               # ASP.NET Core host for WebApi.Core, for local development
+│   ├── WebApi/               # HTTP host for WebApi.Core, for local development
 │   ├── WebApi.Wasm/          # WebAssembly build of WebApi.Core, run by the edge Worker; not in Charts.slnx
-=======
-│   ├── WebApi/               # HTTP host for WebApi.Core
->>>>>>> claude/project-thread-dfbdlz
 │   ├── WebApi.Tests/         # xUnit tests for the Web API
 │   ├── edge/                 # Cloudflare Worker: serves the API with caching and CORS + quote refresh cron
 │   ├── Dockerfile            # Container image for the Web API, kept for rollback
