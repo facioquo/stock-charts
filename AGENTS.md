@@ -257,9 +257,9 @@ Client-side project dependencies are strictly in this direction only: web → in
 ### Backend architecture
 
 - **C# / .NET 11**: Latest language features, record types for DTOs
-- **ASP.NET Core Web API**: REST endpoints for chart data. `server/WebApi.Core` answers every route; `server/WebApi` hosts it for local development, and `server/WebApi.Wasm` compiles it for the Worker
+- **Web API**: REST endpoints for chart data. `server/WebApi.Core` answers every route; `server/WebApi` hosts it for local development, and `server/WebApi.Wasm` compiles it for the Worker
   - `IndicatorRoutes.cs` is the route table. A lambda's parameter names are the route's query parameters, so adding a route is one entry there
-  - A new response type needs a `JsonSerializable` entry in `ApiJson.cs`, because the trimmed WebAssembly build has no reflection-based serialization
+  - The library's `IndicatorJsonContext` serializes bars and results. A response type of this repository's own needs a `JsonSerializable` entry in `ApiJson.cs`, because the trimmed WebAssembly build has no reflection-based serialization
 - **FacioQuo.Stock.Indicators**: NuGet library used in `server/WebApi.Core/Services/` to compute every indicator the API serves
 - **Indicator catalog**: `Service.Metadata.cs` holds one `ChartListing` per indicator with presentation only: templates, colors, line styles, and thresholds. `LibraryCatalog` extends the library's `Catalog` listing with it. Everything else comes from the library, so the demo offers what the library accepts.
   - A `ChartListing` overrides a library value only where the demo differs from it. Examples are a variant of a listing charted several ways, or a fixed comparison symbol.
@@ -287,13 +287,13 @@ Layered and built-in (no extra packages), so doc-site traffic doesn't redundantl
 
 1. **Worker response cache** (`server/edge/src/index.ts`) — the outermost tier, local to each Cloudflare location. A hit costs no compute time.
 2. **Shared response cache** (`server/edge/src/shared-cache.ts`) — computed responses in R2 under `responses/`, shared by every location and served while the quote datasets are unchanged. Keys are scoped to the deployed Worker version.
-3. **Server-side output cache** (`AddOutputCache`/`UseOutputCache`, ASP.NET Core host only) — caches each computed indicator response keyed by path + query string, varied by `Origin`.
-4. **In-memory quotes** — the ASP.NET Core host fetches each dataset at most once per window (`IMemoryCache` in `QuoteService`). The Worker keeps each dataset parsed, and reads it again only when R2 holds a changed one (`server/edge/src/compute.ts`).
+3. **Server-side output cache** (`AddOutputCache`/`UseOutputCache`, `server/WebApi` only) — caches each computed indicator response keyed by path + query string, varied by `Origin`.
+4. **In-memory quotes** — `server/WebApi` fetches each dataset at most once per window (`IMemoryCache` in `QuoteService`). The Worker keeps each dataset parsed, and reads it again only when R2 holds a changed one (`server/edge/src/compute.ts`).
 5. **`Cache-Control: public, max-age=...`** — lets browsers and the CDN serve repeats.
 
-Responses computed from the bundled failover quotes are `no-store`. No edge or browser tier keeps them after a storage outage. The ASP.NET Core host still holds that dataset for one window after storage recovers.
+Responses computed from the bundled failover quotes are `no-store`. No edge or browser tier keeps them after a storage outage. `server/WebApi` still holds that dataset for one window after storage recovers.
 
-Lifetime for the server-side tiers and `max-age` is one knob in the ASP.NET Core host, `Caching:DurationMinutes`, in `CacheSettings`. `server/WebApi.Wasm/Program.cs` sets the same lifetime for the Worker, and `pnpm run edge:check-api` fails when they differ.
+Lifetime for the server-side tiers and `max-age` is one knob in `server/WebApi`, `Caching:DurationMinutes`, in `CacheSettings`. `server/WebApi.Wasm/Program.cs` sets the same lifetime for the Worker, and `pnpm run edge:check-api` fails when they differ.
 
 Worker cache entries are keyed by URL alone. All CORS headers are stripped before
 storage. The correct `Access-Control-Allow-Origin` is written per request on the
