@@ -1,0 +1,14 @@
+{
+  "name": "stock-charts-api-wasm-probe",
+  "main": "index.ts",
+  "compatibility_date": "2026-08-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  "limits": { "cpu_ms": 30000 },
+  "rules": [{ "type": "Data", "globs": ["**/*.bin"], "fallthrough": true }],
+  "r2_buckets": [{ "binding": "QUOTES", "bucket_name": "stock-charts-quotes" }],
+  "vars": { "PUBLIC_BASE_URL": "https://charts-api.stockindicators.dev" },
+  "triggers": { "crons": ["*/2 * * * *"] }
+}
