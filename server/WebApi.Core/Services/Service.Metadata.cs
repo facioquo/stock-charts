@@ -3,7 +3,7 @@ namespace WebApi.Services;
 public static class Metadata
 {
     public static IEnumerable<IndicatorListing> IndicatorListing(string baseUrl)
-        => [.. ChartListings(baseUrl).Select(LibraryCatalog.Build).OrderBy(static x => x.Name)];
+        => [.. ChartListings(baseUrl).Select(LibraryCatalog.Build).OrderBy(static x => x.Name, StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>
     /// How the demo charts each library listing. A name, category, chart type, display name, or

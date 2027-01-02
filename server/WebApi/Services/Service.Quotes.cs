@@ -4,12 +4,6 @@ using Microsoft.Extensions.Options;
 
 namespace WebApi.Services;
 
-public interface IQuoteService
-{
-    Task<IEnumerable<Bar>> GetQuotes(CancellationToken ct);
-    Task<IEnumerable<Bar>> GetQuotes(string symbol, CancellationToken ct);
-}
-
 public partial class QuoteService(
     ILogger<QuoteService> logger,
     IQuoteStore store,
@@ -115,7 +109,7 @@ public partial class QuoteService(
             return null;
         }
 
-        List<Bar>? quotes = await JsonSerializer.DeserializeAsync<List<Bar>>(stream, cancellationToken: ct);
+        IReadOnlyList<Bar>? quotes = await JsonSerializer.DeserializeAsync(stream, IndicatorJsonContext.Default.IReadOnlyListBar, ct);
 
         if (quotes is null || quotes.Count == 0)
         {

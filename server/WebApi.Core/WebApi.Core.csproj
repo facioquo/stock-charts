@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>Indicator routes, parameter binding, and catalog shared by the Web API and its WebAssembly build</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FacioQuo.Stock.Indicators" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="WebApi" />
+    <InternalsVisibleTo Include="WebApi.Tests" />
+  </ItemGroup>
+
+</Project>

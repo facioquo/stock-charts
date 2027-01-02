@@ -34,6 +34,7 @@ export default defineConfig(
     // Generated from the API; see `pnpm run generate:offline-snapshot`.
     "web/public/data/",
     // .NET sources and build output.
+    "server/WebApi.Core/",
     "server/WebApi/",
     "server/WebApi.Tests/"
   ]),

@@ -40,9 +40,10 @@ stock-charts/
 │       ├── backing-api.yml   # Published HTTP contract for a self-hosted data source
 │       └── llms.md           # Agent guide; built to dist/llms.txt
 ├── server/                   # Backend
-│   ├── WebApi/               # REST API endpoints (.NET)
+│   ├── WebApi.Core/          # Indicator routes, batch, and catalog, with no web framework
 │   │   ├── Models/           # Data models
-│   │   └── Services/         # Business logic
+│   │   └── Services/         # Route table, calculations, and responses
+│   ├── WebApi/               # HTTP host for WebApi.Core
 │   ├── WebApi.Tests/         # xUnit tests for the Web API
 │   ├── edge/                 # Cloudflare Worker: caching/CORS front door + quote refresh cron
 │   ├── Dockerfile            # Container image for the Web API
@@ -254,7 +255,7 @@ Client-side project dependencies are strictly in this direction only: web → in
 
 - **C# / .NET 11**: Latest language features, record types for DTOs
 - **ASP.NET Core Web API**: REST endpoints for chart data, running as a Cloudflare Container built from `server/Dockerfile`
-- **FacioQuo.Stock.Indicators**: NuGet library used in `server/WebApi/Services/` to compute every indicator the API serves
+- **FacioQuo.Stock.Indicators**: NuGet library used in `server/WebApi.Core/Services/` to compute every indicator the API serves
 - **Indicator catalog**: `Service.Metadata.cs` holds one `ChartListing` per indicator with presentation only: templates, colors, line styles, and thresholds. `LibraryCatalog` extends the library's `Catalog` listing with it. Everything else comes from the library, so the demo offers what the library accepts.
   - A `ChartListing` overrides a library value only where the demo differs from it. Examples are a variant of a listing charted several ways, or a fixed comparison symbol.
   - A result the library does not list needs its own display name.
