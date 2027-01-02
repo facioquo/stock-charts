@@ -251,6 +251,7 @@ public class Service
 - **Offline snapshot**: `web/public/data/chart-api/` holds every catalog indicator at its default parameters, plus the demo's opening selections. `ApiClient` reads it when the API is unreachable, so a visitor with no cache still gets charts.
   - Regenerate it after the catalog, `DEFAULT_INDICATORS`, or the `@facioquo/indy-charts` version changes.
 - **pnpm workspaces**: Unified dependency management across root and all workspace packages
+- **Docs site deploys** (`tests/vitepress`): Cloudflare Pages builds every branch itself when a push changes `tests/vitepress/*` or `libs/*`, except specs and package docs. The filter is under _Build watch paths_ in the `stock-charts-vitepress` project settings, not in this repository. A comment-only edit in those paths still deploys.
 
 Client-side project dependencies are strictly in this direction only: web → indy-charts → chartjs-financial
 
