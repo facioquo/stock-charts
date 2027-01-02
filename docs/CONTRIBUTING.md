@@ -33,7 +33,8 @@ Run these from the repository root. Each must pass, and CI checks them again:
 pnpm run lint:fix              # Fix formatting and lint findings
 pnpm run lint                  # No warnings
 dotnet build Charts.slnx       # No errors
-pnpm run test:all              # All tests
+pnpm run test:all              # Website, library, .NET, and browser tests
+pnpm --filter @stock-charts/edge run test   # Edge Worker tests
 ```
 
 - `pnpm run lint` leaves out `lint:workflows`, because the CI runner that lints has no actionlint. The Actions workflow checks the workflows instead.

@@ -88,8 +88,9 @@ pnpm run lint:workflows       # actionlint over the GitHub workflows
 pnpm run typecheck            # Typecheck the root tooling and every workspace, spec files included
 
 # Testing
-pnpm run test                 # Run all tests (frontend + backend)
-pnpm run test:all             # The same
+pnpm run test                 # Unit tests of the scripts and every pnpm package, the edge Worker included
+pnpm run test:all             # Website, library, .NET, and browser tests; not the edge Worker's
+pnpm --filter @stock-charts/edge run test          # Edge Worker tests only
 pnpm --filter @stock-charts/web run test           # Frontend tests only
 pnpm run test:dotnet          # Backend tests only
 dotnet test --project server/WebApi.Tests/WebApi.Tests.csproj  # .NET tests directly
@@ -144,7 +145,7 @@ pnpm --filter @stock-charts/web run <command>      # Run command in web workspac
 ### Frontend architecture
 
 - **React v19 + Vite v8**: strict mode, function components, and a hot-reloading dev server
-- **Primer React**: every control is a stock `@primer/react` component, with `@primer/octicons-react` icons and `@primer/primitives` tokens. `PrimerRoot` wraps the app in Primer's `ThemeProvider` and `BaseStyles`, following the site's dark/light switch.
+- **Primer React**: every control except the indicator rows and color swatches is a stock `@primer/react` component, with `@primer/octicons-react` icons and `@primer/primitives` tokens. `PrimerRoot` wraps the app in Primer's `ThemeProvider` and `BaseStyles`, following the site's dark/light switch.
   - Controls take Primer's colors as shipped. The site theme (`--bg`, `--text`, …) colors only the page, the title block, the site's own text, and the charts.
   - Only public Primer packages are used, so anyone can contribute.
 - **TypeScript 7**: `tsc` comes from `@typescript/native`, an alias of `typescript@7`. The `typescript` name is the `@typescript/typescript6` alias, because typescript-eslint still imports the TypeScript 6 API; drop that alias once typescript-eslint supports TypeScript 7.
@@ -244,6 +245,7 @@ Financial chart types (`candlestick`, `ohlc`, `volume`) are maintained in `libs/
   - `dotnet build Charts.slnx`
   - `pnpm run typecheck`
   - `pnpm run test:all`
+  - `pnpm --filter @stock-charts/edge run test`
 - Write unit tests for business logic
 - Update documentation when changing project structure
 - Handle errors explicitly, and validate inputs before processing

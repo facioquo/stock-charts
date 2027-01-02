@@ -61,7 +61,8 @@ export const BATCH_REFUSED: ReadonlySet<number> = new Set([400, 404, 405, 413, 4
  * at {@link SNAPSHOT_URL}. Once quotes fall back, `isBackupActive` stays on until {@link resetBackup}, so one
  * page load never mixes snapshot candles with live rows, or live candles with snapshot rows.
  *
- * A failed indicator beside live quotes returns `[]`, which draws as gaps.
+ * Beside live quotes, an indicator that fails on the network or with a 502, 503, or 504 returns `[]`,
+ * which draws as gaps. Any other error is thrown.
  */
 export class ApiClient {
   private backupActive = false;
@@ -134,8 +135,8 @@ export class ApiClient {
 
   /**
    * Rows for several selections from `GET /indicators/batch`, as one promise per request in request order.
-   * All settle together once the batch answers. A selection the batch cannot answer is fetched on its own
-   * through {@link getSelectionData}.
+   * The selections the batch answers settle together. Any other is fetched on its own through
+   * {@link getSelectionData}, and settles later.
    */
   getSelectionsData(requests: readonly SelectionRequest[]): Array<Promise<unknown[]>> {
     if (requests.length < 2 || this.backupActive || !this.batchSupported) {

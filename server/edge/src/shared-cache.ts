@@ -33,7 +33,7 @@ export function freshFor(
 
 /**
  * The refresh rewrites a dataset only when its content changes, so the upload time is that moment.
- * With a dataset missing, the API answers `no-store`, which never reaches this cache.
+ * With the default symbol's dataset missing, the API answers `no-store`, which never reaches this cache.
  */
 export async function lastQuoteChange(env: Env): Promise<number> {
   const symbols = env.QUOTE_SYMBOLS.split(",")
