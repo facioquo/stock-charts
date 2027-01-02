@@ -163,12 +163,6 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
-      "webapi": {
-        "type": "Project",
-        "dependencies": {
-          "WebApi.Core": "[1.0.0, )"
-        }
-      },
       "webapi.core": {
         "type": "Project",
         "dependencies": {

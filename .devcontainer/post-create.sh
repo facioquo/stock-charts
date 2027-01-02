@@ -20,7 +20,7 @@ fi
 git config pull.rebase false
 
 echo "🧩 Installing the .NET WebAssembly tools..."
-sudo "$(command -v dotnet)" workload install wasm-tools || echo "  (install failed; re-run dotnet workload install wasm-tools)"
+sudo "$(command -v dotnet)" workload install wasm-tools || echo "  (install failed; re-run sudo \"\$(command -v dotnet)\" workload install wasm-tools)"
 
 # Install Node dependencies
 echo "📦 Installing Node dependencies..."
