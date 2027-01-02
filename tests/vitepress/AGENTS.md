@@ -5,7 +5,7 @@ This VitePress website serves two purposes:
 1. **Consumer documentation**: demonstrates `@facioquo/indy-charts` in a realistic deployment scenario — the kind of site a library adopter would build
 2. **Integration test host**: Playwright tests run against it to verify the public API works correctly end-to-end
 
-It is deployed publicly on Cloudflare Pages (`stock-charts-vitepress`).
+It is deployed at `https://indy-charts.stockindicators.dev` by the `indy-charts-docs` Cloudflare Worker (`wrangler.jsonc`), which serves static files only. `.github/workflows/deploy-docs-site.yml` deploys it when a file it is built from changes, and publishes a preview for each pull request that does.
 
 ## Rules
 

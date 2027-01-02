@@ -139,9 +139,9 @@ Smoke checks against `edge:dev`:
 ```bash
 curl -s localhost:8787/                                    # "API is functioning nominally."
 curl -s "localhost:8787/RSI?lookbackPeriods=14" | head -c 200
-curl -si -H "Origin: https://stock-charts-vitepress.pages.dev" localhost:8787/quotes \
+curl -si -H "Origin: https://indy-charts.stockindicators.dev" localhost:8787/quotes \
   | grep -i -e access-control -e x-edge-cache
-curl -si -X OPTIONS -H "Origin: https://stock-charts-vitepress.pages.dev" \
+curl -si -X OPTIONS -H "Origin: https://indy-charts.stockindicators.dev" \
   -H "Access-Control-Request-Method: GET" localhost:8787/quotes   # 204
 ```
 

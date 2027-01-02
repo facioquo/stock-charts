@@ -122,9 +122,9 @@ pnpm run build
 
 Output will be in `.vitepress/dist/`
 
-### Deploy to GitHub Pages
+### Deploy
 
-See [VitePress deployment guide](https://vitepress.dev/guide/deploy)
+`wrangler.jsonc` serves the build as static files from a Cloudflare Worker. For other hosts, see the [VitePress deployment guide](https://vitepress.dev/guide/deploy).
 
 ## Troubleshooting
 

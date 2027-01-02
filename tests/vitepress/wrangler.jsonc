@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "indy-charts-docs",
+  "compatibility_date": "2026-12-17",
+  "routes": [{ "pattern": "indy-charts.stockindicators.dev", "custom_domain": true }],
+
+  // Production has one address. Pull request previews have no other host.
+  "workers_dev": false,
+  "preview_urls": true,
+  "previews": {},
+
+  // Files only: with no script, every request is a free static asset request.
+  "assets": {
+    "directory": ".vitepress/dist",
+    "not_found_handling": "404-page"
+  }
+}

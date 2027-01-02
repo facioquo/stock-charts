@@ -74,6 +74,7 @@ describe("deployed ALLOWED_ORIGINS", () => {
   it.each([
     ["production docs", "https://dotnet.stockindicators.dev"],
     ["production demo", "https://charts.stockindicators.dev"],
+    ["production indy-charts docs", "https://indy-charts.stockindicators.dev"],
     ["docs Pages default domain", "https://stock-indicators-dotnet-76p.pages.dev"],
     ["demo Pages default domain", "https://stock-charts.pages.dev"],
     // Preview hostnames are generated per branch and per deployment, so these
@@ -81,13 +82,15 @@ describe("deployed ALLOWED_ORIGINS", () => {
     ["docs preview by branch", "https://some-branch.stock-indicators-dotnet-76p.pages.dev"],
     ["docs preview by hash", "https://a1b2c3d4.stock-indicators-dotnet-76p.pages.dev"],
     ["demo preview", "https://some-branch.stock-charts.pages.dev"],
-    ["vitepress demo preview", "https://some-branch.stock-charts-vitepress.pages.dev"]
+    ["vitepress demo preview", "https://some-branch.stock-charts-vitepress.pages.dev"],
+    ["indy-charts docs preview", "https://pr-1-indy-charts-docs.facioquo.workers.dev"]
   ])("allows the %s origin", (_label, origin) => {
     expect(resolveAllowedOrigin(origin, deployed)).toBe(origin);
   });
 
   it.each([
     ["an unrelated Pages site", "https://evil.pages.dev"],
+    ["another account's Worker", "https://indy-charts-docs.evil.workers.dev"],
     ["a suffix-spoofing host", "https://stock-indicators-dotnet-76p.pages.dev.evil.example"],
     ["a prefix-spoofing host", "https://notstock-indicators-dotnet-76p.pages.dev"],
     ["a scheme downgrade", "http://some-branch.stock-indicators-dotnet-76p.pages.dev"]
