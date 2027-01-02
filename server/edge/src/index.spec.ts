@@ -7,23 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vite
 import type { Env } from "./env";
 import { MAX_BATCH_SELECTIONS } from "./routes";
 
-const { computeMock, containerFetchMock } = vi.hoisted(() => ({
-  computeMock: vi.fn(),
-  containerFetchMock: vi.fn()
-}));
+const { computeMock } = vi.hoisted(() => ({ computeMock: vi.fn() }));
 
 // compute.ts loads the .NET runtime, which only a Worker can run.
 vi.mock("./compute", () => ({ compute: computeMock }));
-
-// container.ts extends the real Container class, itself dependent on the Workers-only
-// `cloudflare:workers` module.
-vi.mock("@cloudflare/containers", () => ({
-  // Mirrors the one base-class field ApiContainer assigns in its constructor.
-  Container: class {
-    envVars: Record<string, string> = {};
-  },
-  getContainer: () => ({ fetch: containerFetchMock })
-}));
 
 const { default: worker } = await import("./index");
 
@@ -82,9 +69,8 @@ function makeEnv(overrides?: {
   limit.mockResolvedValue({ success: overrides?.limitSuccess ?? true });
 
   // The stubs cover only what the worker touches; the platform binding types
-  // (Durable Object namespace, R2 bucket, version metadata) cannot be built here.
+  // (R2 bucket, version metadata) cannot be built here.
   return {
-    API: {},
     QUOTES: overrides?.quotes ?? makeBucket(),
     RATE_LIMITER: {
       limit
@@ -584,21 +570,6 @@ describe("worker.fetch", () => {
       expect(env.RATE_LIMITER.limit).not.toHaveBeenCalled();
       expect(computeMock).not.toHaveBeenCalled();
     });
-  });
-
-  it("asks the container instead when API_HOST says so", async () => {
-    containerFetchMock.mockResolvedValue(new Response("from the container", { status: 200 }));
-
-    const response = await worker.fetch(
-      new Request("https://api.example/quotes", { headers: { "accept-encoding": "br" } }),
-      { ...makeEnv(), API_HOST: "container" },
-      makeCtx()
-    );
-
-    expect(await response.text()).toBe("from the container");
-    const [forwarded] = containerFetchMock.mock.calls[0] as [Request];
-    expect(forwarded.headers.has("accept-encoding")).toBe(false);
-    expect(computeMock).not.toHaveBeenCalled();
   });
 
   it("answers a HEAD request without a body", async () => {

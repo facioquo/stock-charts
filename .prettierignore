@@ -31,7 +31,6 @@ web/public/data/
 # .NET sources, formatted by `dotnet format`; the edge Worker is TypeScript and
 # formatted here
 server/WebApi.Core/
-server/WebApi/
 server/WebApi.Tests/
 server/WebApi.Wasm/
 server/edge/dotnet/

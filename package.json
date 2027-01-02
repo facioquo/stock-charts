@@ -52,7 +52,6 @@
     "serve": "pnpm --filter @stock-charts/web run dev",
     "smoke:package-consumption": "tsx scripts/smoke-indy-charts-vitepress-consumer.ts",
     "start": "pnpm --filter @stock-charts/web run start",
-    "stop:services": "tsx scripts/stop-services.ts",
     "test": "pnpm run test:root && pnpm -r run test",
     "test:all": "pnpm --filter @stock-charts/web run test:coverage && pnpm run test:libs && pnpm run test:dotnet && pnpm run test:e2e",
     "test:coverage": "pnpm --filter @stock-charts/web run test:coverage",

@@ -84,7 +84,7 @@ import { setupIndyChartsForVue } from "@facioquo/indy-charts/vue";
 export default {
   enhanceApp({ app }) {
     setupIndyChartsForVue(app, {
-      api: { baseUrl: "https://localhost:5001" },
+      api: { baseUrl: "http://localhost:8787" },
       indicators: {
         rsi: { uiid: "RSI", params: { lookbackPeriods: 14 }, results: ["rsi"] }
       }

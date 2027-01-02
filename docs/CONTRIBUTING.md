@@ -26,7 +26,7 @@ If you're using AI coding agents (GitHub Copilot, Claude, etc.), refer to [AGENT
   - **Linux**: Corepack (`corepack enable && corepack prepare pnpm --activate`)
 - [.NET SDK](https://dotnet.microsoft.com/download/dotnet) (v11.0 or later)
 - [Visual Studio Code](https://code.visualstudio.com/) (recommended) or [Visual Studio](http://visualstudio.com)
-- .NET WebAssembly tools (`dotnet workload install wasm-tools`) - _optional_, only to run the API as deployed via `pnpm run edge:dev`
+- .NET WebAssembly tools (`dotnet workload install wasm-tools`)
 
 ### Installation
 
@@ -44,9 +44,9 @@ Then install the developer tools (.NET local tools, ShellCheck, actionlint, and 
 bash scripts/setup-tools.sh
 ```
 
-Trust the ASP.NET Core certificate for <https://localhost:5001> with `dotnet dev-certs https --trust`.
+Install the .NET WebAssembly tools, which build the API for its Worker, with `dotnet workload install wasm-tools`.
 
-In VS Code, `Ctrl+Shift+P` → "Tasks: Run Task" → "Setup: Developer tools" and "Setup: HTTPS dev certificate" do the same. On Linux and WSL, a browser that fails to launch for a missing system library needs `pnpm --filter @stock-charts/playwright-tests exec playwright install-deps chromium` once per machine; it uses `sudo`.
+In VS Code, `Ctrl+Shift+P` → "Tasks: Run Task" → "Setup: Developer tools" and "Setup: .NET WebAssembly tools" do the same. On Linux and WSL, a browser that fails to launch for a missing system library needs `pnpm --filter @stock-charts/playwright-tests exec playwright install-deps chromium` once per machine; it uses `sudo`.
 
 ### Verify installation
 
@@ -75,36 +75,28 @@ pnpm install
 # Ctrl+Shift+P → "Tasks: Run Task" → "Run: Full development stack"
 ```
 
-This starts the Web API and the React dev server.
+This starts the API and the React dev server.
 
 ### Start manually
 
 Open 2 terminals and run in order:
 
 ```bash
-# Terminal 1: Web API
-cd server/WebApi && dotnet run
+# Terminal 1: API in its Cloudflare Worker
+pnpm run edge:dev
 
 # Terminal 2: React dev server (Vite)
 pnpm start
 ```
 
-Access at: Website <http://localhost:4200>, Web API <https://localhost:5001>
+Access at: Website <http://localhost:4200>, API <http://localhost:8787>
 
 No storage emulator or cloud credentials are required. Without a reachable quote host the API
 falls back to a bundled backup dataset, so a fresh clone renders charts immediately.
 
-### Running the API as deployed
-
-In production the API runs as WebAssembly inside a Cloudflare Worker that owns caching and CORS.
-To reproduce that locally (requires `dotnet workload install wasm-tools`):
-
-```bash
-pnpm run edge:dev   # Worker and API on http://localhost:8787
-```
-
-See [server/edge/README.md](../server/edge/README.md) for the full local workflow, the R2 dataset
-contract, and deployment steps.
+The API runs locally as it does in production: as WebAssembly inside a Cloudflare Worker that owns
+caching and CORS. See [server/edge/README.md](../server/edge/README.md) for the R2 dataset contract
+and deployment steps.
 
 ### Project structure
 
@@ -117,7 +109,6 @@ stock-charts/          # Root
 ├── web/               # React + Vite frontend
 └── server/            # Backend
     ├── WebApi.Core/   # Indicator routes and calculations
-    ├── WebApi/        # ASP.NET Core host for local development
     ├── WebApi.Wasm/   # WebAssembly build the Worker runs
     └── edge/          # Cloudflare Worker: serves the API + quote refresh cron
 ```

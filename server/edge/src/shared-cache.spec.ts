@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { Env } from "./env";
 import {
-  deployedAt,
   freshFor,
   lastQuoteChange,
   maxAgeMs,
@@ -35,20 +34,18 @@ describe("freshFor", () => {
   });
 
   it("refuses an older entry the newest change may not have reached", () => {
-    // Computed 20 minutes after the change: the API's own caches may still have
-    // held the earlier quotes.
-    const computedAt = changed + 20 * MINUTE;
+    const computedAt = changed + 10 * MINUTE;
     expect(freshFor(computedAt, WINDOW, changed, computedAt + 2 * WINDOW)).toBeLessThanOrEqual(0);
   });
 
-  it("gives an entry computed two windows after the newest change a full window", () => {
-    const computedAt = changed + 2 * WINDOW;
+  it("gives an entry computed a window after the newest change a full window", () => {
+    const computedAt = changed + WINDOW;
     const nextMorning = changed + 17 * 60 * MINUTE;
     expect(freshFor(computedAt, WINDOW, changed, nextMorning)).toBe(WINDOW);
   });
 
   it("stops serving it once the quotes change again", () => {
-    const computedAt = changed + 2 * WINDOW;
+    const computedAt = changed + WINDOW;
     const nextChange = computedAt + 60 * MINUTE;
     expect(freshFor(computedAt, WINDOW, nextChange, nextChange + WINDOW)).toBeLessThanOrEqual(0);
   });
@@ -75,11 +72,7 @@ describe("sharedKey", () => {
 const KEY = `${SHARED_PREFIX}v1/entry`;
 
 /** An env whose bucket holds the given datasets (by upload time) and one shared entry. */
-function envWith(
-  uploads: Record<string, number>,
-  entry?: { computedAt: number; maxAge: number },
-  deployed = "2026-01-01T00:00:00Z"
-) {
+function envWith(uploads: Record<string, number>, entry?: { computedAt: number; maxAge: number }) {
   const cancel = vi.fn(() => Promise.resolve());
   const uploadedAt = new Map(Object.entries(uploads));
   const quotes = {
@@ -107,19 +100,10 @@ function envWith(
   const env = {
     QUOTES: quotes,
     QUOTE_SYMBOLS: "spy, QQQ",
-    CF_VERSION_METADATA: { id: "v1", tag: "", timestamp: deployed }
+    CF_VERSION_METADATA: { id: "v1", tag: "", timestamp: "" }
   } as unknown as Env;
   return { env, cancel };
 }
-
-describe("deployedAt", () => {
-  it("reads the version upload time, or 0 when it is unreadable", () => {
-    const env = (timestamp: string) =>
-      ({ CF_VERSION_METADATA: { id: "v1", tag: "", timestamp } }) as unknown as Env;
-    expect(deployedAt(env("2026-11-06T18:00:00Z"))).toBe(Date.parse("2026-11-06T18:00:00Z"));
-    expect(deployedAt(env(""))).toBe(0);
-  });
-});
 
 describe("lastQuoteChange", () => {
   it("takes the newest upload across the configured symbols", async () => {
@@ -154,23 +138,12 @@ describe("readShared", () => {
   });
 
   it("keeps a full max-age for an entry computed after the newest change settled", async () => {
-    const computedAt = changed + 2 * WINDOW;
+    const computedAt = changed + WINDOW;
     const { env } = envWith(uploads, { computedAt, maxAge: WINDOW });
 
     const response = await readShared(env, KEY, computedAt + 12 * 60 * MINUTE);
 
     expect(response?.headers.get("cache-control")).toBe("public, max-age=900");
-  });
-
-  it("treats a deploy as a change, since the previous image may still be computing", async () => {
-    // Quotes settled long ago, but the Worker was deployed 5 minutes before
-    // this entry was computed: the container rollout may not have finished.
-    const computedAt = changed + 10 * 60 * MINUTE;
-    const deployed = new Date(computedAt - 5 * MINUTE).toISOString();
-    const { env } = envWith(uploads, { computedAt, maxAge: WINDOW }, deployed);
-
-    expect(await readShared(env, KEY, computedAt + 10 * MINUTE)).toBeDefined();
-    expect(await readShared(env, KEY, computedAt + WINDOW)).toBeUndefined();
   });
 
   it("refuses an entry the newest change may not have reached and releases its body", async () => {

@@ -1,25 +1,9 @@
-import { getContainer } from "@cloudflare/containers";
-
 import { compute } from "./compute";
-import { ApiContainer } from "./container";
 import { applyCors, preflightResponse, resolveAllowedOrigin, stripCors } from "./cors";
 import type { Env } from "./env";
 import { isStale, refreshQuotes } from "./quotes";
 import { HEALTH_TEXT, isApiRoute, MAX_BATCH_SELECTIONS, ROBOTS_TXT } from "./routes";
 import { readShared, sharedKey, writeShared } from "./shared-cache";
-
-export { ApiContainer };
-// wrangler ≥4.120 wires the container's proxy image through
-// `ctx.exports.ContainerProxy`; without this re-export the container fails to
-// start with "ctx.exports.ContainerProxy is undefined".
-export { ContainerProxy } from "@cloudflare/containers";
-
-/**
- * Every request routes to the same container instance. Indicator computation is
- * stateless, so pinning keeps the container's in-memory quote cache hot and
- * holds billable container time to a single instance.
- */
-const INSTANCE = "api";
 
 /** Surfaced on responses so cache behaviour is observable in the browser. */
 const CACHE_STATUS = "x-edge-cache";
@@ -27,7 +11,7 @@ const CACHE_STATUS = "x-edge-cache";
 /**
  * Selections a request asks the API to compute: one per `s` query key,
  * else one. Counted by key, whatever the path, and case-insensitively, because
- * ASP.NET binds query keys without regard to case and decodes the path; no
+ * the API binds query keys without regard to case and decodes the path; no
  * indicator route takes a parameter named `s`.
  */
 function selectionCount(url: URL): number {
@@ -78,17 +62,6 @@ function isCacheable(response: Response): boolean {
 
   const cacheControl = response.headers.get("cache-control") ?? "";
   return cacheControl.includes("public") && cacheControl.includes("max-age=");
-}
-
-/**
- * Forwards to the container without `Accept-Encoding`, so the API answers
- * uncompressed and a single cache entry cannot be a mismatched encoding for the
- * next client. Cloudflare compresses on the way out to the browser.
- */
-function upstreamRequest(request: Request): Request {
-  const forwarded = new Request(request);
-  forwarded.headers.delete("accept-encoding");
-  return forwarded;
 }
 
 export default {
@@ -222,13 +195,10 @@ export default {
       return limited;
     }
 
-    let upstream: Response;
+    let computed: Response;
 
     try {
-      upstream =
-        env.API_HOST === "container"
-          ? await getContainer(env.API, INSTANCE).fetch(upstreamRequest(request))
-          : await compute(url, env, ctx);
+      computed = await compute(url, env, ctx);
     } catch (error) {
       // Without CORS headers here, an API that failed to start surfaces in the
       // browser as an opaque CORS error rather than the actual fault.
@@ -238,7 +208,7 @@ export default {
       return failed;
     }
 
-    const response = new Response(request.method === "HEAD" ? null : upstream.body, upstream);
+    const response = new Response(request.method === "HEAD" ? null : computed.body, computed);
     stripCors(response.headers);
     reportStaleQuotes(response);
 

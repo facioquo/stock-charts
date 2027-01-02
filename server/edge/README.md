@@ -17,10 +17,9 @@ It has two responsibilities:
 | `dotnet/` | The built API, written by `pnpm run edge:build-api` and not committed |
 | [src/shared-cache.ts](src/shared-cache.ts) | Shared R2 response cache and its validity rule |
 | [src/routes.ts](src/routes.ts) | Routes the API serves, and the edge `robots.txt` |
-| [src/container.ts](src/container.ts) | The container build of the API, used only for a [rollback](#rollback) |
 | [src/cors.ts](src/cors.ts) | Origin allow list and cache-safe CORS rewriting |
 | [src/quotes.ts](src/quotes.ts) | Alpaca → R2 dataset refresh |
-| [wrangler.jsonc](wrangler.jsonc) | Bindings, container instance type, cron schedule, vars |
+| [wrangler.jsonc](wrangler.jsonc) | Bindings, cron schedule, vars |
 
 ## The API inside the Worker
 
@@ -30,7 +29,7 @@ An isolate starts the runtime on its first cache miss and keeps it. Each miss as
 
 A runtime that fails is discarded, and the next miss starts a new one.
 
-`pnpm run edge:check-api` ([../../scripts/check-edge-api.ts](../../scripts/check-edge-api.ts)) starts the Worker and the ASP.NET Core host on the same quotes, and fails unless every catalog indicator answers with the same JSON from both. CI runs it on every pull request.
+`pnpm run edge:check-api` ([../../scripts/check-edge-api.ts](../../scripts/check-edge-api.ts)) starts the Worker, runs the library on native .NET ([../reference-answers.cs](../reference-answers.cs)) over the same quotes, and fails unless every catalog indicator has the same JSON from both. CI runs it on every pull request.
 
 Limits to watch, in the Worker's metrics: memory (128 MB for each isolate) and CPU time (30 seconds for each request).
 
@@ -45,21 +44,15 @@ The Worker cache is local to each Cloudflare location. Behind it sits a shared t
 the `responses/` prefix of the quotes bucket ([src/shared-cache.ts](src/shared-cache.ts)), so one
 computed response serves every location. A shared entry is served while it is younger than its
 `max-age`, as the Worker cache would, and after that for as long as the quote datasets stay
-unchanged. It counts as unchanged once it was computed at least two `max-age` windows after the
-newest dataset upload, because the container build's own quote and output caches can each hold older data
-for one window. Overnight, after the close, and over weekends, a repeat request is therefore served
+unchanged. It counts as unchanged once it was computed at least one `max-age` window after the
+newest dataset upload, which absorbs any difference between the Worker's clock and R2's. Overnight, after the close, and over weekends, a repeat request is therefore served
 without computing it, while a new bar still reaches charts as quickly as before.
 
 A shared hit is served with its `max-age` cut to the time the entry has left, and the location
 keeps its own copy for that long. An entry that is still unchanged gets a full window each time.
 
 Keys start with the deployed Worker version id (the `CF_VERSION_METADATA` binding), so a deploy
-does not read entries from the previous version. After a [rollback](#rollback), the container image rolls out after the new Worker
-goes live, so the previous API build can still compute the first entries under the new id. The
-Worker therefore counts its own upload time as a change, like a dataset upload: entries computed
-within two windows of a deploy are served only for their own `max-age`. A rollout that takes longer
-than two windows could still leave older entries behind; delete `responses/<version id>/` if one
-does. The API marks any response computed from
+does not read entries from the previous version. The API marks any response computed from
 its bundled backup quotes `no-store`, so a storage outage is never replayed from the shared tier.
 
 Responses carry `x-edge-cache: HIT|SHARED|MISS` so the behaviour is visible in browser devtools.
@@ -139,19 +132,20 @@ Smoke checks against `edge:dev`:
 ```bash
 curl -s localhost:8787/                                    # "API is functioning nominally."
 curl -s "localhost:8787/RSI?lookbackPeriods=14" | head -c 200
-curl -si -H "Origin: https://indy-charts.stockindicators.dev" localhost:8787/quotes \
+curl -si -H "Origin: http://localhost:4200" localhost:8787/quotes \
   | grep -i -e access-control -e x-edge-cache
-curl -si -X OPTIONS -H "Origin: https://indy-charts.stockindicators.dev" \
+curl -si -X OPTIONS -H "Origin: http://localhost:4200" \
   -H "Access-Control-Request-Method: GET" localhost:8787/quotes   # 204
 ```
 
 To exercise the cron locally, run `wrangler dev --test-scheduled` and request `/__scheduled`.
 
-The API also runs without the Worker (`cd ../WebApi && dotnet run`).
+`edge:dev` allows the local site origins and builds catalog URLs on its own address, in place of the
+deployed values in [wrangler.jsonc](wrangler.jsonc).
 
 ## Deployment
 
-CI deploys from `main` when the workflow is run by hand ([../../.github/workflows/deploy-website.yml](../../.github/workflows/deploy-website.yml)).
+CI deploys from `main` when the workflow is run by hand ([../../.github/workflows/deploy-website.yml](../../.github/workflows/deploy-website.yml)). It builds the API and the website first, and deploys both after a reviewer approves.
 Manual deploy:
 
 ```bash
@@ -160,7 +154,7 @@ pnpm run edge:deploy
 
 ### Rollback
 
-To compute cache misses in the container instead, set `API_HOST` to `container` in [wrangler.jsonc](wrangler.jsonc) and deploy. Every deploy keeps the container's image current, and it costs nothing while no request reaches it. The image runs the same API; [src/container.ts](src/container.ts) gives it the R2 datasets through an internal hostname, so it holds no storage credentials.
+`pnpm --filter @stock-charts/edge exec wrangler rollback` returns to the previous Worker version. It cannot go back past the version that removed the `ApiContainer` Durable Object.
 
 ### One-time account setup
 
@@ -173,8 +167,7 @@ pnpm --filter @stock-charts/edge exec wrangler secret put ALPACA_SECRET
 The `CLOUDFLARE_API_TOKEN` repository secret needs these permissions (verified empirically on
 the first production deploy — each one gated a different step):
 
-- **Account** — Workers Scripts: Edit (script upload), Containers: Edit (container registration),
-  Cloudflare Pages: Edit (site deploy)
+- **Account** — Workers Scripts: Edit (script upload), Cloudflare Pages: Edit (site deploy)
 - **Zone** (`stockindicators.dev`) — Workers Routes: Edit (the `charts-api` custom-domain route);
   DNS: Edit is only needed if the custom-domain DNS record must be (re)provisioned
 
@@ -191,7 +184,7 @@ Computing in the Worker needs the **Workers Paid** plan: starting the runtime ta
 | `PUBLIC_BASE_URL` | [wrangler.jsonc](wrangler.jsonc) | The Worker's custom domain (`charts-api.stockindicators.dev`), so `/indicators` emits reachable absolute endpoint URLs. Must match the `routes` entry |
 | `ALLOWED_ORIGINS` | [wrangler.jsonc](wrangler.jsonc) | Production CORS allow list. Supports `*.` subdomain wildcards for preview deployments |
 | Production API URL | `web/src/config/env.ts`, `tests/vitepress/.vitepress/theme/index.ts`, `tests/playwright/vitepress.spec.ts` | Must match the deployed Worker hostname. The offline snapshot generator (`pnpm run generate:offline-snapshot`) reads `INDICATORS_API_BASE` on a manual run |
-| `Caching:DurationMinutes` | `../WebApi/appsettings.json` | Drives the ASP.NET Core host's `max-age`, which is what the Worker cache honours. `../WebApi.Wasm/Program.cs` sets the Worker's |
+| `cacheDuration` | `../WebApi.Core/Services/ChartsApi.cs` | The `max-age` of every answer, which the Worker cache honours |
 
 ### First cutover
 

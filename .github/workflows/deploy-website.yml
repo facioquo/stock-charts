@@ -42,26 +42,6 @@ jobs:
             echo "| Version | ${{ steps.marker.outputs.version }} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # Verification gate only — no push. Catches a broken server/Dockerfile on the
-  # PR that changes it, rather than at deploy-api's first real build on main.
-  validate-container:
-    name: Validate container image
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # On main, deploy-api builds the same image for real.
-    if: github.event_name == 'pull_request'
-    needs:
-      - versioning
-
-    steps:
-      - name: Checkout sources
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Build container image (no push)
-        run: docker build --platform linux/amd64 -f server/Dockerfile server/
-
   build-website:
     name: Build website
     runs-on: ubuntu-latest
@@ -114,14 +94,11 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
-  # Builds the API for the Worker and deploys both. The container image from
-  # server/Dockerfile goes with them, for a rollback by API_HOST in wrangler.jsonc.
-  deploy-api:
-    name: Deploy API
+  # Production only: CI builds and checks the API on every pull request.
+  build-api:
+    name: Build API
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # main only merges through CI's required `gate`, which builds and tests
-    # the backend, so this job does not rebuild it first.
     if: github.ref == 'refs/heads/main'
     needs:
       - versioning
@@ -157,20 +134,18 @@ jobs:
           replace: "${{ needs.versioning.outputs.version }}"
           regex: false
 
-      # A step of its own, so the build never sees the deploy credentials.
       - name: Build the API for the Worker
         run: pnpm run edge:build-api
 
-      # Runs the lockfile-pinned wrangler rather than wrangler-action's
-      # "latest", so the CLI that builds and pushes the container image matches
-      # the @cloudflare/containers version the Worker is type-checked against.
-      # Alpaca credentials are set once with `wrangler secret put`, never here.
-      - name: Deploy Worker and container
-        run: pnpm --filter @stock-charts/edge exec wrangler deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Save artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: edge-api
+          path: server/edge/dotnet
+          if-no-files-found: error
+          retention-days: 1
 
+  # Everything that changes production is in this job, behind its environment's approval.
   deploy:
     name: Deploy
     runs-on: ubuntu-latest
@@ -178,17 +153,16 @@ jobs:
     needs:
       - versioning
       - build-website
-      - deploy-api
-    # deploy-api only runs on main; it is 'skipped' for preview builds, which
-    # must still be allowed to publish. On main, a failed API deploy must NOT
-    # be masked by a green Pages deployment. Dependabot PRs get no secrets, so
-    # they build and validate but never deploy.
+      - build-api
+    # build-api only runs on main; it is 'skipped' for preview builds, which
+    # must still be allowed to publish. Dependabot PRs get no secrets, so they
+    # build but never deploy.
     if: |
       always() &&
       github.actor != 'dependabot[bot]' &&
       needs.versioning.result == 'success' &&
       needs.build-website.result == 'success' &&
-      (needs.deploy-api.result == 'success' || needs.deploy-api.result == 'skipped')
+      (needs.build-api.result == 'success' || needs.build-api.result == 'skipped')
 
     permissions:
       # The release tag
@@ -202,14 +176,44 @@ jobs:
       url: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
 
     steps:
+      - name: Checkout sources
+        if: github.ref == 'refs/heads/main'
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm, Node.js, and dependencies
+        if: github.ref == 'refs/heads/main'
+        uses: pnpm/setup@v3
+        with:
+          cache: true
+          save-cache: false
+          require-lockfile: true
+
+      - name: Download API package
+        if: github.ref == 'refs/heads/main'
+        uses: actions/download-artifact@v8
+        with:
+          name: edge-api
+          path: server/edge/dotnet
+
+      # Runs the lockfile-pinned wrangler rather than wrangler-action's "latest".
+      # Alpaca credentials are set once with `wrangler secret put`, never here.
+      - name: Deploy API
+        if: github.ref == 'refs/heads/main'
+        run: pnpm --filter @stock-charts/edge exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
       - name: Download Web package
         uses: actions/download-artifact@v8
         with:
           name: web
           path: artifacts/web
 
-      # This job has no `actions/checkout` step — it only downloads the built
-      # `web` artifact — so there is no .git directory for wrangler's branch
+      # A preview run has no checkout — it only downloads the built `web`
+      # artifact — so there is no .git directory for wrangler's branch
       # auto-detection to read. Per Cloudflare's own fallback, a deploy that
       # cannot resolve a branch is uploaded as a PRODUCTION deployment. Without
       # an explicit --branch, every PR preview build was silently overwriting

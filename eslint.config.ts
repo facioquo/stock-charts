@@ -35,7 +35,6 @@ export default defineConfig(
     "web/public/data/",
     // .NET sources and build output.
     "server/WebApi.Core/",
-    "server/WebApi/",
     "server/WebApi.Tests/",
     "server/WebApi.Wasm/",
     "server/edge/dotnet/"

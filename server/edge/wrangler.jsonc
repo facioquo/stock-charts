@@ -19,36 +19,14 @@
   // The .NET assemblies in dotnet/, which the runtime reads as data.
   "rules": [{ "type": "Data", "globs": ["**/*.bin"], "fallthrough": true }],
 
-  // Ignored by deploys: `wrangler dev` computes in the Worker, so it needs no Docker.
-  "dev": { "enable_containers": false },
-
-  // The container build of the API, used only when API_HOST below is
-  // `container`. `basic` (1/4 vCPU, 1 GiB, 4 GB disk) is ample for ~800 daily
-  // bars, and a single instance keeps its in-memory quote cache hot. It sleeps
-  // after 3 minutes idle (sleepAfter in src/container.ts).
-  "containers": [
-    {
-      "class_name": "ApiContainer",
-      "image": "../Dockerfile",
-      "image_build_context": "..",
-      "instance_type": "basic",
-      "max_instances": 1
-    }
-  ],
-
-  "durable_objects": {
-    "bindings": [
-      {
-        "name": "API",
-        "class_name": "ApiContainer"
-      }
-    ]
-  },
-
   "migrations": [
     {
       "tag": "v1",
       "new_sqlite_classes": ["ApiContainer"]
+    },
+    {
+      "tag": "v2",
+      "deleted_classes": ["ApiContainer"]
     }
   ],
 
@@ -80,9 +58,7 @@
   ],
 
   // Shared response cache keys start with the version id, so a deploy does not
-  // read entries from the previous version. A container image rolls out
-  // after the Worker goes live, so entries computed soon after a deploy are
-  // served only for their own max-age (see deployedAt in src/shared-cache.ts).
+  // read entries from the previous version.
   "version_metadata": {
     "binding": "CF_VERSION_METADATA"
   },
@@ -100,8 +76,7 @@
 
   "vars": {
     // Origins allowed to call the API cross-site. The Worker answers preflight
-    // and rewrites Access-Control-* itself, so this is the production source of
-    // truth; server/WebApi/appsettings.json only covers direct/local hosting.
+    // and writes Access-Control-* itself.
     //
     // Three kinds of entry, in order below:
     //   1. Production custom domains.
@@ -123,12 +98,10 @@
     //
     // `*.facioquo.workers.dev` covers the docs site's Worker previews. The
     // account owns that whole subdomain, so no other party can publish under it.
-    "ALLOWED_ORIGINS": "https://charts.stockindicators.dev,https://dotnet.stockindicators.dev,https://indy-charts.stockindicators.dev,https://stock-charts.pages.dev,https://stock-charts-vitepress.pages.dev,https://stock-indicators-dotnet-76p.pages.dev,https://*.stock-charts.pages.dev,https://*.stock-charts-vitepress.pages.dev,https://*.stock-indicators-dotnet-76p.pages.dev,https://*.facioquo.workers.dev",
+    "ALLOWED_ORIGINS": "https://charts.stockindicators.dev,https://dotnet.stockindicators.dev,https://indy-charts.stockindicators.dev,https://stock-charts.pages.dev,https://stock-indicators-dotnet-76p.pages.dev,https://*.stock-charts.pages.dev,https://*.stock-indicators-dotnet-76p.pages.dev,https://*.facioquo.workers.dev",
     // The deployed Worker's own origin, which the /indicators catalog's
     // endpoint URLs start with.
     "PUBLIC_BASE_URL": "https://charts-api.stockindicators.dev",
-    // Where cache misses are computed: `worker`, or `container` to roll back.
-    "API_HOST": "worker",
     "QUOTE_SYMBOLS": "SPY,QQQ",
     "QUOTE_HISTORY_DAYS": "800"
   }

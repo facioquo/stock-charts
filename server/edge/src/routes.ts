@@ -6,7 +6,7 @@
  * run the API.
  */
 
-/** The API's fixed routes, matched without regard to case as ASP.NET does. */
+/** The API's fixed routes, matched without regard to case as the API does. */
 const FIXED_ROUTES = new Set(["", "quotes", "indicators", "indicators/batch"]);
 
 /**
@@ -18,7 +18,7 @@ const INDICATOR_ROUTE = /^[A-Z][A-Z0-9-]*$/;
 
 /**
  * True when `pathname` names a route the API serves. A trailing slash is
- * allowed, and the path is percent-decoded first because ASP.NET decodes it
+ * allowed, and the path is percent-decoded first because the API decodes it
  * before routing.
  */
 export function isApiRoute(pathname: string): boolean {

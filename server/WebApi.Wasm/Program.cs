@@ -1,8 +1,6 @@
 using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
 using System.Text;
-using System.Text.Json;
-using FacioQuo.Stock.Indicators;
 using WebApi.Services;
 
 namespace WebApi.Wasm;
@@ -12,10 +10,8 @@ internal static partial class Program
 {
     private static readonly StoredQuotes quotes = new();
 
-    // The same window server/WebApi/appsettings.json sets for the ASP.NET Core host.
     private static readonly ChartsApi api = new(
         quotes,
-        TimeSpan.FromMinutes(15),
         static (selection, exception) => Console.Error.WriteLine($"Batch selection {selection} failed: {exception}"));
 
     private static void Main()
@@ -61,28 +57,5 @@ internal static partial class Program
             ? string.Empty
             : $"{response.Status}\n{string.Concat(response.Headers.Select(static header => $"{header.Key}: {header.Value}\n"))}\n"
                 + Encoding.UTF8.GetString(response.Body.Span);
-    }
-
-    private sealed class StoredQuotes : IQuoteService
-    {
-        private readonly Dictionary<string, IReadOnlyList<Bar>> stored = [];
-
-        internal void Set(string symbol, string json)
-        {
-            _ = stored.Remove(symbol);
-
-            if (json.Length > 0 && JsonSerializer.Deserialize(json, IndicatorJsonContext.Default.IReadOnlyListBar) is { Count: > 0 } bars)
-            {
-                stored[symbol] = [.. bars.OrderBy(static bar => bar.Timestamp)];
-            }
-        }
-
-        public Task<IEnumerable<Bar>> GetQuotes(CancellationToken ct) => GetQuotes("QQQ", ct);
-
-        public Task<IEnumerable<Bar>> GetQuotes(string symbol, CancellationToken ct)
-            => ct.IsCancellationRequested ? Task.FromCanceled<IEnumerable<Bar>>(ct) : Task.FromResult<IEnumerable<Bar>>(
-                stored.TryGetValue(symbol, out IReadOnlyList<Bar>? bars) ? bars
-                : symbol == "QQQ" ? QuoteBackup.BackupQuotes
-                : []);
     }
 }

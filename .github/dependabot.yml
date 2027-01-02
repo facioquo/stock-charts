@@ -44,20 +44,6 @@ updates:
       prefix: build
       include: scope
 
-  - package-ecosystem: docker
-    directory: /server
-    schedule:
-      interval: monthly
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 5
-    groups:
-      docker:
-        patterns: ["*"]
-    commit-message:
-      prefix: build
-      include: scope
-
   - package-ecosystem: devcontainers
     directory: /
     schedule:

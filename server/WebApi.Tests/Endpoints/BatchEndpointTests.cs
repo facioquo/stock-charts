@@ -1,10 +1,5 @@
 using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.OutputCaching;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.DependencyInjection;
 using Moq;
 
 namespace WebApi.Tests.Endpoints;
@@ -27,8 +22,7 @@ public class BatchEndpointTests
 
     /// <summary>Runs the batch with each value as a repeated <c>s</c> query key, as the wire carries it.</summary>
     private Task<ApiResponse> Batch(string[] selections)
-        => Get("indicators/batch" + QueryString.Create(
-            selections.Select(static value => new KeyValuePair<string, string?>("s", value))));
+        => Get("indicators/batch?" + string.Join('&', selections.Select(static value => $"s={Uri.EscapeDataString(value)}")));
 
     private static List<Bar> Quotes(int count)
         => [.. Enumerable.Range(0, count)
@@ -65,26 +59,6 @@ public class BatchEndpointTests
         Assert.True(items[0].GetProperty("data")[0].TryGetProperty("slope", out _));
         Assert.True(items[1].GetProperty("data")[0].TryGetProperty("adx", out _));
         Assert.True(items[2].GetProperty("data")[0].TryGetProperty("rsi", out _));
-    }
-
-    [Fact]
-    public async Task Batch_OptsOutOfTheOutputCache()
-    {
-        WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
-        builder.Services.AddSingleton(new ChartsApi(_quoteService.Object, TimeSpan.Zero, static (_, _) => { }));
-        await using WebApplication app = builder.Build();
-        app.MapCharts();
-
-        Dictionary<string, bool> cached = ((IEndpointRouteBuilder)app).DataSources
-            .SelectMany(static source => source.Endpoints)
-            .OfType<RouteEndpoint>()
-            .ToDictionary(
-                static endpoint => endpoint.RoutePattern.RawText!,
-                static endpoint => endpoint.Metadata.GetMetadata<IOutputCachePolicy>() is not null);
-
-        Assert.False(cached["/indicators/batch"]);
-        Assert.True(cached["/quotes"]);
-        Assert.True(cached["/EMA"]);
     }
 
     [Fact]

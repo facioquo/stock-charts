@@ -1,6 +1,0 @@
-**/bin/
-**/obj/
-coverage/
-edge/
-WebApi.Tests/
-WebApi.Wasm/

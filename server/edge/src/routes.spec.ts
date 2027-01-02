@@ -4,10 +4,10 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { HEALTH_TEXT, isApiRoute } from "./routes";
+import { isApiRoute } from "./routes";
 
 const serverPath = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const endpointsPath = resolve(serverPath, "WebApi/Endpoints.cs");
+const apiPath = resolve(serverPath, "WebApi.Core/Services/ChartsApi.cs");
 const indicatorRoutesPath = resolve(serverPath, "WebApi.Core/Services/IndicatorRoutes.cs");
 
 describe("isApiRoute", () => {
@@ -60,15 +60,13 @@ describe("isApiRoute", () => {
     expect(routes.filter((route) => !isApiRoute(route))).toEqual([]);
   });
 
-  it("accepts every fixed route the API maps", () => {
-    const source = readFileSync(endpointsPath, "utf8");
-    const routes = [...source.matchAll(/"(\/[a-z/]*)"/g)].map((match) => match.at(1) ?? "");
+  it("accepts every fixed route the API answers", () => {
+    const source = readFileSync(apiPath, "utf8");
+    const routes = [...source.matchAll(/^\s*"([A-Z/]+)" =>/gm)].map(
+      (match) => `/${(match.at(1) ?? "").toLowerCase()}`
+    );
 
-    expect(routes).toEqual(expect.arrayContaining(["/", "/quotes", "/indicators"]));
+    expect(routes).toEqual(["/quotes", "/indicators", "/indicators/batch"]);
     expect(routes.filter((route) => !isApiRoute(route))).toEqual([]);
-  });
-
-  it("answers / with the same health message the API returns", () => {
-    expect(readFileSync(endpointsPath, "utf8")).toContain(`"${HEALTH_TEXT}"`);
   });
 });
