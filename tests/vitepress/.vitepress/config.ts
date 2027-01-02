@@ -4,6 +4,7 @@ export default defineConfig({
   title: "Indy Charts",
   description: "Financial charting with @facioquo/indy-charts",
   appearance: "dark",
+  srcExclude: ["AGENTS.md", "README.md"],
   head: [
     ["link", { rel: "icon", type: "image/svg+xml", href: "/assets/icons/favicon.svg" }],
     ["link", { rel: "icon", type: "image/x-icon", href: "/assets/icons/favicon.ico" }],

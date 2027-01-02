@@ -1,0 +1,89 @@
+# Deploys the indy-charts docs site (tests/vitepress) to its Cloudflare Worker.
+# Runs only when the site, or a library it bundles, changes. The lockfile and the
+# root package files are left out: most of their changes don't touch the site.
+
+name: Deploy docs site
+
+on:
+  push:
+    branches: [main]
+    paths: &site-paths
+      - "tests/vitepress/**"
+      - "libs/**"
+      - "tsconfig.base.json"
+      - ".github/workflows/deploy-docs-site.yml"
+      - "!tests/vitepress/AGENTS.md"
+      - "!tests/vitepress/README.md"
+      - "!libs/**/*.md"
+      - "!libs/**/*.spec.ts"
+      - "!libs/**/LICENSE"
+      - "!libs/**/NOTICE"
+      - "!libs/indy-charts/vitest.config.ts"
+  pull_request:
+    paths: *site-paths
+  workflow_dispatch:
+
+concurrency:
+  # remove-docs-preview.yml shares this group, so closing a pull request stops its deploy.
+  group: docs-site-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Fork and Dependabot pull requests get no secrets. CI builds the site for them.
+    if: |
+      github.ref == 'refs/heads/main' ||
+      (github.event_name == 'pull_request' &&
+        github.actor != 'dependabot[bot]' &&
+        github.event.pull_request.user.login != 'dependabot[bot]' &&
+        github.event.pull_request.head.repo.full_name == github.repository)
+
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'indy-charts-docs' || 'indy-charts-docs-preview' }}
+      url: ${{ steps.production.outputs.url || steps.preview.outputs.url }}
+
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm, Node.js, and dependencies
+        uses: pnpm/setup@v3
+        with:
+          cache: true
+          save-cache: false
+          require-lockfile: true
+
+      - name: Build site
+        run: pnpm --filter @stock-charts/vitepress-example run build
+
+      - name: Deploy to production
+        id: production
+        if: github.ref == 'refs/heads/main'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          pnpm --filter @stock-charts/vitepress-example exec wrangler deploy
+          echo "url=https://indy-charts.stockindicators.dev" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy the pull request preview
+        id: preview
+        if: github.event_name == 'pull_request'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_NAME: pr-${{ github.event.pull_request.number }}
+        working-directory: tests/vitepress
+        run: |
+          pnpm exec wrangler preview --name "$PREVIEW_NAME" --json > "$RUNNER_TEMP/preview.json"
+          url=$(jq -er '.preview.urls[0]' "$RUNNER_TEMP/preview.json")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"

@@ -53,7 +53,7 @@ stock-charts/
 │   └── Directory.Packages.props  # Centralized NuGet versions
 ├── tests/
 │   ├── playwright/           # End-to-end tests against web + VitePress
-│   └── vitepress/            # Docs site (Cloudflare Pages) + indy-charts integration host
+│   └── vitepress/            # Docs site (Cloudflare Worker) + indy-charts integration host
 ├── docs/                     # Documentation
 ├── scripts/                  # TypeScript utility scripts run by tsx, and setup and clean shell scripts
 └── .github/
@@ -251,6 +251,7 @@ public class Service
 - **Offline snapshot**: `web/public/data/chart-api/` holds every catalog indicator at its default parameters, plus the demo's opening selections. `ApiClient` reads it when the API is unreachable, so a visitor with no cache still gets charts.
   - Regenerate it after the catalog, `DEFAULT_INDICATORS`, or the `@facioquo/indy-charts` version changes.
 - **pnpm workspaces**: Unified dependency management across root and all workspace packages
+- **Docs site deploys** (`tests/vitepress`): `deploy-docs-site.yml` deploys the `indy-charts-docs` Worker when the site or a library it bundles changes. Its `paths` filter lists what counts.
 
 Client-side project dependencies are strictly in this direction only: web → indy-charts → chartjs-financial
 
@@ -373,7 +374,7 @@ Financial chart types (`candlestick`, `ohlc`, `volume`) are maintained in `libs/
 - Changing environment configurations
 - Adding new API endpoints or Worker handlers
 - Breaking `libs/indy-charts/backing-api.yml` — removing a field, narrowing a type, or changing a status code the client acts on, each of which breaks a consumer's own data source
-- Changing Cloudflare deployment config (`server/edge/wrangler.jsonc`, `server/Dockerfile`)
+- Changing Cloudflare deployment config (`server/edge/wrangler.jsonc`, `tests/vitepress/wrangler.jsonc`, `server/Dockerfile`)
 - Modifying Chart.js extension implementations
 - Changes to setup scripts that affect cross-platform compatibility
 

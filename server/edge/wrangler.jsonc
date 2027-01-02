@@ -120,7 +120,10 @@
     // blanket `https://*.pages.dev`, which would open the API to any site
     // hosted on Cloudflare Pages. `resolveAllowedOrigin` never matches a `*.`
     // entry against its own bare apex, so both forms are listed.
-    "ALLOWED_ORIGINS": "https://charts.stockindicators.dev,https://dotnet.stockindicators.dev,https://stock-charts.pages.dev,https://stock-charts-vitepress.pages.dev,https://stock-indicators-dotnet-76p.pages.dev,https://*.stock-charts.pages.dev,https://*.stock-charts-vitepress.pages.dev,https://*.stock-indicators-dotnet-76p.pages.dev",
+    //
+    // `*.facioquo.workers.dev` covers the docs site's Worker previews. The
+    // account owns that whole subdomain, so no other party can publish under it.
+    "ALLOWED_ORIGINS": "https://charts.stockindicators.dev,https://dotnet.stockindicators.dev,https://indy-charts.stockindicators.dev,https://stock-charts.pages.dev,https://stock-charts-vitepress.pages.dev,https://stock-indicators-dotnet-76p.pages.dev,https://*.stock-charts.pages.dev,https://*.stock-charts-vitepress.pages.dev,https://*.stock-indicators-dotnet-76p.pages.dev,https://*.facioquo.workers.dev",
     // The deployed Worker's own origin, which the /indicators catalog's
     // endpoint URLs start with.
     "PUBLIC_BASE_URL": "https://charts-api.stockindicators.dev",

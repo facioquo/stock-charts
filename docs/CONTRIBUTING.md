@@ -169,7 +169,9 @@ Create tokens under Codacy → My account → Access management. Never commit on
 
 Submit a Pull Request with a clear description of what you've done. See [pull requests guide](http://help.github.com/pull-requests/) for details.
 
-Merging to `main` does not deploy. Production releases are manual: a maintainer runs the **Deploy website** workflow (`workflow_dispatch`) on `main`, and its **Verify the offline snapshot** step fails the run unless `https://charts.stockindicators.dev/data/chart-api/quotes.json` parses as JSON. Previews are behind Cloudflare Access, so the step runs on `main` only. Turnaround time varies.
+Merging to `main` does not deploy the website or the API. Those releases are manual: a maintainer runs the **Deploy website** workflow (`workflow_dispatch`) on `main`, and its **Verify the offline snapshot** step fails the run unless `https://charts.stockindicators.dev/data/chart-api/quotes.json` parses as JSON. Previews are behind Cloudflare Access, so the step runs on `main` only. Turnaround time varies.
+
+The indy-charts docs site is the exception: the **Deploy docs site** workflow deploys it when a merge to `main` changes the site or a library it bundles.
 
 ## Contact us
 
