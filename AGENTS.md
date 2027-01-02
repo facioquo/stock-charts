@@ -130,12 +130,12 @@ pnpm --filter @stock-charts/web run <command>      # Run command in web workspac
 ### Frontend (TypeScript/React)
 
 - Function components with hooks and typed props.
-- Every effect that fetches or subscribes cleans up after itself, so an unmounted component never sets state.
+- Effects that fetch or subscribe return a cleanup, so no state is set after unmount.
 - Every request handles its loading and failure states.
 
 ### Backend (C#/.NET)
 
-- Record types for data that crosses an API boundary, never `object` or an anonymous type.
+- Record types for data that crosses an API boundary, not `object` or an anonymous type.
 - Async methods take a `CancellationToken` and pass it on.
 - Public methods validate their arguments before any work.
 
@@ -237,7 +237,13 @@ Financial chart types (`candlestick`, `ohlc`, `volume`) are maintained in `libs/
 
 ### ✅ Always do
 
-- Before marking work complete, run and pass each of these with zero warnings: `pnpm run lint:fix`, `pnpm run lint`, `pnpm run build`, `dotnet build Charts.slnx`, `pnpm run typecheck`, and `pnpm run test:all`
+- Before marking work complete, pass these with zero warnings:
+  - `pnpm run lint:fix`
+  - `pnpm run lint`
+  - `pnpm run build`
+  - `dotnet build Charts.slnx`
+  - `pnpm run typecheck`
+  - `pnpm run test:all`
 - Write unit tests for business logic
 - Update documentation when changing project structure
 - Handle errors explicitly, and validate inputs before processing
