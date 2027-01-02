@@ -2,11 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { guid, pushMetaTags, scrollToEnd, scrollToStart, titleWithSuffix } from "./meta";
 
-/**
- * Vitest tests for the meta/title/scroll helpers. They manipulate
- * `document.head` / `document.title` directly, so the meta-tag assertions read
- * the real DOM.
- */
 describe("meta", () => {
   describe("titleWithSuffix", () => {
     it("concatenates the base title with the suffix", () => {
@@ -49,8 +44,7 @@ describe("meta", () => {
     let originalTitle: string;
 
     beforeEach(() => {
-      // Snapshot meta nodes (not innerHTML) so afterEach can remove only the
-      // tags a test adds, leaving any jsdom defaults intact.
+      // Nodes, not innerHTML, so afterEach removes only the tags a test adds.
       preexistingMeta = Array.from(document.head.querySelectorAll("meta"));
       originalTitle = document.title;
     });

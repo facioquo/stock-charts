@@ -1,8 +1,4 @@
-/**
- * CORS is owned by the Worker rather than the API for two reasons:
- * preflight never has to run the API, and cached responses can stay
- * origin-agnostic (see the caching notes in ./index.ts).
- */
+/** The Worker owns CORS so that a preflight never runs the API and a cached response fits any origin. */
 
 const CORS_RESPONSE_HEADERS = [
   "access-control-allow-origin",
@@ -13,14 +9,9 @@ const CORS_RESPONSE_HEADERS = [
   "access-control-expose-headers"
 ];
 
-/**
- * Response headers a cross-origin script may read. `x-quotes-as-of` is the
- * newest bar's timestamp on `/quotes`, set by the API so a stalled dataset is
- * visible to clients.
- */
+/** `x-quotes-as-of` lets a client detect a stalled dataset. */
 const EXPOSED_HEADERS = "x-quotes-as-of";
 
-/** Parses the comma-separated `ALLOWED_ORIGINS` var. */
 export function parseAllowList(allowedOrigins: string): string[] {
   return allowedOrigins
     .split(",")
@@ -29,10 +20,8 @@ export function parseAllowList(allowedOrigins: string): string[] {
 }
 
 /**
- * Returns the origin to echo back, or `null` when the request has no `Origin`
- * or the origin is not allowed. Entries may use a leading `*.` wildcard to
- * match subdomains, e.g. `https://*.pages.dev` matches preview deployments —
- * mirroring `SetIsOriginAllowedToAllowWildcardSubdomains()` in the .NET policy.
+ * Returns the origin to echo back, or `null` when it is absent or not allowed. A leading `*.` in an
+ * entry matches subdomains but not the bare domain.
  */
 export function resolveAllowedOrigin(
   requestOrigin: string | null,
@@ -47,8 +36,6 @@ export function resolveAllowedOrigin(
   try {
     origin = new URL(requestOrigin);
   } catch {
-    // A malformed Origin is never allowed, and must not throw out of the
-    // request pipeline.
     return null;
   }
 
@@ -75,7 +62,6 @@ export function resolveAllowedOrigin(
   return matches ? requestOrigin : null;
 }
 
-/** Answers a preflight request without running the API. */
 export function preflightResponse(allowedOrigin: string | null): Response {
   const response = new Response(null, { status: 204 });
   applyCors(response.headers, allowedOrigin);
@@ -90,10 +76,8 @@ export function preflightResponse(allowedOrigin: string | null): Response {
 }
 
 /**
- * Removes every CORS and `Vary` header so the response can be stored once and
- * replayed to any allowed origin. Without this, a shared cache keyed only by URL
- * would hand one origin's `Access-Control-Allow-Origin` to another and fail the
- * browser check (facioquo/stock-charts#517).
+ * Lets the response be stored once and replayed to any allowed origin; a URL-keyed cache would
+ * otherwise hand one origin's `Access-Control-Allow-Origin` to another.
  */
 export function stripCors(headers: Headers): void {
   for (const header of CORS_RESPONSE_HEADERS) {
@@ -102,10 +86,8 @@ export function stripCors(headers: Headers): void {
   headers.delete("vary");
 }
 
-/** Writes the per-request CORS headers onto an outgoing response. */
 export function applyCors(headers: Headers, allowedOrigin: string | null): void {
-  // Always advertise the vary so intermediaries do not treat these responses as
-  // origin-independent, even though this Worker's own cache entries are.
+  // Browsers and proxies cache the per-origin response, so they need the vary.
   headers.set("vary", "Origin");
 
   if (allowedOrigin === null) {
@@ -114,8 +96,6 @@ export function applyCors(headers: Headers, allowedOrigin: string | null): void 
 
   headers.set("access-control-allow-origin", allowedOrigin);
   headers.set("access-control-expose-headers", EXPOSED_HEADERS);
-  // Deliberately no access-control-allow-credentials: the API is fully
-  // anonymous, so credentialed CORS would only widen what a compromised
-  // allowed origin could attempt. The header stays in CORS_RESPONSE_HEADERS
-  // so stripCors still clears it from any upstream response.
+  // No access-control-allow-credentials: the API is anonymous, so it would only widen what a
+  // compromised origin could attempt.
 }

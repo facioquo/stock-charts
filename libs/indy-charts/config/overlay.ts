@@ -50,9 +50,7 @@ export function baseOverlayConfig(
   volumeAxisSize: number,
   settings: ChartSettings
 ): ChartConfiguration {
-  // Root chart type changed from "line" to "candlestick" so Chart.js
-  // calculates y-axis bounds from OHLC values; using "line" caused empty
-  // overlay (scale collapsed in production build).
+  // The root type must be "candlestick": with "line", Chart.js does not take y-axis bounds from OHLC values.
   const config: ChartConfiguration = {
     type: "candlestick",
     data: {
@@ -77,9 +75,8 @@ export function baseOverlayOptions(volumeAxisSize: number, settings: ChartSettin
     };
   }
 
-  // Secondary y-axis for volume. Its label sits on the left edge, mirrored
-  // inside the plot so the axis takes no width, apart from the price labels on
-  // the right so the two scales never overlap.
+  // The volume label sits on the left, mirrored inside the plot so the axis takes no width and never
+  // overlaps the price labels on the right.
   const colors = getThemeColors(settings);
   options.scales["volumeAxis"] = {
     display: settings.showRightAxisLabels ?? true,

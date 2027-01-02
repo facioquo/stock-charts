@@ -12,12 +12,9 @@ import { router } from "./router";
 import { loadSettings } from "./services/userPrefs";
 import "./styles/styles.scss";
 
-// Register financial chart types + indicator chart setup once at startup.
 setupIndyCharts();
 
-// Apply persisted user preferences (theme/tooltips) before the first render so
-// the lazily-constructed ChartController captures the saved theme — otherwise the
-// chart legend labels initialize with the default (dark) palette on reload.
+// Before the first render, because the ChartController reads the theme when it is built.
 loadSettings();
 
 const container = document.getElementById("root");

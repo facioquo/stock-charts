@@ -140,10 +140,6 @@ internal static class IndicatorRoutes
             => quotes.ToSlope(lookbackPeriods),
         ["SMA"] = static (IReadOnlyList<Bar> quotes, int lookbackPeriods)
             => quotes.ToSma(lookbackPeriods),
-        // One endpoint backs the SMA-MAD / SMA-MSE / SMA-MAPE catalog entries. The
-        // metrics carry incompatible units (dollars, dollars², fraction), so each
-        // listing charts a single metric on its own pane instead of sharing a
-        // y-axis. See #475.
         ["SMA-ANALYSIS"] = static (IReadOnlyList<Bar> quotes, int lookbackPeriods)
             => quotes.ToSmaAnalysis(lookbackPeriods),
         ["SMI"] = static (IReadOnlyList<Bar> quotes, int lookbackPeriods, int firstSmoothPeriods, int secondSmoothPeriods, int signalPeriods)
@@ -182,14 +178,7 @@ internal static class IndicatorRoutes
             => quotes.ToVolatilityStop(lookbackPeriods, multiplier),
         ["VORTEX"] = static (IReadOnlyList<Bar> quotes, int lookbackPeriods)
             => quotes.ToVortex(lookbackPeriods),
-        // VWAP anchors to the first candle of the visible window — the same
-        // limitLast slice every endpoint returns — so the line always begins at
-        // the leftmost visible candle instead of accumulating from the dataset
-        // origin (which detaches it from anything on screen). The empty-input
-        // guard avoids calling First() on an empty slice.
-        // The catalog labels it "VWAP (visible range)" for that reason. Future:
-        // once intraday data is available, add a per-session variant (daily
-        // reset) labeled "VWAP (session)".
+        // Anchored to the first visible candle, so the line starts at the chart's left edge.
         ["VWAP"] = static (IReadOnlyList<Bar> quotes)
             => quotes.Count == 0
                 ? []

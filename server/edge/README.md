@@ -35,84 +35,48 @@ Limits to watch, in the Worker's metrics: memory (128 MB for each isolate) and C
 
 ## Caching and CORS
 
-Cache entries are keyed by URL alone and stored with **all** CORS headers stripped; the correct
-`Access-Control-Allow-Origin` is written per request on the way out. That is what lets a single
-entry serve the demo site, the docs site, and preview deployments without one origin poisoning
-another's cached copy (facioquo/stock-charts#517).
+Cache entries are keyed by URL alone and stored with **all** CORS headers stripped; the correct `Access-Control-Allow-Origin` is written per request on the way out. That is what lets a single entry serve the demo site, the docs site, and preview deployments without one origin poisoning another's cached copy.
 
-The Worker cache is local to each Cloudflare location. Behind it sits a shared tier in R2, under
-the `responses/` prefix of the quotes bucket ([src/shared-cache.ts](src/shared-cache.ts)), so one
-computed response serves every location. A shared entry is served while it is younger than its
-`max-age`, as the Worker cache would, and after that for as long as the quote datasets stay
-unchanged. It counts as unchanged once it was computed at least one `max-age` window after the
-newest dataset upload, which absorbs any difference between the Worker's clock and R2's. Overnight, after the close, and over weekends, a repeat request is therefore served
-without computing it, while a new bar still reaches charts as quickly as before.
+The Worker cache is local to each Cloudflare location. Behind it sits a shared tier in R2, under the `responses/` prefix of the quotes bucket ([src/shared-cache.ts](src/shared-cache.ts)), so one computed response serves every location. A shared entry is served while it is younger than its `max-age`, as the Worker cache would, and after that for as long as the quote datasets stay unchanged. They count as unchanged once it was computed at least one `max-age` window after the newest dataset upload, which absorbs any difference between the Worker's clock and R2's.
 
-A shared hit is served with its `max-age` cut to the time the entry has left, and the location
-keeps its own copy for that long. An entry that is still unchanged gets a full window each time.
+A shared hit is served with its `max-age` cut to the time the entry has left, and the location keeps its own copy for that long. An entry that is still unchanged gets a full window each time.
 
-Keys start with the deployed Worker version id (the `CF_VERSION_METADATA` binding), so a deploy
-does not read entries from the previous version. The API marks any response computed from
-its bundled backup quotes `no-store`, so a storage outage is never replayed from the shared tier.
+Keys start with the deployed Worker version id (the `CF_VERSION_METADATA` binding), so a deploy does not read entries from the previous version. The API marks any response computed from its bundled backup quotes `no-store`, so a storage outage is never replayed from the shared tier.
 
 Responses carry `x-edge-cache: HIT|SHARED|MISS` so the behaviour is visible in browser devtools.
 
-Shared entries are never deleted by the Worker. A bucket lifecycle rule removes them; it is a
-one-time operator step in [First cutover](#first-cutover).
+Shared entries are never deleted by the Worker. A bucket lifecycle rule removes them; it is a one-time step in [account setup](#one-time-account-setup).
 
 ## Dataset freshness
 
-`/quotes` responses carry `X-Quotes-As-Of`, the newest bar's UTC timestamp, set by the API and
-exposed to cross-origin scripts. A dataset is stale once it misses two weekdays after its newest
-bar; one is allowed so a market holiday is not an alarm.
+`/quotes` responses carry `X-Quotes-As-Of`, the newest bar's UTC timestamp, set by the API and exposed to cross-origin scripts. A dataset is stale once it misses two weekdays after its newest bar; one is allowed so a market holiday is not an alarm.
 
 Two checks report it, and both log `Stale quote dataset`:
 
-- **The scheduled refresh** reads each stored dataset back after writing and fails the
-  invocation when one is stale, missing, or empty. That catches a run that succeeds but leaves a
-  symbol behind.
-- **The fetch path** logs when a computed response or a shared cache hit serves a stale
-  `/quotes`. That catches a refresh that never runs at all, which the first check cannot see.
-  Per-location cache hits are not checked, so each location logs at most once per window.
+- **The scheduled refresh** reads each stored dataset back after writing and fails the invocation when one is stale, missing, or empty. That catches a run that succeeds but leaves a symbol behind.
+- **The fetch path** logs when a computed response or a shared cache hit serves a stale `/quotes`. That catches a refresh that never runs at all, which the first check cannot see. Per-location cache hits are not checked, so each location logs at most once per window.
 
-A run writes a dataset only when its content changed, so an R2 object's upload time is when its
-data last changed, not when the cron last ran. Look for `Unchanged dataset` or `Updated dataset`
-in the scheduled invocation's logs to confirm runs.
+A run writes a dataset only when its content changed, so an R2 object's upload time is when its data last changed, not when the cron last ran. Look for `Unchanged dataset` or `Updated dataset` in the scheduled invocation's logs to confirm runs.
 
 ## Unknown paths and crawlers
 
-The Worker refuses any path the API does not serve with a `404` before the cache, the rate limiter,
-or the API, so scanners probing paths like `/wp-login.php` cost no compute time. The API's
-fixed routes match without regard to case; indicator routes must be the catalog's uppercase ids.
-`src/routes.spec.ts` checks that every route in the API's
-[route table](../WebApi.Core/Services/IndicatorRoutes.cs) passes.
+The Worker refuses any path the API does not serve with a `404` before the cache, the rate limiter, or the API, so scanners probing paths like `/wp-login.php` cost no compute time. The API's fixed routes match without regard to case; indicator routes must be the catalog's uppercase ids. `src/routes.spec.ts` checks that every route in the API's [route table](../WebApi.Core/Services/IndicatorRoutes.cs) passes.
 
-`/robots.txt` is answered at the edge and disallows everything. The API serves chart data, not
-pages, so crawlers have nothing to index there.
+`/robots.txt` is answered at the edge and disallows everything. The API serves chart data, not pages, so crawlers have nothing to index there.
 
-`/` is answered at the edge too, with the API's health message, so uptime monitors that poll it
-never run the API. It reports that the Worker is up.
+`/` is answered at the edge too, with the API's health message, so uptime monitors that poll it never run the API. It reports that the Worker is up.
 
 ## Rate limiting
 
-Cache **misses** are rate limited per client IP (120/minute via the Workers `ratelimits`
-binding); over-limit requests get a `429` with `Retry-After`.
-Cache hits are never throttled — they cost nothing, while unique query strings could otherwise
-bypass the cache at will. Counting is per-Cloudflare-location
-and eventually consistent: an abuse damper, not an accounting system. The Workers binding is used
-instead of a zone WAF rule because the zone's Free plan cannot scope rules to this hostname.
+Cache **misses** are rate limited per client IP (120/minute via the Workers `ratelimits` binding); over-limit requests get a `429` with `Retry-After`. Cache hits are never throttled — they cost nothing, while unique query strings could otherwise bypass the cache at will. Counting is per-Cloudflare-location and eventually consistent: an abuse damper, not an accounting system. The Workers binding is used instead of a zone WAF rule because the zone's Free plan cannot scope rules to this hostname.
 
 ## Dataset contract
 
-`src/quotes.ts` writes **PascalCase** keys. The API deserializes with default, case-sensitive
-`JsonSerializerOptions`, so camelCase would silently produce default-valued bars.
-[../quote-dataset.contract.json](../quote-dataset.contract.json) is asserted from both sides —
-here in [src/quotes.spec.ts](src/quotes.spec.ts) and in
-[../WebApi.Tests/Services/QuoteDatasetContractTests.cs](../WebApi.Tests/Services/QuoteDatasetContractTests.cs).
+`src/quotes.ts` writes **PascalCase** keys. The API deserializes with default, case-sensitive `JsonSerializerOptions`, so camelCase would silently produce default-valued bars. [../quote-dataset.contract.json](../quote-dataset.contract.json) is asserted from both sides — here in [src/quotes.spec.ts](src/quotes.spec.ts) and in [../WebApi.Tests/Services/QuoteDatasetContractTests.cs](../WebApi.Tests/Services/QuoteDatasetContractTests.cs).
 
 ## Local development
 
-Unit tests need nothing but Node:
+Unit tests need only Node.js:
 
 ```bash
 pnpm --filter @stock-charts/edge run test
@@ -140,13 +104,11 @@ curl -si -X OPTIONS -H "Origin: http://localhost:4200" \
 
 To exercise the cron locally, run `wrangler dev --test-scheduled` and request `/__scheduled`.
 
-`edge:dev` allows the local site origins and builds catalog URLs on its own address, in place of the
-deployed values in [wrangler.jsonc](wrangler.jsonc).
+`edge:dev` allows the local site origins and builds catalog URLs on its own address, in place of the deployed values in [wrangler.jsonc](wrangler.jsonc).
 
 ## Deployment
 
-CI deploys from `main` when the workflow is run by hand ([../../.github/workflows/deploy-website.yml](../../.github/workflows/deploy-website.yml)). It builds the API and the website first, and deploys both after a reviewer approves.
-Manual deploy:
+CI deploys from `main` when the workflow is run by hand ([../../.github/workflows/deploy-website.yml](../../.github/workflows/deploy-website.yml)). It builds the API and the website first, and deploys both after a reviewer approves. Manual deploy:
 
 ```bash
 pnpm run edge:deploy
@@ -159,21 +121,23 @@ pnpm run edge:deploy
 ### One-time account setup
 
 ```bash
-wrangler r2 bucket create stock-charts-quotes
+pnpm --filter @stock-charts/edge exec wrangler r2 bucket create stock-charts-quotes
+pnpm --filter @stock-charts/edge exec wrangler r2 bucket lifecycle add stock-charts-quotes \
+  expire-responses responses/ --expire-days 7
 pnpm --filter @stock-charts/edge exec wrangler secret put ALPACA_KEY
 pnpm --filter @stock-charts/edge exec wrangler secret put ALPACA_SECRET
 ```
 
-The `CLOUDFLARE_API_TOKEN` repository secret needs these permissions (verified empirically on
-the first production deploy — each one gated a different step):
+The lifecycle rule expires shared response cache entries. The first deploy creates the `charts-api.stockindicators.dev` DNS record and certificate from `routes`. Until the first scheduled refresh writes the datasets, `/quotes` serves the bundled backup.
+
+To check a deploy, confirm that a repeat request returns `x-edge-cache: HIT`, and that `wrangler tail` shows the scheduled refresh running.
+
+The `CLOUDFLARE_API_TOKEN` repository secret needs these permissions:
 
 - **Account** — Workers Scripts: Edit (script upload), Cloudflare Pages: Edit (site deploy)
-- **Zone** (`stockindicators.dev`) — Workers Routes: Edit (the `charts-api` custom-domain route);
-  DNS: Edit is only needed if the custom-domain DNS record must be (re)provisioned
+- **Zone** (`stockindicators.dev`) — Workers Routes: Edit (the `charts-api` custom-domain route); DNS: Edit is only needed if the custom-domain DNS record must be (re)provisioned
 
-R2 permissions are **not** required: the deploy only attaches the bucket binding as script
-metadata, and runtime access goes through the Worker's binding, never this token.
-`CLOUDFLARE_ACCOUNT_ID` is unchanged.
+R2 permissions are **not** required: the deploy only attaches the bucket binding as script metadata, and runtime access goes through the Worker's binding, never this token.
 
 Computing in the Worker needs the **Workers Paid** plan: starting the runtime takes more CPU time than the Free plan allows.
 
@@ -185,27 +149,3 @@ Computing in the Worker needs the **Workers Paid** plan: starting the runtime ta
 | `ALLOWED_ORIGINS` | [wrangler.jsonc](wrangler.jsonc) | Production CORS allow list. Supports `*.` subdomain wildcards for preview deployments |
 | Production API URL | `web/src/config/env.ts`, `tests/vitepress/.vitepress/theme/index.ts`, `tests/playwright/vitepress.spec.ts` | Must match the deployed Worker hostname. The offline snapshot generator (`pnpm run generate:offline-snapshot`) reads `INDICATORS_API_BASE` on a manual run |
 | `cacheDuration` | `../WebApi.Core/Services/ChartsApi.cs` | The `max-age` of every answer, which the Worker cache honours |
-
-### First cutover
-
-1. Create the R2 bucket and set the Alpaca secrets (above).
-2. Deploy the Worker. The `charts-api.stockindicators.dev` custom domain in
-   `routes` is provisioned automatically — the zone lives in the same account, so the DNS
-   record and certificate are created by the deploy (`workers_dev` is off; the custom domain
-   is the only public host).
-3. Add the lifecycle rule that expires shared response cache entries, once per bucket:
-
-   ```bash
-   pnpm --filter @stock-charts/edge exec wrangler r2 bucket lifecycle add stock-charts-quotes \
-     expire-responses responses/ --expire-days 7
-   ```
-
-4. Seed R2 by triggering the cron once (`wrangler dev --test-scheduled`, or wait for the schedule).
-   Until it runs, `/quotes` correctly serves the bundled 2018 backup dataset.
-5. Verify against `https://charts-api.stockindicators.dev` before pointing the site at it:
-   - a repeat request returns `x-edge-cache: HIT`;
-   - load the Pages site and the VitePress demo back to back in one browser and confirm neither
-     poisons the other's cached `/quotes` (the failure mode in facioquo/stock-charts#517);
-   - `wrangler tail` shows the cron firing and `SPY-DAILY.json` / `QQQ-DAILY.json` landing in R2.
-6. Deploy the site, then leave the old origin running for about a week — already-loaded browser
-   bundles still point at it — before decommissioning.

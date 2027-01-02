@@ -3,10 +3,6 @@ import { describe, it, expect } from "vitest";
 import { type IndicatorDataRow, type Bar } from "../config/types";
 import { loadStaticQuotes, loadStaticIndicatorData } from "./static";
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 function createQuote(dateStr: string, close = 100): Bar {
   return {
     timestamp: dateStr,
@@ -24,10 +20,6 @@ function assertDate(value: Date | string | undefined): Date {
   }
   return value;
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe("loadStaticQuotes", () => {
   it("converts date strings to Date objects", () => {

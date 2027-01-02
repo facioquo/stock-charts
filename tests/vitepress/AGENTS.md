@@ -2,8 +2,8 @@
 
 This VitePress website serves two purposes:
 
-1. **Consumer documentation**: demonstrates `@facioquo/indy-charts` in a realistic deployment scenario — the kind of site a library adopter would build
-2. **Integration test host**: Playwright tests run against it to verify the public API works correctly end-to-end
+1. **Consumer documentation**: it shows `@facioquo/indy-charts` in the kind of site an adopter would build
+2. **Integration test host**: Playwright tests run against it to check the package's public API
 
 It is deployed at `https://indy-charts.stockindicators.dev` by the `indy-charts-docs` Cloudflare Worker (`wrangler.jsonc`), which serves static files only. `.github/workflows/deploy-docs-site.yml` deploys it when a merge to `main` changes a file its `paths` filter lists. Pull requests that do so get a preview, except from forks and Dependabot.
 
@@ -15,4 +15,4 @@ It is deployed at `https://indy-charts.stockindicators.dev` by the `indy-charts-
 
 ## VitePress version
 
-`vitepress` is pinned to `2.0.0-alpha.21` (a pre-release) intentionally: we are tracking VitePress 2.x to evaluate its updated plugin and theme APIs before the stable release. Downgrade to `1.x` only if the alpha blocks CI or produces breaking changes. Review when a stable `2.x` is published.
+`vitepress` is pinned to `2.0.0-alpha.21` (a pre-release) on purpose, to evaluate the 2.x plugin and theme APIs. Downgrade to `1.x` only if the alpha blocks CI, and move to the stable `2.x` when it is published.

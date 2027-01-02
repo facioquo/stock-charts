@@ -1,6 +1,6 @@
 /**
- * Indicators a visitor with no saved setup sees. The offline snapshot holds a file for each at
- * these parameters; `scripts/generate-offline-snapshot.ts` lists the same overrides.
+ * Indicators for a visitor with no saved setup. `scripts/generate-offline-snapshot.ts` lists the same
+ * overrides, so the snapshot holds a file for each.
  */
 export const DEFAULT_INDICATORS: ReadonlyArray<{ uiid: string; lookbackPeriods?: number }> = [
   { uiid: "LINEAR", lookbackPeriods: 50 },

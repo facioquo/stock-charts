@@ -11,9 +11,8 @@ afterEach(() => {
 });
 
 describe("PrimerRoot", () => {
-  // Structural on purpose: without BaseStyles the controls fall back to browser
-  // defaults and nothing observable fails. `data-component` is Primer's own
-  // handle; if a release moves it, re-key this assertion rather than delete it.
+  // Without BaseStyles the controls fall back to browser defaults and nothing observable fails.
+  // `data-component` is Primer's own handle; if a release moves it, re-key this assertion.
   it("mounts Primer's BaseStyles around the app", () => {
     const { container } = render(
       <PrimerRoot>

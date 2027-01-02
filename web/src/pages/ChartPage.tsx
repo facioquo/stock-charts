@@ -12,10 +12,7 @@ import "../components/picker/picker.scss";
 const OFFLINE_NOTICE =
   "The live API is unreachable. Showing saved data; indicators with custom settings may be blank.";
 
-/**
- * A warning icon that opens the offline explanation when pressed, so a touch or
- * keyboard visitor can read it; a tooltip alone shows only on hover.
- */
+/** Opens its explanation when pressed, because a tooltip shows only on hover. */
 function OfflineNotice(): React.JSX.Element {
   const [open, setOpen] = useState(false);
   return (
@@ -50,11 +47,6 @@ function OfflineNotice(): React.JSX.Element {
   );
 }
 
-/**
- * Main chart page. Ports `ChartComponent`: bootstraps the overlay chart,
- * renders loading / API-error states, and hosts the settings FAB plus the
- * settings / indicator-picker dialogs.
- */
 export function ChartPage(): React.JSX.Element {
   const { loading, apiError, offline, sharedView } = useChartState();
   const isProduction = env.production;
@@ -68,7 +60,6 @@ export function ChartPage(): React.JSX.Element {
   const settingsFilter = useRef("");
   const idsBeforePick = useRef<ReadonlySet<string>>(new Set());
   const [addedNotice, setAddedNotice] = useState("");
-  // The place the dialog opens at, read from the refs when it opens.
   const [settingsPlace, setSettingsPlace] = useState({ scrollTop: 0, filter: "" });
 
   const openSettings = (): void => {
@@ -95,9 +86,7 @@ export function ChartPage(): React.JSX.Element {
     }
   }, [apiError, loading]);
 
-  // Choosing an indicator closes settings and opens
-  // the config dialog; closing the config dialog reopens settings (which then
-  // reflects any newly-added indicator).
+  // Closing the config dialog reopens settings.
   const openIndicatorSettings = (listing: IndicatorListing): void => {
     idsBeforePick.current = new Set(controller.selections.map((s) => s.ucid));
     setAddedNotice("");
@@ -105,7 +94,6 @@ export function ChartPage(): React.JSX.Element {
     setPickListing(listing);
   };
 
-  // Edit reuses the config dialog, preloaded with the displayed selection.
   const openIndicatorEdit = (selection: IndicatorSelection): void => {
     const listing = controller.listings.find((x) => x.uiid === selection.uiid);
     if (!listing) return;
@@ -186,16 +174,16 @@ export function ChartPage(): React.JSX.Element {
         </div>
       )}
 
-      {/* Mounted before it has text, so a screen reader announces the notice when it fills. */}
+      {/* Mounted before it has text, so a screen reader announces it. */}
       <VisuallyHidden role="status">{offline && !apiError ? OFFLINE_NOTICE : ""}</VisuallyHidden>
-      {/* In the header beside the settings button, but scrolls away with the page. */}
+      {/* Scrolls with the page, unlike the settings button. */}
       {offline && !apiError && !loading && (
         <div className="offline-indicator">
           <OfflineNotice />
         </div>
       )}
 
-      {/* The status region stays mounted so a screen reader announces its text when it fills. */}
+      {/* Stays mounted, so a screen reader announces its text. */}
       <div role="status" className="page-banner">
         {sharedView && (
           <Banner
@@ -217,7 +205,6 @@ export function ChartPage(): React.JSX.Element {
         )}
       </div>
 
-      {/* SETTINGS BUTTON */}
       {!loading && !apiError && (
         <div className="fab-container">
           <IconButton
@@ -231,9 +218,7 @@ export function ChartPage(): React.JSX.Element {
         </div>
       )}
 
-      {/* CHART (MAIN OVERLAY) — kept mounted while loading so its aspect-ratio
-          reserves the chart's space and the spinner overlays it in place,
-          avoiding the empty → spinner → chart layout shift on load. */}
+      {/* Mounted while loading, so its aspect ratio reserves the chart's space and the layout does not shift. */}
       <div
         ref={chartRef}
         tabIndex={-1}
@@ -260,10 +245,8 @@ export function ChartPage(): React.JSX.Element {
         )}
       </div>
 
-      {/* CHART (OSCILLATORS) */}
       <div id="oscillators-zone" hidden={loading} />
 
-      {/* DIALOGS */}
       {settingsOpen && (
         <SettingsDialog
           controller={controller}

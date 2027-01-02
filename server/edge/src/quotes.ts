@@ -1,30 +1,18 @@
-/**
- * Scheduled quote refresh — the replacement for the Azure Functions timer
- * trigger that previously wrote daily bars to Blob Storage.
- *
- * Runs entirely in the Workers runtime and never runs the API, so
- * refreshing quotes does not wake (or bill) it.
- */
-
 import type { Env } from "./env";
 
 const ALPACA_BARS_URL = "https://data.alpaca.markets/v2/stocks/bars";
 
-/** Alpaca is queried up to this recently; the free feed lags real time. */
+/** Minutes. The free feed lags real time. */
 export const FEED_DELAY_MINUTES = 16;
 
-/** Defensive bound on pagination; ~800 daily bars fit in a single page. */
+/** ~800 daily bars fit in one page. */
 const MAX_PAGES = 10;
 
-/**
- * Weekdays a dataset may miss before it is reported stale. One is allowed so a
- * single market holiday does not raise a false alarm.
- */
+/** One missed weekday is allowed, so a market holiday raises no alarm. */
 export const STALE_AFTER_MISSED_WEEKDAYS = 2;
 
 const DAY_MS = 24 * 60 * 60_000;
 
-/** A single daily bar as returned by Alpaca. */
 interface AlpacaBar {
   t: string;
   o: number;
@@ -40,12 +28,8 @@ interface AlpacaBarsResponse {
 }
 
 /**
- * The stored dataset shape.
- *
- * PascalCase is load-bearing: the API deserializes with default
- * `JsonSerializerOptions`, which is case-sensitive, so camelCase keys would
- * parse into default-valued bars rather than failing loudly. The shared fixture
- * `server/quote-dataset.contract.json` pins this on both sides.
+ * PascalCase because the API's parser is case-sensitive: camelCase keys would give default-valued bars.
+ * `server/quote-dataset.contract.json` pins the shape on both sides.
  */
 export interface StoredBar {
   Timestamp: string;
@@ -69,18 +53,11 @@ export function toStoredBars(bars: AlpacaBar[]): StoredBar[] {
     .sort((a, b) => a.Timestamp.localeCompare(b.Timestamp));
 }
 
-/** Object name a symbol's dataset is stored under. */
 export function datasetKey(symbol: string): string {
   return `${symbol}-DAILY.json`;
 }
 
-/**
- * Counts the weekdays after the newest bar's UTC date, up to and including
- * yesterday's. Daily bars are stamped at the session's 04:00Z, so the UTC date
- * is the session date. Today is never counted: its bar may not exist yet.
- * Market holidays are not known here, which is what the allowance in
- * {@link STALE_AFTER_MISSED_WEEKDAYS} is for.
- */
+/** Counts weekdays from the newest bar's date through yesterday. Today's bar may not exist yet. */
 export function missedWeekdays(newestBar: string, now: Date): number {
   const newest = Date.parse(newestBar);
 
@@ -102,16 +79,11 @@ export function missedWeekdays(newestBar: string, now: Date): number {
   return missed;
 }
 
-/** True when a dataset ending at `newestBar` has stopped advancing. */
 export function isStale(newestBar: string, now: Date): boolean {
   return missedWeekdays(newestBar, now) >= STALE_AFTER_MISSED_WEEKDAYS;
 }
 
-/**
- * Names the symbols whose stored dataset is missing, empty, or stale. Reads
- * what R2 holds rather than what this run fetched, so a symbol the run
- * skipped is judged by the data the API will actually serve.
- */
+/** Reads what R2 holds, not what this run fetched, so a symbol the run skipped is still judged. */
 export async function staleDatasets(env: Env, symbols: string[], now: Date): Promise<string[]> {
   const stale: string[] = [];
 
@@ -174,9 +146,7 @@ async function fetchBars(
     page += 1;
   } while (pageToken != null && pageToken !== "" && page < MAX_PAGES);
 
-  // Reaching the bound means the dataset would be written truncated, silently
-  // shortening chart history. ~800 daily bars fit in one page, so this should
-  // never fire — say so loudly if it does rather than publish partial data.
+  // Fails rather than store a truncated history.
   if (pageToken != null && pageToken !== "") {
     throw new Error(
       `Alpaca pagination exceeded ${String(MAX_PAGES)} pages; refusing to publish a truncated dataset`
@@ -186,13 +156,7 @@ async function fetchBars(
   return collected;
 }
 
-/**
- * Refreshes every configured symbol's dataset in R2.
- *
- * Missing credentials are not an error: the API falls back to its bundled
- * backup dataset, which is what keeps the demo working for contributors who
- * have not configured Alpaca. This mirrors the previous Functions behaviour.
- */
+/** Missing credentials are not an error: the API falls back to its bundled backup. */
 export async function refreshQuotes(env: Env): Promise<void> {
   if (!env.ALPACA_KEY || !env.ALPACA_SECRET) {
     console.warn(
@@ -223,9 +187,8 @@ export async function refreshQuotes(env: Env): Promise<void> {
       const key = datasetKey(symbol);
       const body = JSON.stringify(toStoredBars(bars));
 
-      // An unchanged dataset is not rewritten, so the object's upload time is
-      // when its content last changed. The shared response cache relies on
-      // that to keep serving results computed from the current data.
+      // An unchanged dataset is not rewritten: the shared response cache reads the object's upload time as
+      // when its content last changed.
       const current = await env.QUOTES.get(key);
 
       if (current !== null && (await current.text()) === body) {
@@ -240,13 +203,9 @@ export async function refreshQuotes(env: Env): Promise<void> {
     })
   );
 
-  // One symbol's R2 write failing must not prevent the others from being
-  // published. Every rejection is logged individually before the failure is
-  // reported to the caller, so a failed cron invocation still reflects that
-  // at least one symbol did not update.
+  // One symbol's failed write must not stop the others.
   const failedSymbols: string[] = [];
 
-  // allSettled preserves input order, so each result lines up with its symbol.
   symbols.forEach((symbol, index) => {
     const result = results.at(index);
 
@@ -260,9 +219,7 @@ export async function refreshQuotes(env: Env): Promise<void> {
     throw new Error(`Failed to refresh dataset(s) for: ${failedSymbols.join(", ")}`);
   }
 
-  // A run can succeed and still leave a dataset behind: Alpaca can answer with
-  // no new bars, or with none at all for a symbol. Failing the invocation is
-  // what makes a stalled dataset visible instead of silently served.
+  // Alpaca can answer with no new bars, so a run can succeed and still leave a dataset stale.
   const stale = await staleDatasets(env, symbols, new Date());
 
   if (stale.length > 0) {

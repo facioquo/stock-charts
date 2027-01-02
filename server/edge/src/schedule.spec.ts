@@ -7,10 +7,8 @@ import { describe, expect, it } from "vitest";
 import { FEED_DELAY_MINUTES } from "./quotes";
 
 /**
- * Workers cron triggers run in UTC, while the US market keeps New York time and
- * moves between UTC-4 (EDT) and UTC-5 (EST). These tests read the deployed
- * schedule and check, with real time zone rules, that the refresh still runs
- * after each session's close in both seasons.
+ * Cron runs in UTC while the market keeps New York time. These tests check that the deployed schedule
+ * runs after every session's close in both seasons.
  */
 const wranglerPath = resolve(dirname(fileURLToPath(import.meta.url)), "../wrangler.jsonc");
 
@@ -29,7 +27,6 @@ function configuredCrons(): string[] {
   });
 }
 
-/** Matches one cron field: `*`, `*\/n`, `a`, `a-b`, `a-b/n`, or a list of them. */
 function fieldMatches(field: string, value: number): boolean {
   return field.split(",").some((part) => {
     const [range = "", step = "1"] = part.includes("/") ? part.split("/") : [part, "1"];
@@ -47,10 +44,7 @@ function fieldMatches(field: string, value: number): boolean {
 
 const WEEKDAY_NAMES = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
-/**
- * Cloudflare numbers weekdays 1 (Sunday) to 7 (Saturday), unlike the 0-6 of
- * most cron systems, and accepts three-letter names. Both become 1-7 here.
- */
+/** Cloudflare numbers weekdays 1 (Sunday) to 7 (Saturday), unlike the 0-6 of most cron systems. */
 function cloudflareWeekdays(field: string): string {
   return WEEKDAY_NAMES.reduce(
     (text, name, index) => text.replaceAll(name, String(index + 1)),
@@ -107,7 +101,6 @@ function newYorkWallClock(at: Date): number {
   return Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"));
 }
 
-/** The UTC instant of a New York wall-clock time. */
 function newYorkTime(year: number, month: number, day: number, hour: number, minute: number): Date {
   const wall = Date.UTC(year, month - 1, day, hour, minute);
   let instant = wall + 5 * 60 * 60_000;
@@ -124,7 +117,6 @@ function newYorkHourOffset(at: Date): number {
   return (newYorkWallClock(at) - at.getTime()) / (60 * 60_000);
 }
 
-/** True when some cron fires between `from` and the end of that New York day. */
 function runsAfter(crons: string[], from: Date, endOfDay: Date): boolean {
   for (let at = from.getTime(); at <= endOfDay.getTime(); at += 60_000) {
     if (crons.some((cron) => cronMatches(cron, new Date(at)))) {

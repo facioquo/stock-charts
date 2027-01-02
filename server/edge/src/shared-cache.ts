@@ -1,38 +1,26 @@
 /**
- * Shared response cache in R2, checked after the per-location Worker cache
- * misses and before the response is computed.
- *
- * `caches.default` is local to each Cloudflare location, so the same chart
- * request from forty locations would otherwise be computed forty times.
- * One entry here serves every location, and it stays valid for as long as the
- * quote datasets it was computed from stay unchanged, so overnight, after the
- * close, and over weekends a repeat request is served without computing it.
+ * Response cache in R2, shared by every Cloudflare location; `caches.default` is local to each. An
+ * entry stays valid while the quotes it was computed from stay unchanged.
  */
 
 import type { Env } from "./env";
 import { datasetKey } from "./quotes";
 
-/** R2 key prefix for cached responses, kept apart from the quote datasets. */
 export const SHARED_PREFIX = "responses/";
 
-/** Response headers worth replaying; CORS headers are stripped before storing. */
 const STORED_HEADERS = ["content-type", "cache-control", "vary", "x-quotes-as-of"];
 
-/** `max-age` of a `Cache-Control` value, in milliseconds, or null when absent. */
 export function maxAgeMs(cacheControl: string | null): number | null {
   const match = /(?:^|[\s,])max-age=(\d+)/.exec(cacheControl ?? "");
   return match === null ? null : Number(match[1]) * 1000;
 }
 
 /**
- * How much longer an entry computed at `computedAt` may be served, in
- * milliseconds; zero or less means it may not.
+ * Milliseconds an entry may still be served; zero or less means it may not.
  *
- * An entry computed at least one `maxAge` window after the newest dataset
- * change holds the current data, and gets a full window each time it is
- * served. The window absorbs any difference between the Worker's clock and
- * R2's. Any other entry is served only for what remains of its own window, as
- * the per-location cache would serve it.
+ * An entry computed at least one `maxAge` after the last quote change gets a full window each time.
+ * That margin absorbs any difference between the Worker's clock and R2's. Any other entry lives out
+ * its own window.
  */
 export function freshFor(
   computedAt: number,
@@ -44,11 +32,8 @@ export function freshFor(
 }
 
 /**
- * When any configured quote dataset last changed, in epoch milliseconds. The
- * scheduled refresh writes a dataset only when its content changes, so the
- * object's upload time is that moment. A missing dataset counts as never
- * changed: the API then serves its bundled backup and marks those responses
- * `no-store`, so none of them reach this cache.
+ * The refresh rewrites a dataset only when its content changes, so the upload time is that moment.
+ * With a dataset missing, the API answers `no-store`, which never reaches this cache.
  */
 export async function lastQuoteChange(env: Env): Promise<number> {
   const symbols = env.QUOTE_SYMBOLS.split(",")
@@ -61,10 +46,8 @@ export async function lastQuoteChange(env: Env): Promise<number> {
 }
 
 /**
- * R2 key for a request URL under the deployed Worker version. Each deploy can
- * change the API and so the responses, so entries from an earlier version are
- * never read again; the bucket's lifecycle rule removes them. The URL is hashed
- * because a batch URL can exceed R2's key limit.
+ * Scoped to the Worker version because a deploy can change the responses. Hashed because a batch URL
+ * can exceed R2's key limit.
  */
 export async function sharedKey(url: URL, version: string): Promise<string> {
   const digest = await crypto.subtle.digest(
@@ -77,11 +60,7 @@ export async function sharedKey(url: URL, version: string): Promise<string> {
   return `${SHARED_PREFIX}${version}/${hex}`;
 }
 
-/**
- * Returns the stored response for `key` when it may still be served. Its
- * `max-age` is cut to the time it has left, so neither a browser nor the
- * location that copies it holds it past that.
- */
+/** Cuts `max-age` to the time the entry has left, so no browser or location holds it longer. */
 export async function readShared(
   env: Env,
   key: string,
@@ -112,7 +91,6 @@ export async function readShared(
   return new Response(object.body, { status: 200, headers });
 }
 
-/** Stores a cacheable, CORS-stripped response under `key`. */
 export async function writeShared(
   env: Env,
   key: string,

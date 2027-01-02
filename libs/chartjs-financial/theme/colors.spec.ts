@@ -14,8 +14,7 @@ describe("financial colors", () => {
   it("resolves the dark palette from its own constants", () => {
     const dark = getFinancialPalette("dark");
 
-    // Dark mode intentionally shares light mode's hues today; these assertions
-    // pin the dark palette to DARK_* so a future retune is a deliberate edit.
+    // Dark mode shares light mode's hues; pinning it to DARK_* makes a retune a deliberate edit.
     expect(dark.candle.up).toBe(COLORS.DARK_CANDLE_UP);
     expect(dark.candle.down).toBe(COLORS.DARK_CANDLE_DOWN);
     expect(dark.candle.unchanged).toBe(COLORS.DARK_CANDLE_UNCHANGED);

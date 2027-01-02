@@ -58,18 +58,9 @@ export function buildDataPoints(
 
   const resultConfig = listing.results.find((x) => x.dataName === result.dataName);
 
-  // Segmented level lines (e.g. monthly Pivot Points) hold a constant value
-  // within each window and step at each boundary. Replacing the first value of
-  // every new window with NaN makes Chart.js break the line there (gaps are not
-  // spanned by default), so each window renders as its own horizontal segment
-  // instead of a continuous staircase. Replacing — rather than inserting — keeps
-  // the dataset index-aligned with quotes, which window slicing and the
-  // structuredClone resize cache both depend on.
-  //
-  // Intended only for piecewise-constant series where each level persists for
-  // multiple consecutive points (e.g. weekly/monthly pivots). On a series that
-  // changes every point, every value after the first would be NaN'd away, so do
-  // not set `segmented` on continuous indicators (EMA, rolling pivots, etc.).
+  // A segmented line breaks where the first value of each new window becomes NaN. Replacing the value,
+  // not inserting one, keeps the dataset index-aligned with the quotes for window slicing. On a series
+  // that changes at every point this would blank everything after the first value.
   const segmented = resultConfig?.segmented === true;
   const segmentMode = resultConfig?.segmentMode ?? "step";
   let previousLevel: number | undefined;
@@ -79,8 +70,7 @@ export function buildDataPoints(
     const rawValue: unknown = row[result.dataName];
     let yValue = typeof rawValue === "number" ? rawValue : undefined;
 
-    // apply candle pointers (CANDLESTICK_PATTERN rows include a `candle` field
-    // from the API; skip the styling if a fixture-supplied row omits it)
+    // Fixture rows may omit the `candle` field that the API sends.
     if (yValue !== undefined && listing.category === CATEGORIES.CANDLESTICK_PATTERN && row.candle) {
       const rawMatch = row["match"];
       const matchValue = typeof rawMatch === "number" ? rawMatch : 0;
@@ -90,10 +80,7 @@ export function buildDataPoints(
       pointRotation.push(candleConfig.rotation);
       hasConditionalColor = true;
     } else {
-      // expanding/contracting series (e.g. the Gator Oscillator) carry a
-      // companion `<dataName>IsExpanding` boolean per row; color each bar green
-      // while the histogram is widening and red while it is narrowing — the
-      // standard depiction — rather than a single static series color.
+      // Histograms such as the Gator Oscillator are green while widening and red while narrowing.
       const expandingColor = resolveExpandingColor(row, result.dataName);
       if (expandingColor) {
         pointColor.push(expandingColor);
@@ -110,9 +97,6 @@ export function buildDataPoints(
       previousSlope = undefined;
     } else if (segmented) {
       if (segmentMode === "slope") {
-        // Break segmented sloped channels where slope changes between windows.
-        // The boundary point is replaced with NaN so Chart.js starts a new
-        // segment without drawing a connecting transition.
         const currentLevel = yValue;
         if (previousLevel !== undefined) {
           const slope = currentLevel - previousLevel;
@@ -128,7 +112,6 @@ export function buildDataPoints(
           previousSlope = undefined;
         }
       } else {
-        // break the line at each window boundary (where the level steps)
         const isBoundary =
           previousLevel !== undefined && !nearlyEqual(yValue, previousLevel, SEGMENT_EPSILON);
         previousLevel = yValue;
@@ -158,13 +141,8 @@ function nearlyEqual(a: number, b: number, epsilon: number): boolean {
 }
 
 /**
- * Resolve the per-bar color for an expanding/contracting histogram series.
- *
- * Series such as the Gator Oscillator expose a `<dataName>IsExpanding` boolean
- * alongside each value (e.g. `upper` → `upperIsExpanding`). When present, the
- * bar is green while the value is growing and red while it is shrinking.
- * Returns `undefined` for series without the companion flag so callers fall
- * back to the configured static color.
+ * The per-bar color of a series with a companion `<dataName>IsExpanding` flag: green while the value
+ * grows, red while it shrinks. `undefined` without the flag, so callers use the static color.
  */
 function resolveExpandingColor(row: IndicatorDataRow, dataName: string): string | undefined {
   const flag = row[`${dataName}IsExpanding`];
@@ -173,12 +151,9 @@ function resolveExpandingColor(row: IndicatorDataRow, dataName: string): string 
 }
 
 /**
- * Build OHLC data points for a candle-rendered indicator result (lineType
- * "candle", e.g. Heikin-Ashi). Unlike {@link buildDataPoints}, which extracts a
- * single `y` value per row by `dataName`, this reads the fixed
- * `open`/`high`/`low`/`close` fields the API emits for OHLC series. Rows keep
- * 1:1 index alignment with quotes — non-numeric fields become NaN (drawn as a
- * gap) rather than being dropped — because window slicing is index-based.
+ * Builds OHLC points for a candle-rendered result (lineType "candle", e.g. Heikin-Ashi) from the row's
+ * `open`/`high`/`low`/`close` fields. A non-numeric field becomes NaN, drawn as a gap, because window
+ * slicing needs rows and quotes to stay index-aligned.
  */
 export function buildFinancialDataPoints(
   data: IndicatorDataRow[],
@@ -209,12 +184,8 @@ function numberOrNaN(value: unknown): number {
 }
 
 /**
- * Compute trailing x-axis timestamps continuing past the last data point.
- * Advances one business day per bar, skipping Saturday (6) and Sunday (0), so
- * extra bars align with expected trading sessions on daily charts. UTC methods
- * keep the padded dates deterministic across client timezones — local-time
- * arithmetic would shift the cadence near midnight UTC and let overlay vs
- * oscillator x-axes drift apart on browsers in different zones.
+ * Trailing x-axis timestamps past the last data point, one business day per bar. UTC methods keep the
+ * dates the same in every client time zone.
  */
 function extraBarTimestamps(
   dataPoints: ReadonlyArray<{ x: number | null }>,
@@ -230,7 +201,6 @@ function extraBarTimestamps(
         )
       : 0;
 
-  // Fall back to today when dataPoints is empty or every timestamp was invalid.
   const baseDate = maxTime > 0 ? new Date(maxTime) : new Date();
 
   const timestamps: number[] = [];
@@ -248,10 +218,8 @@ export function addExtraBars(dataPoints: ScatterDataPoint[], extraBars: number):
 }
 
 /**
- * Candle-series counterpart of {@link addExtraBars}: pads with all-NaN OHLC
- * points so candle datasets stay x-axis aligned with line/bar datasets that
- * carry the same trailing padding. NaN geometry draws nothing and fails
- * hit-testing, so the padding is invisible and untooltipped.
+ * Candle-series counterpart of {@link addExtraBars}: pads with all-NaN points, which draw nothing and
+ * show no tooltip, so candle and line datasets stay x-aligned.
  */
 export function addExtraFinancialBars(dataPoints: FinancialDataPoint[], extraBars: number): void {
   extraBarTimestamps(dataPoints, extraBars).forEach((x) =>

@@ -9,12 +9,11 @@ namespace WebApi.Services;
 /// Answers every data route of the API.
 /// </summary>
 /// <param name="quoteFeed">Supplies the quotes each calculation reads.</param>
-/// <param name="onSelectionFailed">Logs a batch selection that threw, which the answer reports without detail.</param>
+/// <param name="onSelectionFailed">Logs a batch selection that threw; the answer gives no detail.</param>
 public sealed class ChartsApi(IQuoteService quoteFeed, Action<string, Exception> onSelectionFailed)
 {
     /// <summary>
-    /// The newest bar a <c>quotes</c> answer carries, so a client or operator can tell a
-    /// stalled dataset from a current one without parsing the body.
+    /// The newest bar of a <c>quotes</c> answer, so a client can tell a stalled dataset from a current one.
     /// </summary>
     public static readonly string QuotesAsOfHeader = "X-Quotes-As-Of";
 
@@ -27,8 +26,7 @@ public sealed class ChartsApi(IQuoteService quoteFeed, Action<string, Exception>
     private const string json = "application/json; charset=utf-8";
     private const string text = "text/plain; charset=utf-8";
 
-    // Fixed rather than a request parameter: the quote refresh maintains only the default symbol
-    // and this one, so a caller-supplied symbol would have no data behind it.
+    // Not a request parameter: the quote refresh maintains only this symbol and the default one.
     private const string benchmarkSymbol = "SPY";
 
     /// <summary>Answers a route, or returns <c>null</c> when the API does not serve it.</summary>
@@ -87,15 +85,8 @@ public sealed class ChartsApi(IQuoteService quoteFeed, Action<string, Exception>
     }
 
     /// <summary>
-    /// Every requested selection's rows in one call, in request order, each item echoing the
-    /// <c>s</c> value it answers.
+    /// Answers 207 unless every selection succeeded, so a partial result is never cached.
     /// </summary>
-    /// <remarks>
-    /// Each <c>s</c> value is an indicator route and its query, for example
-    /// <c>s=ADX?lookbackPeriods=14&amp;s=BB?lookbackPeriods=20&amp;standardDeviations=2</c>
-    /// (URL-encoded). The response is 200 only when every selection succeeded;
-    /// otherwise 207, so a partial result is never cached as the answer.
-    /// </remarks>
     private async Task<ApiResponse> Batch(string queryString, CancellationToken ct)
     {
         // The key `s` alone, as the edge Worker counts it: s[0] is not a selection.
@@ -110,7 +101,6 @@ public sealed class ChartsApi(IQuoteService quoteFeed, Action<string, Exception>
                 : $"At most {MaxBatchSelections} selections per request.");
         }
 
-        // Identical selections are computed once.
         Dictionary<string, Outcome> computed = new(StringComparer.OrdinalIgnoreCase);
 
         foreach (string selection in selections.Where(selection => !computed.ContainsKey(selection)))
@@ -174,7 +164,7 @@ public sealed class ChartsApi(IQuoteService quoteFeed, Action<string, Exception>
 
     private async Task<Outcome> Run(IndicatorRoute indicator, string queryString, CancellationToken ct)
     {
-        // A repeated parameter takes its first value.
+        // The first value of a repeated parameter wins.
         Dictionary<string, string> query = new(StringComparer.OrdinalIgnoreCase);
 
         foreach ((string key, string value) in ParseQuery(queryString))
@@ -195,8 +185,7 @@ public sealed class ChartsApi(IQuoteService quoteFeed, Action<string, Exception>
         {
             market = [.. await quoteFeed.GetQuotes(benchmarkSymbol, ct)];
 
-            // 503 rather than 400 because the data is missing, not the request malformed, and
-            // because both chart clients degrade to their stale cache on a 5xx.
+            // 503 because both chart clients fall back to their stale cache on a 5xx.
             if (market.Count == 0)
             {
                 return new Outcome(503, null, $"Quotes for the {benchmarkSymbol} benchmark are unavailable.") { FromFailover = failover };
@@ -229,15 +218,12 @@ public sealed class ChartsApi(IQuoteService quoteFeed, Action<string, Exception>
     }
 
     /// <summary>
-    /// The caching headers of a successful answer. One computed from the failover dataset is
-    /// <c>no-store</c>: it stands in for data the API could not read, and the edge Worker's
-    /// shared tier would otherwise keep serving it while the stored quotes stay unchanged.
+    /// An answer computed from the failover dataset is <c>no-store</c>: the edge Worker's shared cache
+    /// would keep serving it while the stored quotes stay unchanged.
     /// </summary>
     /// <remarks>
-    /// <c>Vary: Origin</c> is required because the edge Worker adds a per-origin
-    /// <c>Access-Control-Allow-Origin</c>. Without it, a cache keyed by URL alone serves one
-    /// site's copy to a sibling site, which then fails the browser's CORS check
-    /// (facioquo/stock-charts#517).
+    /// <c>Vary: Origin</c> because the edge Worker adds a per-origin <c>Access-Control-Allow-Origin</c>,
+    /// so a browser's cached copy for one site would fail the CORS check on another.
     /// </remarks>
     /// <param name="fromFailover">Whether any quotes behind the answer are the failover dataset.</param>
     private static Dictionary<string, string> Cached(bool fromFailover)
@@ -276,8 +262,7 @@ public sealed class ChartsApi(IQuoteService quoteFeed, Action<string, Exception>
         writer.WriteEndArray();
     }
 
-    // Bars parsed from the stored dataset carry a `Z` and arrive as UTC; the
-    // bundled backup's are unspecified and are UTC by convention.
+    // The bundled backup's timestamps have no kind and are UTC.
     private static string FormatUtc(DateTime timestamp)
     {
         DateTime utc = timestamp.Kind == DateTimeKind.Unspecified

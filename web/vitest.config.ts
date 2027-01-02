@@ -1,15 +1,13 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
-// Vitest config mirrors vite.config aliases per tech-stack rule 7.
-// jsdom environment + @testing-library/react for component/unit tests.
 export default defineConfig({
   plugins: [react()],
   test: {
     globals: true,
     environment: "jsdom",
     setupFiles: ["./src/test-setup.ts"],
-    // Primer imports its own CSS, which Node cannot load; inlined, Vite handles it.
+    // Primer imports its own CSS, which Node cannot load unless Vite handles it.
     server: { deps: { inline: [/@primer\/react/] } },
     coverage: {
       provider: "v8",

@@ -56,7 +56,6 @@ export class CandlestickElement extends FinancialElement {
     ctx.lineWidth = valueOrDefault(me.borderWidth, candleDefaults.borderWidth ?? 1);
     const resolvedStroke = valueOrDefault(borderColor, candleDefaults.borderColor);
 
-    // Use state-specific stroke color based on candle direction
     if (typeof resolvedStroke === "string") {
       ctx.strokeStyle = resolvedStroke;
     } else if (isUp && resolvedStroke?.up) {
@@ -74,9 +73,7 @@ export class CandlestickElement extends FinancialElement {
     ctx.lineTo(x, Math.max(open, close));
     ctx.stroke();
 
-    // Draw candle body
-    // Apply pixel-alignment for crisp 1px borders
-    // Offset by half the line width to align stroke to pixel boundaries
+    // Offset by half the line width, which aligns the stroke to pixel boundaries.
     const halfBorder = ctx.lineWidth / 2;
     const bodyX = x - me.width / 2 + halfBorder;
     const bodyY = close + halfBorder;

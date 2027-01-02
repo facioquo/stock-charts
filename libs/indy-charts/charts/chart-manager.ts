@@ -30,12 +30,7 @@ const CHART_TYPES = {
   OSCILLATOR: "oscillator"
 } as const;
 
-/**
- * Reserved cache key for the overlay's candlestick + volume datasets in
- * `_allProcessedDatasets`. No `IndicatorSelection.ucid` may collide with this
- * — a collision would mis-cast candlestick data as indicator data in
- * `applySlicedData`.
- */
+/** Cache key for the candlestick and volume datasets in `_allProcessedDatasets`; no selection's `ucid` may equal it. */
 const OVERLAY_MAIN_KEY = "overlay-main";
 
 export interface ChartManagerConfig {
@@ -55,40 +50,32 @@ export class ChartManager {
   private _settings: ChartSettings;
   private extraBars: number;
 
-  /** Current chart settings. Update via updateTheme() to propagate to all charts. */
+  /** Update through updateTheme(), which also redraws the charts. */
   get settings(): ChartSettings {
     return { ...this._settings };
   }
 
-  /** Read-only access to the overlay chart instance. */
   get overlayChart(): OverlayChart | undefined {
     return this._overlayChart;
   }
 
-  /** Read-only view of registered oscillator charts keyed by ucid. */
   get oscillators(): ReadonlyMap<string, OscillatorChart> {
     return this._oscillators;
   }
 
-  /** Read-only view of registered indicator selections. */
   get selections(): ReadonlyArray<IndicatorSelection> {
     return this._selections;
   }
 
-  /** Read-only view of the full quote dataset. */
   get allQuotes(): ReadonlyArray<Bar> {
     return this._allQuotes;
   }
 
-  /** Current number of bars being displayed. */
   get currentBarCount(): number {
     return this._currentBarCount;
   }
 
-  /**
-   * Bars between the end of the visible window and the newest bar.
-   * 0 means the window is anchored to the newest bar (the default).
-   */
+  /** Bars between the end of the visible window and the newest bar; 0 anchors to the newest. */
   get windowOffset(): number {
     return this._windowOffset;
   }
@@ -104,9 +91,8 @@ export class ChartManager {
   }
 
   /**
-   * Initialize the overlay chart with quote data.
-   * @param ctx - Canvas rendering context or canvas element
-   * @param allQuotes - Full quote dataset
+   * Initialize the overlay chart.
+   * @param allQuotes - Full quote history
    * @param barCount - Number of bars to display initially
    */
   initializeOverlay(
@@ -121,34 +107,22 @@ export class ChartManager {
     this._overlayChart?.destroy();
     this._overlayChart = new OverlayChart(ctx, this._settings);
 
-    // Slice quotes to barCount so the chart is initialized with the visible
-    // data range only. This gives Chart.js correct y-axis bounds from the
-    // start, matching production behavior where charts always receive
-    // pre-sliced data. Rendering with all historical quotes first causes
-    // the y-axis to lock to the full price range (~$540–$950) even after
-    // a subsequent applySlicedData() + chart.update() call.
+    // Chart.js keeps the y-axis range of its first render, so start with the visible bars only.
     const slicedQuotes = allQuotes.slice(this.sliceStart);
     this._overlayChart.render(slicedQuotes, this.extraBars);
 
-    // Build and store the full-history datasets separately so setBarCount()
-    // can re-slice across the entire history without re-rendering the chart.
+    // The full history, for setBarCount() to re-slice.
     const fullDatasets = this._overlayChart.buildFullDatasets(allQuotes, this.extraBars);
     this._allProcessedDatasets.set(OVERLAY_MAIN_KEY, fullDatasets);
 
-    // Re-attach previously registered overlay selections so they survive
-    // overlay re-initialization (e.g., theme/canvas reset). Without this,
-    // displaySelection() would silently skip these (duplicate ucid guard),
-    // leaving the chart without their datasets.
+    // Re-attach registered overlays: displaySelection() skips a ucid it already holds.
     const overlaySelections = this._selections.filter((s) => s.chartType === CHART_TYPES.OVERLAY);
     overlaySelections.forEach((selection) => {
       this.displayOnOverlay(selection);
     });
   }
 
-  /**
-   * Process indicator data and prepare selection datasets.
-   * This is separated from display so consumers can control DOM creation.
-   */
+  /** Build a selection's datasets. Display is a separate step, so the consumer can create its DOM between the two. */
   processSelectionData(
     selection: IndicatorSelection,
     listing: IndicatorListing,
@@ -162,10 +136,7 @@ export class ChartManager {
 
       const dataset = baseDataset(result, resultConfig);
 
-      // Candle series carry `{ x, o, h, l, c }` points read from the row's
-      // OHLC fields rather than a single `dataName` value, and take their
-      // up/down coloring from the themed candlestick element defaults — the
-      // per-point color machinery below does not apply.
+      // Candle points read the row's OHLC fields and take their colors from the themed element defaults.
       if (result.lineType === "candle") {
         const candlePoints = buildFinancialDataPoints(data, result);
         addExtraFinancialBars(candlePoints, this.extraBars);
@@ -181,9 +152,7 @@ export class ChartManager {
       );
       addExtraBars(dataPoints, this.extraBars);
 
-      // Per-point coloring: candlestick-pattern markers and expanding/contracting
-      // histograms (e.g. Gator) vary color per row. Bars apply it via
-      // `backgroundColor`; point/line series via the point color arrays.
+      // Bars take per-point colors from `backgroundColor`; lines and points from the point color arrays.
       if (hasConditionalColor) {
         const ext = dataset as ExtendedChartDataset;
         if (dataset.type === "bar") {
@@ -199,9 +168,7 @@ export class ChartManager {
       result.dataset = dataset;
     });
 
-    // Store deep copy for efficient resizing.
-    // structuredClone is used instead of JSON.parse/stringify to safely preserve
-    // NaN values and avoid crashes on undefined fields.
+    // structuredClone keeps NaN values, which JSON would turn into null.
     this._allProcessedDatasets.set(
       selection.ucid,
       selection.results.map((result) => structuredClone(result.dataset))
@@ -211,8 +178,7 @@ export class ChartManager {
   /**
    * Display a processed selection on the appropriate chart.
    *
-   * @throws {Error} if `selection.ucid` collides with the reserved internal key
-   *   used by the overlay's candlestick+volume cache entry.
+   * @throws {Error} if `selection.ucid` equals the key reserved for the overlay's own datasets.
    */
   displaySelection(selection: IndicatorSelection, listing: IndicatorListing): void {
     if (selection.ucid === OVERLAY_MAIN_KEY) {
@@ -227,15 +193,10 @@ export class ChartManager {
     if (listing.chartType === CHART_TYPES.OVERLAY) {
       this.displayOnOverlay(selection);
     }
-    // Oscillator charts require consumer to provide the canvas context
-    // via createOscillator() after calling processSelectionData()
+    // The consumer provides an oscillator's canvas through createOscillator().
   }
 
-  /**
-   * Display indicator on the overlay chart.
-   * Slices datasets to the current window before adding so overlay indicators
-   * are aligned with the windowed x-axis from the start.
-   */
+  /** Slices before adding, so the indicator aligns with the windowed x-axis from the first paint. */
   private displayOnOverlay(selection: IndicatorSelection): void {
     if (!this._overlayChart) return;
 
@@ -247,12 +208,8 @@ export class ChartManager {
   }
 
   /**
-   * Hide the raw price candles while any candle-rendered overlay (e.g.
-   * Heikin-Ashi) is displayed, and restore them when the last one is removed.
-   * The transform *replaces* the price bars — both series sit at nearly the
-   * same prices, so drawing them together occludes each other. Volume is
-   * unaffected. Runs after every overlay add/remove, including the re-attach
-   * pass in `initializeOverlay`, so the state survives overlay re-creation.
+   * Hide the price candles while a candle-rendered overlay (e.g. Heikin-Ashi) is displayed: both sit at
+   * nearly the same prices. Runs after every overlay add or remove, so the state survives re-creation.
    */
   private syncPriceCandleVisibility(): void {
     if (!this._overlayChart) return;
@@ -263,33 +220,17 @@ export class ChartManager {
   }
 
   /**
-   * Create an oscillator chart for a selection.
-   * Consumer must provide the canvas context and call this after processSelectionData()
-   * AND after displaySelection() so the selection is registered in this.selections.
+   * Create an oscillator chart for a selection. Call it after processSelectionData() and
+   * displaySelection(). The chart takes the overlay's current window, so their x-axes align.
    *
-   * Renders with the full (unsliced) result.dataset.data so OscillatorChart's
-   * fullThresholdDatasets capture complete history for later re-slicing. Then,
-   * when an overlay has been initialized with a smaller window, applies the
-   * same slice immediately so the new oscillator's x-axis coincides with the
-   * windowed overlay from the first paint. Without this, oscillators created
-   * after `initializeOverlay` (or after a window resize race) would render
-   * spanning the full quote history while the overlay shows only the last
-   * `currentBarCount` candles — visibly misaligned at mobile breakpoints.
-   *
-   * @throws {Error} if displaySelection() has not been called for this selection,
-   *   because setBarCount() iterates this.selections and will silently skip any
-   *   oscillator whose ucid is not present there.
-   * @throws {Error} if processSelectionData() has not been called — the dataset
-   *   cache must be populated so the windowed slice has data to render. Validated
-   *   in every viewport state so failures are not viewport-dependent.
+   * @throws {Error} if displaySelection() or processSelectionData() has not been called for this selection.
    */
   createOscillator(
     ctx: CanvasRenderingContext2D | HTMLCanvasElement,
     selection: IndicatorSelection,
     listing: IndicatorListing
   ): OscillatorChart {
-    // Guard: selection must be registered via displaySelection() first, otherwise
-    // setBarCount() (which iterates this._selections) will never update this oscillator.
+    // setBarCount() iterates the registered selections, so an unregistered oscillator would never update.
     if (!this._selections.some((s) => s.ucid === selection.ucid)) {
       throw new Error(
         `createOscillator: selection "${selection.ucid}" has not been registered. ` +
@@ -298,11 +239,7 @@ export class ChartManager {
       );
     }
 
-    // Guard: processSelectionData() must have populated the dataset cache.
-    // Validated unconditionally (not only under a windowed overlay) so the
-    // failure mode doesn't depend on viewport state — otherwise the same
-    // missing-precondition bug would throw on mobile and silently render a
-    // broken chart on desktop.
+    // Checked even without a window, so the failure does not depend on the viewport.
     const fullDatasets = this._allProcessedDatasets.get(selection.ucid);
     if (!fullDatasets) {
       throw new Error(
@@ -317,10 +254,7 @@ export class ChartManager {
     oscillator.render(selection, listing);
     this._oscillators.set(selection.ucid, oscillator);
 
-    // Align the freshly rendered oscillator with the current viewport window.
-    // render() captures full-history threshold datasets internally; this slice
-    // only narrows what's drawn, leaving the cached full datasets intact for
-    // future setBarCount() calls.
+    // render() needed the full history for its threshold datasets; this narrows only what is drawn.
     const totalQuotes = this._allQuotes.length;
     if (totalQuotes > 0 && this._currentBarCount < totalQuotes) {
       oscillator.applySlicedData(
@@ -358,11 +292,7 @@ export class ChartManager {
     this._overlayChart.updateLegends(this._selections);
   }
 
-  /**
-   * Remove an indicator selection and its chart.
-   */
   removeSelection(ucid: string): void {
-    // Use findIndex for a single O(n) pass instead of find + indexOf.
     const sx = this._selections.findIndex((x) => x.ucid === ucid);
     if (sx === -1) return;
 
@@ -386,9 +316,6 @@ export class ChartManager {
     }
   }
 
-  /**
-   * Update theme across all charts.
-   */
   updateTheme(settings: ChartSettings): void {
     this._settings = { ...settings };
 
@@ -408,12 +335,8 @@ export class ChartManager {
     });
   }
 
-  /**
-   * Update all charts with a new bar count (for window resize). The window
-   * stays anchored to the newest bar, so any pan offset is cleared.
-   */
+  /** Show the newest `barCount` bars, for example after a window resize. Clears any pan offset. */
   setBarCount(barCount: number): void {
-    // No quotes -> nothing to do.
     if (this._allQuotes.length === 0) return;
 
     this.applyWindow(this.normalizeBarCount(barCount), 0);
@@ -453,16 +376,13 @@ export class ChartManager {
     return { start: this.sliceStart, count: this._currentBarCount };
   }
 
-  /** History index of the first visible bar. */
   private get sliceStart(): number {
     return Math.max(0, this._allQuotes.length - this._currentBarCount - this._windowOffset);
   }
 
   /**
-   * Exclusive end index of the plotted points: the visible bars plus `extraBars`
-   * trailing slots, so a pan never changes how many points share the x axis and
-   * the bar width stays put. Anchored to the newest bar the slots are the padding
-   * after it (`undefined` reads to the end of the dataset).
+   * Exclusive end index of the plotted points: the visible bars plus `extraBars` trailing slots, so a pan
+   * never changes the bar width. `undefined` reads to the end of the dataset.
    */
   private get sliceEnd(): number | undefined {
     if (this._windowOffset === 0) return undefined;
@@ -476,7 +396,7 @@ export class ChartManager {
     this.applyWindow(window.count, this._allQuotes.length - window.start - window.count);
   }
 
-  /** The one slicing path: store the window, then re-slice every pane to it. */
+  /** The one slicing path: every pane shows the stored window. */
   private applyWindow(barCount: number, offset: number): void {
     if (barCount === this._currentBarCount && offset === this._windowOffset) return;
     this._currentBarCount = barCount;
@@ -485,20 +405,17 @@ export class ChartManager {
     const startIndex = this.sliceStart;
     const endIndex = this.sliceEnd;
 
-    // Update overlay main datasets (candlestick + volume)
     const fullMainDatasets = this._allProcessedDatasets.get(OVERLAY_MAIN_KEY);
     if (this._overlayChart && fullMainDatasets) {
       this._overlayChart.applySlicedData(fullMainDatasets, startIndex, endIndex);
     }
 
-    // Overlay indicator datasets stay aligned with the windowed x-axis.
     let overlayIndicatorsUpdated = false;
     for (const selection of this._selections) {
       if (selection.chartType !== CHART_TYPES.OVERLAY) continue;
       if (this.sliceOverlaySelection(selection)) overlayIndicatorsUpdated = true;
     }
 
-    // Trigger a single chart refresh after all overlay indicator data has been sliced.
     if (overlayIndicatorsUpdated && this._overlayChart) {
       this._overlayChart.chart?.update("none");
     }
@@ -506,7 +423,6 @@ export class ChartManager {
     // The legend anchors to the y-axis max, which indicator data can move.
     this._overlayChart?.updateLegends(this._selections);
 
-    // Update oscillators
     this._selections.forEach((selection) => {
       if (selection.chartType !== CHART_TYPES.OSCILLATOR) return;
 
@@ -514,8 +430,7 @@ export class ChartManager {
       const oscillator = this._oscillators.get(selection.ucid);
       if (!fullDatasets || !oscillator) return;
 
-      // Cached datasets for an oscillator selection are always indicator datasets
-      // (the heterogeneous cache also holds candlestick+volume under OVERLAY_MAIN_KEY).
+      // The cache holds other dataset types only under OVERLAY_MAIN_KEY.
       oscillator.applySlicedData(
         selection,
         fullDatasets as IndicatorDataset[],
@@ -526,10 +441,8 @@ export class ChartManager {
   }
 
   /**
-   * Slice an overlay selection's datasets, and their per-bar style arrays
-   * (pointBackgroundColor, pointBorderColor, pointRotation, bar
-   * backgroundColor), from the cached full history to the current window.
-   * Returns false when no cached datasets exist for the selection.
+   * Slice an overlay selection's datasets and per-bar style arrays to the current window. Returns false
+   * when the selection has no cached datasets.
    */
   private sliceOverlaySelection(selection: IndicatorSelection): boolean {
     const fullDatasets = this._allProcessedDatasets.get(selection.ucid);
@@ -543,9 +456,7 @@ export class ChartManager {
       if (full) {
         result.dataset.data = [...full.data.slice(startIndex, endIndex)];
         const ext = result.dataset as ExtendedChartDataset;
-        // Chart.js permits Scriptable / scalar forms for these fields on
-        // its base type, so guard at runtime before slicing — the
-        // `as number[]` / `as string[]` casts only quiet the compiler.
+        // Chart.js also allows scalar and scriptable values here; the casts only quiet the compiler.
         if (Array.isArray(full.pointBackgroundColor)) {
           ext.pointBackgroundColor = [
             ...(full.pointBackgroundColor as string[]).slice(startIndex, endIndex)
@@ -559,9 +470,6 @@ export class ChartManager {
         if (Array.isArray(full.pointRotation)) {
           ext.pointRotation = [...(full.pointRotation as number[]).slice(startIndex, endIndex)];
         }
-        // Bar histograms (e.g. expanding/contracting series) carry a per-bar
-        // backgroundColor array; slice it alongside the data so colors stay
-        // aligned with the visible window.
         if (Array.isArray(full.backgroundColor)) {
           ext.backgroundColor = [...(full.backgroundColor as string[]).slice(startIndex, endIndex)];
         }
@@ -570,11 +478,7 @@ export class ChartManager {
     return true;
   }
 
-  /**
-   * Force all charts to resize.
-   * Defers one animation frame so CSS layout has settled before Chart.js reads
-   * container dimensions, avoiding race conditions on immediate resize calls.
-   */
+  /** Resize every chart, one animation frame later so the CSS layout has settled. */
   resize(): void {
     requestAnimationFrame(() => {
       this._overlayChart?.resize();
@@ -584,9 +488,6 @@ export class ChartManager {
     });
   }
 
-  /**
-   * Destroy all charts and clean up.
-   */
   destroy(): void {
     this._overlayChart?.destroy();
     this._overlayChart = undefined;

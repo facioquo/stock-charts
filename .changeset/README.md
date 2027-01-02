@@ -37,11 +37,11 @@ Do not hand-edit a merged changeset file or the generated Version Packages pull 
 
 ## Prereleases
 
-The previous workflow inferred a `next` dist-tag from a hyphen in the version string. Changesets replaces that guess with an explicit mode:
+Prerelease mode is explicit:
 
 ```bash
 pnpm changeset pre enter next   # subsequent releases publish under the `next` tag
 pnpm changeset pre exit         # back to `latest`
 ```
 
-Commit the `.changeset/pre.json` the first command writes. Nothing is in prerelease mode today, so releases publish as `latest`.
+Commit the `.changeset/pre.json` the first command writes. Without that file, releases publish as `latest`.

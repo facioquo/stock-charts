@@ -1,7 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 
-// jsdom lacks the layout APIs Primer's overlays and responsive hooks call; these
-// stand-ins report no media match and no size changes.
+// jsdom lacks the layout APIs Primer calls; these report no media match and no size changes.
 class InertMediaQueryList implements MediaQueryList {
   readonly matches = false;
   onchange = null;
@@ -27,10 +26,9 @@ if (typeof window.matchMedia !== "function") {
   window.matchMedia = (query: string): MediaQueryList => new InertMediaQueryList(query);
 }
 
-// Primer's tooltips use the popover API; without it they load a polyfill that
-// jsdom cannot run. These make the API present and inert.
+// Without the popover API, Primer's tooltips load a polyfill that jsdom cannot run.
 if (!Reflect.has(HTMLElement.prototype, "popover")) {
-  // Reflects the attribute, as a browser's does.
+  // Reflects the attribute, as a browser does.
   Object.defineProperty(HTMLElement.prototype, "popover", {
     configurable: true,
     get(this: HTMLElement) {
@@ -54,7 +52,6 @@ if (typeof globalThis.ResizeObserver !== "function") {
   };
 }
 
-// Pointer capture, which the touch drag on a reorder handle takes. jsdom's own throws for the
-// synthetic pointers `fireEvent` sends, as they are never active.
+// jsdom's own throws for the synthetic pointers `fireEvent` sends.
 HTMLElement.prototype.setPointerCapture = () => undefined;
 HTMLElement.prototype.releasePointerCapture = () => undefined;

@@ -1,10 +1,8 @@
 import { type Bar, type IndicatorDataRow } from "../config/types";
 
 /**
- * Load static quote data synchronously (for VitePress SSG or build-time
- * rendering). Accepts `Bar[]` with either ISO string or `Date` timestamps
- * (per the `Bar.timestamp: Date | string` contract) and returns a new
- * array with timestamps normalized to `Date` instances.
+ * Loads static quote data synchronously, for static site generation or build-time rendering. Returns a
+ * new array with every timestamp as a `Date`.
  */
 export function loadStaticQuotes(quotes: Bar[]): Bar[] {
   return quotes.map((q, index) => ({
@@ -35,11 +33,7 @@ function parseTimestamp(value: string, index: number): Date {
   return date;
 }
 
-/**
- * Load static indicator data synchronously (for VitePress SSG or build-time
- * rendering). Pass-through helper — `IndicatorDataRow[]` rows are already in
- * the shape downstream transformers expect.
- */
+/** Returns static indicator rows unchanged; the counterpart of {@link loadStaticQuotes}. */
 export function loadStaticIndicatorData(data: IndicatorDataRow[]): IndicatorDataRow[] {
   return data;
 }

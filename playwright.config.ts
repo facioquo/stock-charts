@@ -1,12 +1,6 @@
-// Root-level stub for the Playwright MCP browser tools.
-// The actual E2E test configuration lives in tests/playwright/playwright.config.ts.
-// Run E2E tests via: pnpm --filter @stock-charts/playwright-tests run test
-//
-// NOTE: This config intentionally uses `export default` with a plain object literal
-// rather than `defineConfig()`. The workspace root has "type":"module", so .ts files
-// are loaded as ESM. Playwright's loadUserConfig extracts the `default` property,
-// yielding a plain extensible object (required for Playwright to set `metadata`).
-// `@playwright/test` is also not installed at root — it lives in tests/playwright/.
+// Stub for the Playwright MCP browser tools; the E2E config is tests/playwright/playwright.config.ts.
+// A plain object, because @playwright/test is not installed at the root and Playwright must be able to
+// add `metadata` to it.
 
 export default {
   testDir: "tests/playwright",

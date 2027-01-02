@@ -14,10 +14,7 @@ export interface LineTypeOption {
   userWidth: boolean;
 }
 
-/**
- * Material Design (M2) color palette used by the indicator style picker.
- * ref: https://m2.material.io/design/color/the-color-system.html
- */
+/** Material Design (M2) colors: https://m2.material.io/design/color/the-color-system.html */
 export const presetColors: readonly string[] = [
   "#DD2C00", // deep orange A700 (red)
   "#EF6C00", // orange 800
@@ -53,22 +50,18 @@ export const lineTypes: readonly LineTypeOption[] = [
   { name: "none", value: "none", userWidth: false }
 ];
 
-/** Accepts 3-, 6-, or 8-digit hex colors (matches the original input pattern). */
+/** 3-, 6-, or 8-digit hex colors. */
 export const HEX_COLOR_PATTERN = /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3}|[A-Fa-f0-9]{8})$/;
 
 export function isValidHexColor(value: string): boolean {
   return HEX_COLOR_PATTERN.test(value);
 }
 
-/** Whether the given line-type value permits a user-specified width. */
 export function userSpecifiedWidth(lineValue: string): boolean {
   return lineTypes.find((x) => x.value === lineValue)?.userWidth ?? true;
 }
 
-/**
- * Inline style for the small line preview swatch next to each style control.
- * Ports `PickConfigComponent.getLineSample`.
- */
+/** Inline style for the line preview beside each style control. */
 export function getLineSample(
   result: Pick<IndicatorResult, "color" | "lineType" | "lineWidth">
 ): CSSProperties {

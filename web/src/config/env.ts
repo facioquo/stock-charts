@@ -1,20 +1,11 @@
-/**
- * Runtime environment config. Driven by Vite's `import.meta.env`.
- *
- * - `production` follows Vite's build mode (`import.meta.env.PROD`).
- * - `api` defaults per mode, overridable via `VITE_API_URL` for previews.
- */
+/** `VITE_API_URL` overrides `api`, for previews. */
 export interface EnvConfig {
   production: boolean;
   api: string;
   useChartLibrary?: boolean;
 }
 
-/**
- * Production API origin: the Cloudflare Worker that serves the indicator API
- * (see `server/edge`). Keep in sync with `PROD_API_URL` in
- * `tests/vitepress/.vitepress/theme/index.ts`.
- */
+/** Keep in sync with `PROD_API_URL` in `tests/vitepress/.vitepress/theme/index.ts`. */
 const PROD_API_URL = "https://charts-api.stockindicators.dev";
 
 const defaultApi = import.meta.env.PROD ? PROD_API_URL : "http://localhost:8787";

@@ -9,15 +9,9 @@ import { type ChartSettings } from "./types";
 import { baseChartOptions } from "./common";
 
 /**
- * Minimum number of y-axis ticks an oscillator pane must generate before the
- * first and last (boundary) labels are dropped.
- *
- * The boundary labels are normally suppressed because, with `ticks.mirror`, the
- * topmost/bottommost label can clip against the pane edge. But oscillator panes
- * are short (the docs use `aspect-ratio: 6`), so Chart.js often fits only two or
- * three gridlines. Dropping both ends there leaves zero or one visible label —
- * the "right axis isn't shown" symptom. Keep every label until the pane has
- * enough ticks to spare the bounds. See issue #495.
+ * Fewest y-axis ticks at which the first and last labels are dropped. With `ticks.mirror` those labels
+ * can clip at the pane edge, but a short pane fits only two or three, so dropping them would leave its
+ * axis unreadable.
  */
 const MIN_TICKS_TO_TRIM_BOUNDS = 4;
 
@@ -38,9 +32,8 @@ function isTrimmedBound(index: number, count: number): boolean {
 }
 
 /**
- * The unit for every label on an axis: the largest one its biggest drawn label reaches,
- * so a pane spanning 3 billion reads 1B to 3B rather than 1000M to 3000M. A trimmed
- * bound is never drawn, so it does not count.
+ * One unit for the whole axis: the largest its biggest drawn label reaches, so 3 billion reads 3B, not
+ * 3000M. A trimmed bound is never drawn, so it does not count.
  */
 function axisUnit(values: readonly Tick[]): (typeof AXIS_UNITS)[number] | undefined {
   const drawn = values.filter((_, index) => !isTrimmedBound(index, values.length));
@@ -63,31 +56,22 @@ export function baseOscillatorConfig(settings: ChartSettings): ChartConfiguratio
 export function baseOscillatorOptions(settings: ChartSettings): ChartOptions {
   const options = baseChartOptions(settings);
 
-  // remove x-axis
   if (options.scales?.["x"]) {
     options.scales["x"].display = false;
   }
 
-  // format y-axis (helper context)
   if (!options.scales || !options.scales["y"]) return options;
   const y = options.scales["y"] as CartesianScaleOptions;
 
-  // rescale labels
   y.ticks.callback = (value: string | number, index, values) => {
     const numValue = typeof value === "string" ? parseFloat(value) : value;
     const v = Math.abs(numValue);
 
-    // Drop the first and last y-axis labels only when the pane has enough
-    // gridlines to spare them; on short panes keep the bounds visible so the
-    // axis range is still readable (issue #495).
     if (isTrimmedBound(index, values.length)) return null;
 
-    // condense large values in one unit for the whole axis, so 5M and 15M are
-    // not labelled 5000K and 15M
     const unit = axisUnit(values);
     if (unit && numValue !== 0)
       return `${String(Number((numValue / unit.divisor).toFixed(2)))}${unit.suffix}`;
-    // otherwise, condense small display values
     else if (v > 10) return Math.trunc(numValue);
     else if (v > 0.001) return Math.round((numValue + Number.EPSILON) * 100000) / 100000;
     else if (v > 0) return numValue.toExponential(2);

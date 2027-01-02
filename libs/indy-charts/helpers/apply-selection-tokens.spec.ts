@@ -3,10 +3,8 @@ import { assert, describe, expect, it } from "vitest";
 import { applySelectionTokens } from "./apply-selection-tokens";
 import type { IndicatorSelection } from "../config";
 
-/** Stub dataset for test results. */
 const emptyDataset = { type: "line" as const, data: [] };
 
-/** Minimal selection with tokens for testing. */
 function makeSelection(overrides?: Partial<IndicatorSelection>): IndicatorSelection {
   return {
     ucid: "test-id-1",

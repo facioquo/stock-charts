@@ -9,15 +9,9 @@ import { applyCors, preflightResponse, resolveAllowedOrigin, stripCors } from ".
 const ALLOW_LIST =
   "https://charts.stockindicators.dev,https://stock-charts.pages.dev,https://*.preview.pages.dev";
 
-/**
- * The list the Worker actually deploys with. Read straight out of
- * wrangler.jsonc: JSON.parse would choke on the comments, and the value is a
- * single flat string, so a targeted match is enough. A rename or restructure
- * throws here, which is the intent.
- */
+/** The list the Worker deploys with. JSON.parse would fail on wrangler.jsonc's comments. */
 function deployedAllowList(): string {
-  // Path built as a string: this package compiles against Workers types, where
-  // the global URL is not Node's and so is not a valid readFileSync argument.
+  // This package compiles against Workers types, whose URL readFileSync does not accept.
   const configPath = join(dirname(fileURLToPath(import.meta.url)), "..", "wrangler.jsonc");
   const config = readFileSync(configPath, "utf8");
   const match = /"ALLOWED_ORIGINS":\s*"([^"]+)"/.exec(config);
@@ -65,9 +59,7 @@ describe("resolveAllowedOrigin", () => {
   });
 });
 
-// The cases above use a synthetic list to exercise the matcher. These run the
-// matcher against the list the Worker actually ships, so an edit to that
-// comma-separated string cannot silently drop coverage for a live site.
+// Runs against the deployed list, so an edit to it cannot drop a live site.
 describe("deployed ALLOWED_ORIGINS", () => {
   const deployed = deployedAllowList();
 
@@ -77,8 +69,6 @@ describe("deployed ALLOWED_ORIGINS", () => {
     ["production indy-charts docs", "https://indy-charts.stockindicators.dev"],
     ["docs Pages default domain", "https://stock-indicators-dotnet-76p.pages.dev"],
     ["demo Pages default domain", "https://stock-charts.pages.dev"],
-    // Preview hostnames are generated per branch and per deployment, so these
-    // stand in for an ever-changing set the list can only match by suffix.
     ["docs preview by branch", "https://some-branch.stock-indicators-dotnet-76p.pages.dev"],
     ["docs preview by hash", "https://a1b2c3d4.stock-indicators-dotnet-76p.pages.dev"],
     ["demo preview", "https://some-branch.stock-charts.pages.dev"],
@@ -140,7 +130,6 @@ describe("cache-safe CORS handling", () => {
     expect(headers.get("access-control-allow-credentials")).toBeNull();
     expect(headers.get("access-control-expose-headers")).toBeNull();
     expect(headers.get("vary")).toBeNull();
-    // The caching directive and the dataset's as-of stamp must survive.
     expect(headers.get("cache-control")).toBe("public, max-age=900");
     expect(headers.get("x-quotes-as-of")).toBe("2026-10-06T04:00:00Z");
   });
@@ -174,9 +163,7 @@ describe("cache-safe CORS handling", () => {
   });
 
   it("never advertises credentialed CORS — the API is fully anonymous", () => {
-    // Regression guard: credentialed CORS gains nothing for a cookie-less,
-    // auth-less API and would widen what a compromised allowed origin could
-    // attempt against it.
+    // The API uses no cookies, so credentials would only widen what a compromised origin could attempt.
     const headers = new Headers();
     applyCors(headers, "https://charts.stockindicators.dev");
 

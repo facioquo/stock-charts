@@ -405,7 +405,6 @@ describe("offlineFallback", () => {
 
 describe("createOfflineSnapshot", () => {
   it("round-trips: the files it writes are the files the fallback reads", async () => {
-    // Build time: the live API answers.
     serve({
       [`${API}/quotes`]: quotes,
       [`${API}/indicators`]: catalog,
@@ -421,7 +420,6 @@ describe("createOfflineSnapshot", () => {
       "quotes.json"
     ]);
 
-    // Run time: the origin is gone and only the snapshot is served.
     clearApiClientCache();
     serve(Object.fromEntries(files.map((file) => [`${SNAPSHOT}/${file.path}`, file.data])));
     const client = createApiClient({

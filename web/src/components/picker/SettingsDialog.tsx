@@ -49,7 +49,6 @@ import { filterListings, groupByCategory, type ListingGroup } from "./listingFil
 interface SettingsDialogProps {
   controller: ChartController;
   onClose: () => void;
-  /** Open the indicator config dialog for the chosen listing. */
   onPickIndicator: (listing: IndicatorListing) => void;
   /** Open the config dialog to edit a displayed indicator in place. */
   onEditIndicator: Dispatch<IndicatorSelection>;
@@ -70,9 +69,8 @@ interface ToggleRowProps {
 }
 
 /**
- * Splices each restored ucid back into the current order before the nearest ucid that
- * followed it in `before` and is still listed, or at the end when none remains. The
- * order of every other indicator is left as it is now.
+ * Puts each restored ucid back before the nearest one that followed it in `before` and is still listed,
+ * or at the end when none is. Every other indicator keeps its place.
  */
 function orderWithRestored(current: string[], before: string[], restored: string[]): string[] {
   const restoredSet = new Set(restored);
@@ -85,10 +83,7 @@ function orderWithRestored(current: string[], before: string[], restored: string
   return order;
 }
 
-/**
- * A labelled on/off switch in the general-settings list, laid out as Primer documents it.
- * The switch is a button, which a `<label>` cannot target, so the words toggle it by click.
- */
+/** A labelled switch. The switch is a button, which a `<label>` cannot target, so the words toggle it by click. */
 function ToggleRow({ label, checked, onChange }: ToggleRowProps): React.JSX.Element {
   const labelId = useId();
   return (
@@ -123,7 +118,6 @@ interface DisplayedIndicatorsProps {
   onRemove: () => void;
   onEdit: Dispatch<IndicatorSelection>;
   onMove: ChartController["moveSelection"];
-  /** Builds a link that restores the displayed indicators. */
   shareUrl: () => string;
 }
 
@@ -135,7 +129,6 @@ interface SelectionGroupProps extends Omit<
   hint: string;
 }
 
-/** One group of displayed indicators, with edit and reorder controls per row. */
 function SelectionGroup({
   title,
   hint,
@@ -245,11 +238,8 @@ function SelectionGroup({
               endDrag();
             }}
           >
-            {/* Drag it, press the arrow keys on it, or tap it for a move menu: a tap needs no
-                drag, which switch users may not have. The arrow handler prevents the default,
-                so the menu does not also open on an arrow key. A mouse drags with HTML drag
-                and drop; touch never starts one, so a finger drags through pointer events,
-                and the handle takes no touch scrolling (`touch-action: none`). */}
+            {/* Drag it, press the arrow keys on it, or tap it for a move menu, which switch users need. A mouse uses
+                HTML drag and drop; touch never starts one, so a finger drags through pointer events. */}
             <ActionMenu>
               <ActionMenu.Anchor>
                 <IconButton
@@ -376,7 +366,6 @@ function SelectionGroup({
   );
 }
 
-/** Displayed indicators grouped by chart, with edit, reorder, and multi-select removal. */
 function DisplayedIndicators({
   selections,
   checked,
@@ -465,12 +454,7 @@ const listingOrders: readonly { value: ListingOrder; label: string }[] = [
   { value: "category", label: "By category" }
 ];
 
-/**
- * List of available indicators that open the {@link PickConfigDialog}, narrowed by a
- * filter box that matches name, id, and category. Listed A to Z with each category
- * beneath its name, or grouped under category headings, as the visitor last chose.
- * Enter picks the first match shown.
- */
+/** Available indicators, narrowed by a filter on name, id, and category. Enter picks the first match. */
 function AvailableIndicators({
   listings,
   onPick,
@@ -576,7 +560,6 @@ function AvailableIndicators({
   );
 }
 
-/** One category heading and the available indicators under it. */
 function ListingCategory({
   group,
   onPick
@@ -631,7 +614,6 @@ interface Removal {
   undo?: () => void;
 }
 
-/** State + handlers backing the settings dialog (theme, tooltips, series legend, selection). */
 function useSettingsControls(controller: ChartController): SettingsControls {
   const initial = getSettings();
   const [isDarkTheme, setIsDarkTheme] = useState(initial.isDarkTheme);
@@ -692,8 +674,7 @@ function useSettingsControls(controller: ChartController): SettingsControls {
             return listing ? [controller.addSelection(selection, listing)] : [];
           });
           void Promise.allSettled(restores).then((results) => {
-            // Adding appends; put each restored indicator back beside its old neighbour and
-            // leave every reorder made since the removal alone.
+            // Adding appends, so put each one back beside its old neighbour and keep every later reorder.
             controller.applyOrder(
               orderWithRestored(
                 controller.selections.map((s) => s.ucid),
@@ -747,11 +728,6 @@ function useSettingsControls(controller: ChartController): SettingsControls {
   };
 }
 
-/**
- * Port of `SettingsComponent`: the chart settings dialog. Toggles theme /
- * tooltips, lists displayed indicators (with multi-select removal), and lists
- * available indicators that open the {@link PickConfigDialog}.
- */
 export function SettingsDialog({
   controller,
   onClose,
@@ -771,16 +747,14 @@ export function SettingsDialog({
     if (bodyRef.current) bodyRef.current.scrollTop = initialScrollTop;
   }, [initialScrollTop]);
 
-  // Empty on mount and filled by the background render that follows, so a screen reader
-  // announces it as an update to a live region.
+  // Empty on mount and filled by the next render, so a screen reader announces the live region's update.
   const announced = useDeferredValue(notice, "");
   const status = controls.removal?.text ?? announced;
   const tone = controls.removal?.tone;
 
   return (
     <Dialog title="Chart settings" className="settings-dialog" onClose={onClose}>
-      {/* A direct child fills Dialog's body slot, ref and scroll handler included, so the
-          position survives the reopen after an add. */}
+      {/* A direct child fills Dialog's body slot, so the scroll position survives the reopen after an add. */}
       <Dialog.Body
         ref={bodyRef}
         className="settings-body"
@@ -788,7 +762,7 @@ export function SettingsDialog({
           onScrollChange?.(event.currentTarget.scrollTop);
         }}
       >
-        {/* Mounted before it has text, so a screen reader announces the result when it fills. */}
+        {/* Mounted before it has text, so a screen reader announces it. */}
         <div aria-live="polite" className="settings-status">
           {status && (
             <Banner

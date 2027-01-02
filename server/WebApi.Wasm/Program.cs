@@ -19,7 +19,6 @@ internal static partial class Program
         // The Worker calls the exports below; the runtime needs an entry point to start.
     }
 
-    /// <summary>Takes a stored dataset. An empty or unreadable one leaves the symbol without quotes.</summary>
     [JSExport]
     internal static void SetQuotes(string symbol, string json)
     {
@@ -34,8 +33,7 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// The status, the headers, and the body, laid out as an HTTP response; empty when the API
-    /// does not serve the path.
+    /// The answer laid out as an HTTP response; empty when the API does not serve the path.
     /// </summary>
     [JSExport]
     internal static string Answer(string path, string query, string baseUrl)

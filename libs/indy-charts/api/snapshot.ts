@@ -17,23 +17,18 @@ export interface OfflineSnapshotFile {
 
 export interface OfflineSnapshotOptions {
   /**
-   * Selections to capture. Defaults to one selection per catalog indicator,
-   * using each indicator's default parameters, which covers every chart the
-   * catalog can draw out of the box. Add selections here for non-default
-   * parameters a page uses.
+   * Selections to capture. Defaults to one per catalog indicator at its default parameters; add the
+   * non-default parameters a page uses.
    */
   selections?: IndicatorSelection[];
 }
 
 /**
- * Fetches the live API and returns the files {@link ApiClientConfig.offlineFallback}
- * reads, at the paths it reads them from. Write each `data` as JSON to
- * `path` under the snapshot root and serve that root from the consumer's site.
+ * Fetches the live API and returns the files {@link ApiClientConfig.offlineFallback} reads. Write each
+ * `data` as JSON to `path` under the snapshot root, and serve that root from the consumer's site.
  *
- * Runs at build time against a reachable API. `offlineFallback` and
- * `staleCache` are ignored here, so a snapshot is built only from live
- * responses, never from another snapshot or a stale copy. Regenerate snapshots
- * when upgrading the package: the file layout is not a stable contract.
+ * Runs at build time against a reachable API; `offlineFallback` and `staleCache` are ignored. Regenerate
+ * snapshots when upgrading the package: the file layout is not a stable contract.
  */
 export async function createOfflineSnapshot(
   config: ApiClientConfig,
@@ -41,7 +36,6 @@ export async function createOfflineSnapshot(
 ): Promise<OfflineSnapshotFile[]> {
   const liveConfig = { ...config };
   delete liveConfig.offlineFallback;
-  // A stale copy would otherwise be baked into the snapshot.
   delete liveConfig.staleCache;
   const client = createApiClient(liveConfig);
   const [quotes, listings] = await Promise.all([client.getQuotes(), client.getListings()]);

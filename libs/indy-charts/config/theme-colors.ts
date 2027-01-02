@@ -1,27 +1,20 @@
 import { type ChartSettings } from "./types";
 
-/**
- * Theme-aware color palette for chart UI elements (axis labels, annotations, grid).
- * Ensures consistent styling across light and dark themes for end-user visualization.
- */
+/** Theme colors for the chart's own elements. */
 export interface ThemeColors {
-  /** Text color for axis labels and annotations */
+  /** Axis labels and annotations. */
   text: string;
-  /** Background color for axis label and annotation backgrounds */
+  /** Backdrop of axis labels and annotations. */
   background: string;
-  /** Grid line color */
   grid: string;
 }
 
 /**
- * Get theme-consistent colors for UI elements.
- *
- * @param settings - Chart settings containing theme preference
- * @returns Color palette with text, background, and grid colors
+ * Get the element colors for the theme in `settings`.
  *
  * @example
- * const colors = getThemeColors({ isDarkTheme: true, showTooltips: true });
- * // returns { text: '#9E9E9E', background: '#12131680', grid: '#2E2E2E' }
+ * getThemeColors({ isDarkTheme: true, showTooltips: true });
+ * // { text: '#808080', background: '#12131680', grid: '#2E2E2E' }
  */
 export function getThemeColors(settings: ChartSettings): ThemeColors {
   const defaults = settings.isDarkTheme ? DARK_COLORS : LIGHT_COLORS;

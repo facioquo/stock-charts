@@ -73,17 +73,13 @@ describe("baseDataset", () => {
     );
     expect(ds.type).toBe("candlestick");
     expect(ds.data).toEqual([]);
-    // up/down coloring comes from the themed candlestick element defaults;
-    // a static per-result color would override the up/down split.
+    // A static per-result color would override the element's up/down split.
     expect(ds.borderColor).toBeUndefined();
     expect(ds.backgroundColor).toBeUndefined();
   });
 
   it("puts a candle overlay on the price layer, ignoring the listing order", () => {
-    // The series replaces the price candles, so it has to occupy their layer:
-    // anything drawn over or under the price series must land the same way
-    // over or under the replacement. The listing's own order (1 for
-    // Heikin-Ashi) would otherwise float it above every other overlay.
+    // The series replaces the price candles, so it takes their layer, not the listing's own order.
     const ds = baseDataset(
       makeResult({ lineType: "candle", dataName: "close", order: 1 }),
       makeResultConfig({ lineType: "candle", dataName: "close" })

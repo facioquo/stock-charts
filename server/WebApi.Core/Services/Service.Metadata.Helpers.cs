@@ -2,7 +2,7 @@ namespace WebApi.Services;
 
 public static class MetadataHelpers
 {
-    // Overload chain replaces optional parameters to satisfy S2360 (explicit intent per variant)
+    // Overloads rather than optional parameters, to satisfy S2360.
     public static ChartConfig GetOscillatorConfig()
         => GetOscillatorConfig(0, 100);
 

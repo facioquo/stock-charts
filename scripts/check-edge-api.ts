@@ -1,6 +1,5 @@
-// Checks that the edge Worker answers every catalog indicator exactly as the library does on
-// native .NET (server/reference-answers.cs), given the same generated quotes. Needs
-// server/edge/dotnet, built by `pnpm run edge:build-api`.
+// Checks that the edge Worker answers every catalog indicator as the library does on native .NET
+// (server/reference-answers.cs). Needs server/edge/dotnet, built by `pnpm run edge:build-api`.
 
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -69,7 +68,6 @@ async function waitFor(url: string, child: ChildProcess): Promise<void> {
   throw new Error(`${url} did not answer`);
 }
 
-/** The library's own answers, computed without the Worker or WebAssembly. */
 function referenceAnswers(routes: string[]): Answer[] {
   const [input, output] = [path.join(tempDir, "routes.json"), path.join(tempDir, "answers.json")];
   fs.writeFileSync(input, JSON.stringify({ baseUrl: PUBLIC_URL, quotes, routes }));

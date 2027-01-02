@@ -1,8 +1,4 @@
-/**
- * Chart Performance Benchmark Script
- * Part of issue #414 - Hardening Chart Testing Strategy
- * Micro-benchmark large dataset config building
- */
+/** Micro-benchmarks building chart config from large datasets. */
 
 import { randomInt } from "node:crypto";
 
@@ -28,23 +24,21 @@ interface TestResult extends TestCase {
   passed: boolean;
 }
 
-// Performance thresholds (in milliseconds)
+// Milliseconds.
 const PERFORMANCE_THRESHOLDS = {
-  SMALL_DATASET: 50, // 100 data points
-  MEDIUM_DATASET: 100, // 1K data points
-  LARGE_DATASET: 250, // 5K data points
-  HUGE_DATASET: 500 // 10K data points
+  SMALL_DATASET: 50,
+  MEDIUM_DATASET: 100,
+  LARGE_DATASET: 250,
+  HUGE_DATASET: 500
 };
 
-// Secure-ish PRNG helper (not for cryptography, but avoids Math.random flagged by static analysis).
+// Avoids Math.random, which static analysis flags.
 function randFloat(min: number, max: number): number {
-  // randomInt is inclusive of min and exclusive of max
   const range = 1_000_000;
   const fraction = randomInt(0, range) / range;
   return min + fraction * (max - min);
 }
 
-/** Generate a random-walk quote series */
 function generateTestQuotes(count: number): TestQuote[] {
   const quotes: TestQuote[] = [];
   const startDate = new Date("2020-01-01");
@@ -69,7 +63,6 @@ function generateTestQuotes(count: number): TestQuote[] {
   return quotes;
 }
 
-/** Mock ChartService for performance testing */
 class MockChartService {
   allQuotes: TestQuote[] = [];
   currentBarCount = 200;
@@ -77,7 +70,6 @@ class MockChartService {
   getOverlayChartConfig(): { config: object; duration: number } {
     const startTime = performance.now();
 
-    // Simulate chart config generation
     const quotes = this.allQuotes.slice(-this.currentBarCount);
 
     const priceDataset = {
@@ -151,10 +143,8 @@ function runBenchmark(): void {
     const service = new MockChartService();
     service.allQuotes = generateTestQuotes(testCase.count);
 
-    // Warm up
     service.getOverlayChartConfig();
 
-    // Run multiple iterations for average
     const iterations = 10;
     const durations: number[] = [];
 
@@ -175,7 +165,6 @@ function runBenchmark(): void {
     results.push({ ...testCase, averageDuration, minDuration, maxDuration, passed });
   }
 
-  // Test with multiple indicators
   console.log("📈 Testing with Multiple Indicators (1000 points + 5 indicators)");
   const complexService = new MockChartService();
   complexService.allQuotes = generateTestQuotes(1000);
@@ -191,7 +180,6 @@ function runBenchmark(): void {
     `  ${complexStatus} Complex chart: ${complexDuration.toFixed(2)}ms (threshold: 200ms)\n`
   );
 
-  // Memory usage test
   console.log("💾 Memory Usage Test");
   const memStart = process.memoryUsage();
   const hugeService = new MockChartService();
@@ -202,7 +190,6 @@ function runBenchmark(): void {
   const memoryIncrease = (memEnd.heapUsed - memStart.heapUsed) / 1024 / 1024;
   console.log(`  Memory increase: ${memoryIncrease.toFixed(2)} MB\n`);
 
-  // Summary
   console.log("📋 Benchmark Summary");
   console.log("==================");
 

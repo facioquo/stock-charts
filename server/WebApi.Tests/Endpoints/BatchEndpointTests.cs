@@ -4,9 +4,6 @@ using Moq;
 
 namespace WebApi.Tests.Endpoints;
 
-/// <summary>
-/// Tests for <c>GET /indicators/batch</c>: every selection's rows in one call.
-/// </summary>
 public class BatchEndpointTests
 {
     private readonly Mock<IQuoteService> _quoteService = new();
@@ -20,7 +17,6 @@ public class BatchEndpointTests
 
     private Task<ApiResponse> Get(string url) => ApiHost.Get(_quoteService.Object, url);
 
-    /// <summary>Runs the batch with each value as a repeated <c>s</c> query key, as the wire carries it.</summary>
     private Task<ApiResponse> Batch(string[] selections)
         => Get("indicators/batch?" + string.Join('&', selections.Select(static value => $"s={Uri.EscapeDataString(value)}")));
 
@@ -32,7 +28,6 @@ public class BatchEndpointTests
 
     private static List<JsonElement> Items(ApiResponse response) => ApiHost.Rows<JsonElement>(response);
 
-    /// <summary>One batch item's rows, as the JSON the client reads.</summary>
     private static string Rows(ApiResponse response, int index)
         => Items(response)[index].GetProperty("data").GetRawText();
 
@@ -235,7 +230,6 @@ public class BatchEndpointTests
         Assert.Equal(JsonValueKind.Array, items[0].GetProperty("data").ValueKind);
         Assert.False(items[0].TryGetProperty("error", out _));
 
-        // A 500 names no exception detail.
         Assert.Equal(500, items[1].GetProperty("status").GetInt32());
         Assert.Equal("The indicator could not be calculated.", items[1].GetProperty("error").GetString());
         Assert.False(items[1].TryGetProperty("data", out _));

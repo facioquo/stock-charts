@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Delete specific folders (supports globs and subfolder paths) and files, skipping protected ones.
+# Deletes build output and lock files outside the protected folders.
 
 DELETE_FOLDERS=(
   ".codacy"
@@ -25,10 +25,8 @@ SKIPPED_FOLDERS=(
   ".git"
   ".vs"
   "*copilot*"
-  # add more protected folders as needed
 )
 
-# find root directory
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR" || exit 1
 
@@ -45,7 +43,6 @@ dotnet clean --nologo --verbosity quiet
 # Delete folders (bypasses SKIPPED_FOLDERS)
 echo "→ Deleting cache directories..."
 for folder in "${DELETE_FOLDERS[@]}"; do
-  # Build find argument array with exclusions
   find_args=(".")
   for ignore in "${SKIPPED_FOLDERS[@]}"; do
     find_args+=("(" "-path" "./$ignore" "-prune" ")" "-o")
@@ -57,7 +54,6 @@ done
 # Delete files (bypasses SKIPPED_FOLDERS)
 echo "→ Deleting temporary and lock files..."
 for file in "${DELETE_FILES[@]}"; do
-  # Build find argument array with exclusions
   find_args=(".")
   for ignore in "${SKIPPED_FOLDERS[@]}"; do
     find_args+=("(" "-path" "./$ignore" "-prune" ")" "-o")

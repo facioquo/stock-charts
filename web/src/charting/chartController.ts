@@ -46,14 +46,9 @@ export interface ChartState {
 }
 
 /**
- * Framework-neutral chart controller. Orchestrates the chart lifecycle by
- * delegating rendering/dataset/theming to {@link ChartManager},
- * and retains the app-specific concerns: backup-aware API calls, localStorage
- * caching, oscillator DOM container management, scrolling, and default-selection
- * hydration.
- *
- * Exposes a tiny observable store (`subscribe`/`getState`) so React can bind to
- * `loading` / `apiError` via `useSyncExternalStore`.
+ * The demo's chart lifecycle around {@link ChartManager}: API calls with a snapshot fallback, saved
+ * indicators, oscillator canvases, and scrolling. React binds to `loading` and `apiError` through
+ * `subscribe`/`getState` and `useSyncExternalStore`.
  */
 export class ChartController {
   private readonly chartManager: ChartManager;
@@ -68,12 +63,14 @@ export class ChartController {
   private linkActive = false;
   /** Set once the visitor leaves a share link, so a restore still in flight cannot save the link's list. */
   private leavingLink = false;
-  /** Restore fetches that failed or timed out. Saves keep them for this session so a transient failure does not delete a saved indicator, though they are not shown. */
+  /**
+   * Restore fetches that failed or timed out. Not shown, but saves keep them for this session, so a
+   * transient failure does not delete a saved indicator.
+   */
   private unrestored: IndicatorSelection[] = [];
   /** Saved order of the last restore, so kept selections return to their slot. */
   private restoreOrder: string[] = [];
 
-  /** Indicator catalog loaded from the API. */
   listings: IndicatorListing[] = [];
 
   private state: ChartState = {
@@ -101,12 +98,9 @@ export class ChartController {
     };
   }
 
-  /** Read-only proxy to ChartManager selections (used by the settings UI). */
   get selections(): readonly IndicatorSelection[] {
     return this.chartManager.selections;
   }
-
-  // STORE
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -128,9 +122,6 @@ export class ChartController {
     this.chartManager.destroy();
   }
 
-  //#region SELECT / DISPLAY OPERATIONS
-
-  /** Fetch indicator data, process via ChartManager, and display it. */
   async addSelection(
     selection: IndicatorSelection,
     listing: IndicatorListing,
@@ -142,18 +133,16 @@ export class ChartController {
   }
 
   /**
-   * Replace a displayed indicator with an edited copy, keeping its `ucid` and
-   * its place in the stack. The new data is fetched before the old selection is
-   * touched, so a failed fetch leaves the chart unchanged. A failure while
-   * drawing the replacement removes the indicator; saving again adds it back.
+   * Replaces a displayed indicator with an edited copy, keeping its `ucid` and place. Data is fetched
+   * first, so a failed fetch leaves the chart unchanged. A failure while drawing removes the indicator;
+   * saving again adds it back.
    */
   async updateSelection(
     ucid: string,
     edited: IndicatorSelection,
     listing: IndicatorListing
   ): Promise<void> {
-    // Labels were resolved from the old parameter values; restore the listing's
-    // templates so applySelectionTokens fills in the edited ones.
+    // Restore the label templates, so applySelectionTokens fills in the edited values.
     const replacement: IndicatorSelection = {
       ...edited,
       ucid,
@@ -177,14 +166,13 @@ export class ChartController {
     const before = document.getElementById(`${ucid}-container`)?.nextSibling ?? null;
     this.removeDisplayed(ucid);
     this.showSelection(replacement, listing, data as IndicatorDataRow[], false, before);
-    // Display appends; restore the original position (and overlay layering).
+    // Display appends.
     this.applyOrder(order);
   }
 
   /**
-   * Put the displayed indicators in the given order: overlay layering and
-   * legend, oscillator canvases, and the saved list. Unknown ucids are ignored
-   * and unlisted indicators follow in their existing order.
+   * Puts the displayed indicators, and the saved list, in the given order. Unknown ucids are ignored, and
+   * unlisted indicators follow in their existing order.
    */
   applyOrder(order: readonly string[]): void {
     this.chartManager.reorderSelections(order);
@@ -193,22 +181,15 @@ export class ChartController {
   }
 
   /**
-   * Show startup selections in list order. The rows come from one batch request
-   * where the backend has the route (each selection requests its own rows
-   * concurrently otherwise), and each chart is built as soon as it and every
-   * chart before it has settled, so arrival order cannot change the stack. With
-   * a batch every selection settles together once the batch answers, and a
-   * selection that falls back to its own request settles later; on the fallback
-   * path one slow request holds back only the charts after it. The restore
-   * timeout bounds the batch round trip plus any such fallback. A selection that
-   * fails to load is not shown, but stays saved for this session.
+   * Shows startup selections in list order, each as soon as it and every one before it has settled, so
+   * arrival order cannot change the stack. A selection that fails or exceeds the restore timeout is not
+   * shown, but stays saved for this session.
    */
   private async showSelectionsInOrder(selections: readonly IndicatorSelection[]): Promise<void> {
     this.restoring = true;
     this.changedWhileRestoring = false;
     this.restoreOrder = selections.map((selection) => selection.ucid);
     try {
-      // One batch call for the whole restore; each selection still settles on its own.
       const known = selections.flatMap((selection) => {
         const listing = this.listings.find((x) => x.uiid === selection.uiid);
         return listing ? [{ selection, listing }] : [];
@@ -244,8 +225,7 @@ export class ChartController {
       this.restoring = false;
     }
     this.placeAddedDuringRestoreLast(selections);
-    // Never overwrite the saved list when nothing could be restored, and keep a
-    // shared link unsaved until the user changes something.
+    // Keep the saved list when nothing could be restored, and a shared link unsaved until the user changes something.
     if (
       (!this.linkActive || this.userChangedWhileRestoring()) &&
       (this.selections.length > 0 || this.unrestored.length > 0)
@@ -272,11 +252,7 @@ export class ChartController {
     this.syncOscillatorDom();
   }
 
-  /**
-   * Move a displayed indicator one place up or down within its own group:
-   * overlays change layering, oscillators change chart order. A move at the end
-   * of the group does nothing.
-   */
+  /** Moves an indicator one place within its group, overlays or oscillators. A move past the end does nothing. */
   moveSelection(ucid: string, offset: -1 | 1): void {
     const moved = this.selections.find((s) => s.ucid === ucid);
     if (!moved) return;
@@ -296,7 +272,6 @@ export class ChartController {
     this.applyOrder(order);
   }
 
-  /** Create a default selection from the indicator catalog. */
   defaultSelection(uiid: string): IndicatorSelection {
     const listing = this.listings.find((x) => x.uiid === uiid);
     if (!listing) {
@@ -305,7 +280,6 @@ export class ChartController {
     return createDefaultSelection(listing);
   }
 
-  /** Remove an indicator and clean up its chart / DOM container. */
   deleteSelection(ucid: string): void {
     if (!this.removeDisplayed(ucid)) return;
 
@@ -332,24 +306,15 @@ export class ChartController {
     this.chartManager.updateTheme(this.chartSettings);
   }
 
-  //#endregion
-
-  //#region WINDOW OPERATIONS
-
   onWindowResize(dimensions: { width: number; height: number }): void {
     const newBarCount = calculateOptimalBars(dimensions.width);
     this.chartManager.setBarCount(newBarCount);
     this.chartManager.resize();
   }
 
-  //#endregion
-
-  //#region DATA OPERATIONS
-
   /**
-   * Bootstrap the overlay chart and load cached / default indicators. A call
-   * made while another is running joins it, so a development remount (React
-   * strict mode runs effects twice) cannot restore every indicator twice.
+   * Draws the price chart and the saved or default indicators. A call made while another runs joins it,
+   * because React strict mode runs effects twice in development.
    */
   loadCharts(): Promise<void> {
     this.loadInFlight ??= this.bootstrapCharts().finally(() => {
@@ -395,10 +360,6 @@ export class ChartController {
       this.setState({ apiError: true, loading: false });
     }
   }
-
-  //#endregion
-
-  //#region PRIVATE HELPERS
 
   private showSelection(
     selection: IndicatorSelection,
@@ -457,7 +418,6 @@ export class ChartController {
     if (scrollToMe) scrollToEnd(container.id);
   }
 
-  /** Re-append the oscillator canvases in model order. */
   private syncOscillatorDom(): void {
     const zone = document.getElementById("oscillators-zone");
     if (!zone) return;
@@ -625,6 +585,4 @@ export class ChartController {
   private logError(context: string, error: unknown): void {
     console.error(context, error instanceof Error ? { message: error.message } : { error });
   }
-
-  //#endregion
 }

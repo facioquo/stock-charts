@@ -1,14 +1,8 @@
-/*
- * Layout for the settings + indicator-config dialogs. The dialogs and every
- * control in them are Primer components as shipped; these rules only place
- * them and draw the two custom elements, the reorderable indicator rows and
- * the color swatches. Colors and sizes are Primer tokens, so they follow its
- * theme.
- */
+/* Layout for the settings and indicator dialogs. Primer draws every control except the indicator rows
+   and color swatches, and supplies the colors and sizes. */
 
-/* SETTINGS BUTTON: pinned to the chart's top-right corner while the page scrolls. The
-   column runs the page's height, so it lets clicks through to the charts beside the
-   button, and sits above the chart canvases that follow it. */
+/* Pinned to the chart's top-right corner while the page scrolls. The column spans the page's height, so it
+   lets clicks through to the charts. */
 .fab-container {
   position: absolute;
   top: -56px;
@@ -24,7 +18,7 @@
   pointer-events: auto;
 }
 
-/* Offline warning: in the header, left of the settings button, scrolling with the page. */
+/* Scrolls with the page, unlike the settings button. */
 .offline-indicator {
   position: absolute;
   top: -48px;
@@ -41,13 +35,12 @@
   padding: var(--base-size-12) var(--base-size-16);
 }
 
-/* Site-level notices above the chart; empty regions take no space. */
+/* Empty regions take no space. */
 .page-banner:not(:empty) {
   margin: 16px 16px 8px;
 }
 
-/* SETTINGS DIALOG: Primer's padding on a phone, more room around the content above that.
-   The header widens with the body so the title lines up with what is below it. */
+/* The header widens with the body so the title lines up with the content. */
 div.settings-body {
   --settings-body-top: var(--base-size-16);
 
@@ -66,7 +59,6 @@ div.settings-body {
   }
 }
 
-/* SETTINGS DIALOG */
 .general-settings {
   margin: 0;
   padding: 0;
@@ -123,7 +115,6 @@ div.settings-body {
   padding-top: var(--base-size-16);
 }
 
-/* Reorderable rows: drag handle, name, edit, and a checkbox under the select-all. */
 .selection-list {
   margin: 0;
   padding: 0;
@@ -148,7 +139,7 @@ div.settings-body {
       opacity: 0.45;
     }
 
-    /* The insertion line sits in the gap the dragged row would land in. */
+    /* The line sits in the gap the dragged row would land in. */
     &.drop-before,
     &.drop-after {
       position: relative;
@@ -174,7 +165,6 @@ div.settings-body {
     }
   }
 
-  /* Every row keeps one line; a name too long for it ends in an ellipsis. */
   label {
     flex: 1 1 0;
     min-width: 0;
@@ -195,8 +185,7 @@ div.settings-body {
   }
 }
 
-/* Pinned to the top of the scrolling dialog body, so it stays in reach in a long
-   list. The negative offset matches the body's top padding. */
+/* Pinned to the top of the scrolling body. The negative offset matches the body's top padding. */
 .listing-filter {
   position: sticky;
   top: calc(var(--settings-body-top) * -1);
@@ -208,8 +197,6 @@ div.settings-body {
   background-color: var(--overlay-bgColor);
 }
 
-/* The filter and the order toggle share a line; on a phone too narrow for both,
-   the toggle drops beneath. */
 .listing-filter-row {
   display: flex;
   flex-wrap: wrap;
@@ -227,21 +214,18 @@ div.settings-body {
   min-height: 1.5em;
 }
 
-/* INDICATOR CONFIG DIALOG */
 .param-container {
   max-width: 220px;
   margin: 0 auto;
 }
 
-/* The space Primer's validation line takes (its top margin and one small line), held
-   free while the field is valid. Nested to outrank Primer's own layout class. */
+/* Primer's validation line takes this space. Nested to outrank Primer's own layout class. */
 .param-container .reserve-validation {
   padding-bottom: calc(var(--base-size-4) + var(--base-size-16));
 }
 
-/* A style row's three fields sit side by side when they fit and stack one per line
-   when they do not; never two and one. The query measures the row, not the window,
-   so it holds in the dialog at any viewport. */
+/* A style row's three fields sit side by side or stack one per line, never two and one. The query
+   measures the row, not the window. */
 .style-container {
   container-type: inline-size;
 }
@@ -266,13 +250,11 @@ div.settings-body {
   }
 }
 
-/* The hex field fills its column beside the menu button. */
 .color-hex {
   flex: 1 1 auto;
   min-width: 0;
 }
 
-/* Preview of the series' line, drawn from its chosen style, under all three fields. */
 .line-sample {
   grid-column: 1 / -1;
   width: 100%;

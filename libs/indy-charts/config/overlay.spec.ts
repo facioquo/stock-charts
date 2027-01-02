@@ -14,7 +14,7 @@ function volumeAxis(overrides: Partial<ChartSettings> = {}): CartesianScaleOptio
 }
 
 describe("volumeTickValues", () => {
-  it("labels one round level at or below an eighth of the axis max (issue #634)", () => {
+  it("labels one round level at or below an eighth of the axis max", () => {
     // Axis max is 20x the mean bar, so 40M means a 2M mean and a 5M ceiling.
     expect(volumeTickValues(40_000_000)).toEqual([5_000_000]);
     expect(volumeTickValues(20_000_000)).toEqual([2_000_000]);

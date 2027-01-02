@@ -12,12 +12,10 @@ internal sealed class IndicatorRoute(Delegate calculate)
     /// <summary>True when the calculation compares the quotes with the benchmark's.</summary>
     internal bool TakesMarket => all.Length > 1 && all[1].ParameterType == typeof(IReadOnlyList<Bar>);
 
-    /// <summary>What a caller sets from the query string.</summary>
     internal ReadOnlySpan<ParameterInfo> Parameters => all.AsSpan(TakesMarket ? 2 : 1);
 
     /// <summary>
-    /// Reads the calculation's arguments from a query. A missing parameter takes its type's
-    /// default, which the library then accepts or refuses.
+    /// A missing parameter takes its type's default, which the library then accepts or refuses.
     /// </summary>
     /// <param name="query">The query, keyed without regard to case.</param>
     /// <param name="arguments">The arguments, in order.</param>
@@ -40,8 +38,6 @@ internal sealed class IndicatorRoute(Delegate calculate)
         return true;
     }
 
-    /// <summary>Runs the calculation over bound arguments.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">The library refused an argument.</exception>
     internal IEnumerable<object> Calculate(IReadOnlyList<Bar> quotes, IReadOnlyList<Bar>? market, object?[] arguments)
     {
         object?[] values = TakesMarket ? [quotes, market, .. arguments] : [quotes, .. arguments];

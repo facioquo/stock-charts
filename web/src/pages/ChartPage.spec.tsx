@@ -103,7 +103,7 @@ describe("ChartPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("region")).toBeNull();
 
-    // Pressing the icon shows the explanation, for visitors a hover tooltip never reaches.
+    // Visitors on touch or keyboard never see a hover tooltip.
     fireEvent.click(screen.getByRole("button", { name: "Live API unreachable" }));
     expect(await screen.findByText(/Showing saved data/, { selector: "p" })).toBeInTheDocument();
   });

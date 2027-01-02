@@ -18,9 +18,6 @@ public class LibraryCatalogTests
     private static readonly HashSet<string> ServedRoutes
         = [.. Served.Select(static listing => LibraryCatalog.RouteOf(listing.Endpoint))];
 
-    /// <summary>
-    /// Each route's numeric query parameters: what the calculation actually binds.
-    /// </summary>
     private static readonly Dictionary<string, ParameterInfo[]> EndpointParameters
         = IndicatorRoutes.All.ToDictionary(
             static route => route.Key,

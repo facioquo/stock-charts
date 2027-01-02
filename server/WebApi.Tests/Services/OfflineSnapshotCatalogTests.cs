@@ -4,9 +4,8 @@ using System.Text.Json.Nodes;
 namespace WebApi.Tests.Services;
 
 /// <summary>
-/// Keeps the demo's committed offline snapshot of the catalog in step with the catalog
-/// the API serves, so an indicator added or re-parameterized here cannot ship without
-/// its snapshot catalog entry. Regenerate with <c>pnpm run generate:offline-snapshot</c>.
+/// Keeps the demo's committed snapshot in step with the catalog the API serves.
+/// Regenerate it with <c>pnpm run generate:offline-snapshot</c>.
 /// </summary>
 public class OfflineSnapshotCatalogTests
 {
@@ -26,9 +25,6 @@ public class OfflineSnapshotCatalogTests
         throw new FileNotFoundException("web/public/data/chart-api/indicators.json not found above the test output.");
     }
 
-    /// <summary>
-    /// The API leaves a <c>false</c> flag out and an older deployment writes it, so compare without it.
-    /// </summary>
     private static void DropDefaultFlags(JsonNode catalog)
     {
         foreach (JsonNode? listing in catalog.AsArray())
@@ -46,7 +42,7 @@ public class OfflineSnapshotCatalogTests
     [Fact]
     public async Task CommittedSnapshotCatalog_MatchesTheCatalogTheApiServes()
     {
-        // Snapshot listings carry relative endpoints, so an empty base URL yields the same ones.
+        // Snapshot endpoints are relative.
         JsonNode? served = JsonSerializer.SerializeToNode(Metadata.IndicatorListing(string.Empty), WebJson);
         JsonNode? snapshot = JsonNode.Parse(
             await File.ReadAllTextAsync(SnapshotCatalogPath(), TestContext.Current.CancellationToken));

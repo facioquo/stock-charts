@@ -14,10 +14,6 @@ import {
 import type { ApiClient, RetryConfig } from "./client";
 import type { IndicatorListing, IndicatorParam, IndicatorSelection } from "../config/types";
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 const BASE_URL = "https://api.example.com";
 
 // Quote and listing responses are shared module-wide; isolate every test.
@@ -81,10 +77,6 @@ function makeParam(name: string, value?: number): IndicatorParam {
     value
   };
 }
-
-// ---------------------------------------------------------------------------
-// Mock fetch helper
-// ---------------------------------------------------------------------------
 
 function mockFetchOk(body: unknown): void {
   vi.stubGlobal(
@@ -150,7 +142,6 @@ function mockFetchSequence(responses: MockResponse[]): ReturnType<typeof vi.fn> 
   return fn;
 }
 
-/** Returns a minimal mock for sessionStorage; safe in Node (no real browser storage). */
 function createMockStorage(): Storage {
   const store = new Map<string, string>();
   return {
@@ -171,12 +162,7 @@ function createMockStorage(): Storage {
   };
 }
 
-/** Retry config that disables artificial delays so tests run instantly. */
 const NO_DELAY_RETRY: RetryConfig = { maxAttempts: 3, baseDelayMs: 0 };
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe("createApiClient", () => {
   let client: ApiClient;
@@ -184,8 +170,7 @@ describe("createApiClient", () => {
 
   beforeEach(() => {
     onError = vi.fn<(context: string, error: unknown) => void>();
-    // Disable retries by default so error-handling tests remain fast.
-    // Retry-specific behaviour is covered in the "retry" describe block below.
+    // No retries by default, so error-handling tests stay fast.
     client = createApiClient({
       baseUrl: BASE_URL,
       onError,
@@ -197,10 +182,6 @@ describe("createApiClient", () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
-
-  // -----------------------------------------------------------------------
-  // baseUrl normalisation
-  // -----------------------------------------------------------------------
 
   describe("baseUrl normalisation", () => {
     it("appends trailing slash when missing", async () => {
@@ -217,10 +198,6 @@ describe("createApiClient", () => {
       expect(vi.mocked(fetch)).toHaveBeenCalledWith("https://host.com/quotes");
     });
   });
-
-  // -----------------------------------------------------------------------
-  // getQuotes
-  // -----------------------------------------------------------------------
 
   describe("getQuotes", () => {
     it("returns Bar[] with Date objects from raw ISO strings", async () => {
@@ -309,10 +286,6 @@ describe("createApiClient", () => {
       });
     });
   });
-
-  // -----------------------------------------------------------------------
-  // getListings
-  // -----------------------------------------------------------------------
 
   describe("getListings", () => {
     it("returns listings from /indicators endpoint", async () => {
@@ -474,10 +447,6 @@ describe("createApiClient", () => {
     });
   });
 
-  // -----------------------------------------------------------------------
-  // getSelectionData
-  // -----------------------------------------------------------------------
-
   describe("getSelectionData", () => {
     it("calls endpoint with correct base URL", async () => {
       mockFetchOk([]);
@@ -563,10 +532,6 @@ describe("createApiClient", () => {
       expect(calledUrl).toContain("v2/indicators/bollinger");
     });
   });
-
-  // -----------------------------------------------------------------------
-  // onError callback behaviour
-  // -----------------------------------------------------------------------
 
   describe("getSelectionsData", () => {
     const requests = [
@@ -905,7 +870,6 @@ describe("createApiClient", () => {
       mockFetchError(500, "Server Error");
       const c = createApiClient({ baseUrl: BASE_URL, retry: false });
 
-      // Should still throw the HTTP error, just no callback
       await expect(c.getQuotes()).rejects.toThrow("HTTP 500: Server Error");
     });
 
@@ -918,10 +882,6 @@ describe("createApiClient", () => {
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// Retry behaviour
-// ---------------------------------------------------------------------------
 
 describe("retry", () => {
   afterEach(() => {
@@ -1066,7 +1026,6 @@ describe("retry", () => {
       retry: { maxAttempts: 2, baseDelayMs: 0 }
     });
     const promise = client.getQuotes();
-    // Advancing by the ceiling alone must be enough to release the second attempt.
     await vi.advanceTimersByTimeAsync(30_000);
     await promise;
 
@@ -1076,7 +1035,7 @@ describe("retry", () => {
 
   it("caps the exponential back-off window at 30s for deep retries", async () => {
     vi.useFakeTimers();
-    // Force jitter near the top of the window so the assertion is deterministic.
+    // Jitter near the top of the window makes the assertion deterministic.
     vi.spyOn(Math, "random").mockReturnValue(0.999);
     const fn = mockFetchSequence([{ status: 500 }, { status: 200, body: [] }]);
 
@@ -1141,10 +1100,6 @@ describe("retry", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Stale cache
-// ---------------------------------------------------------------------------
-
 describe("staleCache", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -1165,12 +1120,11 @@ describe("staleCache", () => {
       { timestamp: "2024-01-01T00:00:00Z", open: 1, high: 2, low: 0.5, close: 1.5, volume: 100 }
     ];
 
-    // First call: success → populates the cache
     mockFetchOk(quotes);
     const client = createApiClient({ baseUrl: BASE_URL, retry: false, staleCache: true, onStale });
     await client.getQuotes();
 
-    // Second call: network failure → should serve from cache
+    // Drop the shared response so the next call reaches the failing network.
     clearApiClientCache(); // drop the shared response so the next call refetches
     mockFetchNetworkError("Network down");
     const staleResult = await client.getQuotes();
@@ -1257,7 +1211,6 @@ describe("staleCache", () => {
 
   it("gracefully handles unavailable sessionStorage (e.g. SSR)", async () => {
     const onStale = vi.fn<(context: string) => void>();
-    // Simulate no sessionStorage (server-side rendering / Node)
     vi.stubGlobal("sessionStorage", undefined);
 
     mockFetchNetworkError("Network down");
@@ -1299,7 +1252,6 @@ describe("staleCache", () => {
     const onStale = vi.fn<(context: string) => void>();
     const storage = setupStorage();
 
-    // Write a tampered (non-array) cache entry to simulate corruption.
     storage.setItem(`indy-charts:stale:${BASE_URL}/sma`, JSON.stringify({ notAnArray: true }));
 
     mockFetchNetworkError("Network down");
@@ -1322,7 +1274,6 @@ describe("staleCache", () => {
     const onError = vi.fn<(context: string, error: unknown) => void>();
     const storage = setupStorage();
 
-    // Write malformed quote data directly into the cache to simulate corruption.
     storage.setItem(`indy-charts:stale:${BASE_URL}/quotes`, JSON.stringify([{ invalid: true }]));
 
     mockFetchNetworkError("Network down");
@@ -1337,10 +1288,6 @@ describe("staleCache", () => {
     expect(onError).toHaveBeenCalledWith("Error fetching quotes", expect.any(Error));
   });
 });
-
-// ---------------------------------------------------------------------------
-// Shared responses across clients
-// ---------------------------------------------------------------------------
 
 describe("shared responses", () => {
   afterEach(() => {

@@ -13,13 +13,9 @@ interface QuoteLike {
 }
 
 /**
- * Draw order of the price candles on the overlay chart, and of the volume bars
- * just behind them. Chart.js draws highest `order` first, so these sit beneath
- * the indicator series layered over them.
- *
- * Exported because a candle-rendered indicator that *replaces* the price series
- * (e.g. Heikin-Ashi) has to claim the same layer, or every other overlay would
- * stack against it differently than against the price candles it stands in for.
+ * Draw order of the price candles; the volume bars sit just behind them. Chart.js draws the highest
+ * `order` first, so both stay beneath the indicator series. Exported for candle-rendered indicators
+ * that replace the price series, such as Heikin-Ashi, which must take the same layer.
  */
 export const PRICE_DATASET_ORDER = 75;
 const VOLUME_DATASET_ORDER = PRICE_DATASET_ORDER + 1;
@@ -34,7 +30,6 @@ export function toFinancialDataPoint(quote: QuoteLike): FinancialDataPoint {
   };
 }
 
-/** Builds a typed candlestick dataset from normalized OHLC points. */
 export function buildCandlestickDataset(
   priceData: FinancialDataPoint[],
   borderColor: FinancialPalette["candleBorder"]
@@ -49,7 +44,6 @@ export function buildCandlestickDataset(
   };
 }
 
-/** Builds a typed volume dataset with up/down/unchanged candle coloring. */
 export function buildVolumeDataset(
   quotes: QuoteLike[],
   extraBars: number,
@@ -74,11 +68,8 @@ export function buildVolumeDataset(
 
   const nextDate = new Date(maxTime);
   for (let i = 0; i < extraBars; i++) {
-    // Advance to the next business day, skipping Saturday (6) and Sunday (0),
-    // so trailing volume padding aligns with the indicator/oscillator padding
-    // produced by indy-charts addExtraBars (which also skips weekends).
-    // UTC methods keep the padded dates deterministic across client timezones
-    // — local-time arithmetic would shift the cadence near midnight UTC.
+    // Skip weekends, as indy-charts addExtraBars does, so both paddings align. UTC methods keep the
+    // dates the same in every client time zone.
     do {
       nextDate.setUTCDate(nextDate.getUTCDate() + 1);
     } while (nextDate.getUTCDay() === 0 || nextDate.getUTCDay() === 6);

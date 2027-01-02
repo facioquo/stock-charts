@@ -1,8 +1,3 @@
-/**
- * Resize/bar-count logic.
- * `subscribeResize` debounces and de-duplicates resize events (150ms);
- * `calculateOptimalBars` keeps the ~5px-per-bar heuristic (min 20, max 500).
- */
 const DEBOUNCE_MS = 150;
 
 export function getWindowSize(): { width: number; height: number } {
@@ -13,7 +8,7 @@ export function getWindowSize(): { width: number; height: number } {
 }
 
 export function calculateOptimalBars(containerWidth?: number): number {
-  // Nullish coalescing so an explicit 0 width is respected.
+  // `??`, so an explicit 0 width is used.
   const width = containerWidth ?? getWindowSize().width;
   const pixelsPerBar = 5;
   const minBars = 20;
@@ -23,7 +18,7 @@ export function calculateOptimalBars(containerWidth?: number): number {
   return Math.max(minBars, Math.min(maxBars, calculatedBars));
 }
 
-/** Subscribe to debounced, de-duplicated window resize events. Returns an unsubscribe fn. */
+/** Calls back after a debounced change of window size. Returns an unsubscribe function. */
 export function subscribeResize(
   handler: (dimensions: { width: number; height: number }) => void
 ): () => void {

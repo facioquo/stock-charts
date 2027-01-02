@@ -36,7 +36,7 @@ export const financialRegisterables: ReadonlyArray<ChartComponent> = [
 let registered = false;
 
 /**
- * Registers financial chart controllers/elements and required dependencies once.
+ * Registers the financial chart controllers, elements, and their dependencies once.
  *
  * Derived from chartjs-chart-financial and adapted for Chart.js v4 + TypeScript.
  */
@@ -48,7 +48,6 @@ export function registerFinancialCharts(): void {
   registered = true;
 }
 
-/** Internal test hook. */
 export function __resetFinancialChartsRegistrationForTests(): void {
   registered = false;
 }

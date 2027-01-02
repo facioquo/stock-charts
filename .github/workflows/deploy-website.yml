@@ -12,13 +12,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Write access is granted only to the deploy job that publishes and tags.
 permissions:
   contents: read
 
 jobs:
-  # Fork PRs get no secrets, so nothing here can deploy for them. Every other
-  # job needs this one, so skipping it skips the whole run; CI verifies forks.
+  # Fork PRs get no secrets, so nothing here can deploy for them. Every other job needs this one.
   versioning:
     name: Define version
     runs-on: ubuntu-slim
@@ -94,7 +92,7 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
-  # Production only: CI builds and checks the API on every pull request.
+  # CI builds and checks the API on every pull request.
   build-api:
     name: Build API
     runs-on: ubuntu-latest
@@ -125,8 +123,7 @@ jobs:
       - name: Install the .NET WebAssembly tools
         run: dotnet workload install wasm-tools
 
-      # Must run before the API is built: the marker becomes the ETag the
-      # /indicators endpoint serves.
+      # Runs before the API is built: the marker becomes the ETag `/indicators` serves.
       - name: Replace cache markers
         uses: jacobtomlinson/gha-find-replace@v3
         with:
@@ -145,7 +142,6 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # Everything that changes production is in this job, behind its environment's approval.
   deploy:
     name: Deploy
     runs-on: ubuntu-latest
@@ -154,9 +150,7 @@ jobs:
       - versioning
       - build-website
       - build-api
-    # build-api only runs on main; it is 'skipped' for preview builds, which
-    # must still be allowed to publish. Dependabot PRs get no secrets, so they
-    # build but never deploy.
+    # build-api is skipped for previews, which still publish. Dependabot PRs get no secrets.
     if: |
       always() &&
       github.actor != 'dependabot[bot]' &&
@@ -165,7 +159,6 @@ jobs:
       (needs.build-api.result == 'success' || needs.build-api.result == 'skipped')
 
     permissions:
-      # The release tag
       contents: write
       # wrangler-action records the Pages deployment and its preview URL.
       deployments: write
@@ -201,8 +194,7 @@ jobs:
           name: edge-api
           path: source/server/edge/dotnet
 
-      # Runs the lockfile-pinned wrangler rather than wrangler-action's "latest".
-      # Alpaca credentials are set once with `wrangler secret put`, never here.
+      # Uses the lockfile's wrangler, not wrangler-action's "latest".
       - name: Deploy API
         if: github.ref == 'refs/heads/main'
         working-directory: source
@@ -217,23 +209,8 @@ jobs:
           name: web
           path: artifacts/web
 
-      # This step runs outside any checkout, on the downloaded `web` artifact
-      # alone, so there is no .git directory for wrangler's branch
-      # auto-detection to read. Per Cloudflare's own fallback, a deploy that
-      # cannot resolve a branch is uploaded as a PRODUCTION deployment. Without
-      # an explicit --branch, every PR preview build was silently overwriting
-      # charts.stockindicators.dev instead of publishing a preview alias.
-      # github.head_ref is the PR's source branch (pull_request events),
-      # falling back to github.ref_name for workflow_dispatch. Only a branch
-      # matching the Pages project's configured production branch (main) is
-      # ever promoted to production.
-      #
-      # Interpolated directly (not via an env: var + shell reference): this
-      # action's `command:` input is parsed by @actions/exec's ToolRunner,
-      # which spawns wrangler directly (no shell), so there's no `$VAR`
-      # expansion to route through and no shell metacharacters for a branch
-      # name to inject. git branch names cannot contain spaces or shell
-      # metacharacters, so they cannot be tokenized into extra arguments either.
+      # --branch is required: with no .git directory to read one from, wrangler publishes to PRODUCTION.
+      # A branch name cannot inject arguments: git allows no spaces in it, and the action runs no shell.
       - name: Publish to Cloudflare Pages
         id: deploy
         uses: cloudflare/wrangler-action@v4
@@ -247,13 +224,9 @@ jobs:
             --project-name=stock-charts
             --branch=${{ github.head_ref || github.ref_name }}
 
-      # The offline snapshot is a static file. A host rewrite that answers the
-      # path with the SPA shell returns 200 text/html, so only a JSON parse
-      # proves the snapshot is served. Preview deployments sit behind
-      # Cloudflare Access and answer with its login page, so only production
-      # is checked. It is checked on the project's pages.dev host, which serves
-      # the same production deployment as the custom domain: the custom
-      # domain's Bot Fight Mode challenges requests from GitHub-hosted runners.
+      # Parses JSON because a host rewrite can answer with the app's HTML and a 200. Checks pages.dev
+      # because the custom domain's Bot Fight Mode challenges GitHub's runners, and only production
+      # because previews answer with a login page.
       - name: Verify the offline snapshot is served as JSON
         if: github.ref == 'refs/heads/main'
         env:

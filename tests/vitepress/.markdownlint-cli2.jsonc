@@ -1,7 +1,6 @@
 {
-  // extends base
   "config": {
-    // html required in vitepress
+    // VitePress pages use HTML.
     "MD033": false
   }
 }

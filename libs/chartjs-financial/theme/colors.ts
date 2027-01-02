@@ -10,11 +10,8 @@ export const COLORS = {
   VOLUME_UP: "#1B5E2060",
   VOLUME_DOWN: "#B71C1C60",
   VOLUME_UNCHANGED: "#61616160",
-  // Dark-mode marks are deliberately the same hues as light mode. Against the
-  // dark theme's #1e1f24 surface they measure ~2.1:1 (up), ~2.5:1 (down) and
-  // ~2.7:1 (unchanged), below the WCAG 1.4.11 non-text threshold, but they read
-  // well in practice and keep up/down semantics identical across themes. These
-  // are separate constants so a dark-mode retune never disturbs light mode.
+  // Deliberately the same hues as light mode, so up and down read alike in both themes. They fall
+  // below the WCAG 1.4.11 non-text contrast threshold on the dark surface but read well in practice.
   DARK_CANDLE_UP: "#1B5E20",
   DARK_CANDLE_DOWN: "#B71C1C",
   DARK_CANDLE_UNCHANGED: "#616161",

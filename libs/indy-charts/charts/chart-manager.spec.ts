@@ -14,18 +14,10 @@ import type {
   Bar
 } from "../config/types";
 
-/**
- * Subset of `Chart` that our mocked OverlayChart/OscillatorChart expose. Keeping
- * a typed shape avoids `as any` while making it explicit which Chart.js fields
- * the chart-manager logic actually reads.
- */
+/** The `Chart` fields that chart-manager reads. */
 type MockChartShape = Pick<Chart, "data" | "options" | "scales" | "update" | "destroy">;
 
-// ---------------------------------------------------------------------------
-// Mocks – OverlayChart and OscillatorChart create real Chart.js instances
-// which require a canvas context.  We mock them entirely so ChartManager
-// logic is tested in isolation without a DOM.
-// ---------------------------------------------------------------------------
+// OverlayChart and OscillatorChart create Chart.js instances, which need a canvas.
 
 vi.mock("./overlay-chart", () => {
   const MockOverlayChart = vi.fn(function mockOverlayChart(this: object) {
@@ -41,14 +33,6 @@ vi.mock("./oscillator-chart", () => {
   return { OscillatorChart: MockOscillatorChart };
 });
 
-// ---------------------------------------------------------------------------
-// Mock helpers
-// ---------------------------------------------------------------------------
-
-/**
- * Create a mock OverlayChart whose `render` returns clonable datasets. The
- * return type is inferred so each method reads as a `vi.fn()` property.
- */
 function createMockOverlay() {
   const priceDataset = { type: "candlestick" as const, data: [] as unknown[] };
   const volumeDataset = {
@@ -67,7 +51,6 @@ function createMockOverlay() {
       destroy: vi.fn()
     } as unknown as Chart,
     render: vi.fn<OverlayChart["render"]>().mockImplementation((quotes: Bar[]) => {
-      // Return full-length datasets so slicing can be validated.
       const priceData = quotes.map((q) => ({
         x: new Date(q.timestamp).valueOf(),
         o: q.open,
@@ -86,7 +69,6 @@ function createMockOverlay() {
         { type: "bar" as const, data: volumeData, backgroundColor: bgColors }
       ];
 
-      // Also set the mock chart data to initial values
       priceDataset.data = [...priceData];
       volumeDataset.data = [...volumeData];
 
@@ -121,7 +103,6 @@ function createMockOverlay() {
       fullDS: ChartDataset[],
       start: number
     ) {
-      // Simulate real applySlicedData: slice the chart's datasets
       if (!this.chart) return;
       fullDS.forEach((full, i) => {
         const target = this.chart?.data.datasets[i];
@@ -164,10 +145,6 @@ function asMockOverlay(chart: OverlayChart | undefined): MockOverlay | undefined
 function asMockOscillator(chart: OscillatorChart): MockOscillator {
   return chart as unknown as MockOscillator;
 }
-
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
 
 function makeQuotes(count: number): Bar[] {
   const quotes: Bar[] = [];
@@ -269,9 +246,8 @@ function makeOscillatorListing(overrides?: Partial<IndicatorListing>): Indicator
 }
 
 function makeSelection(listing: IndicatorListing, ucid: string): IndicatorSelection {
-  // Delegates to the production mapper so the fixture cannot drift from the
-  // defaults it applies (result `displayName`, the lineWidth and order
-  // fallbacks). Only the generated id is replaced, so assertions can name it.
+  // The production mapper supplies the defaults, so the fixture cannot drift from them. The generated id
+  // is replaced so assertions can name it.
   return { ...createDefaultSelection(listing), ucid };
 }
 
@@ -289,10 +265,6 @@ const defaultSettings: ChartSettings = {
   showTooltips: true
 };
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 describe("ChartManager", () => {
   let mgr: ChartManager;
 
@@ -303,8 +275,6 @@ describe("ChartManager", () => {
   afterEach(() => {
     mgr.destroy();
   });
-
-  // ----- Construction & defaults -----
 
   describe("constructor", () => {
     it("stores settings from config", () => {
@@ -335,13 +305,10 @@ describe("ChartManager", () => {
 
     it("accepts custom extraBars", () => {
       const custom = new ChartManager({ settings: defaultSettings, extraBars: 10 });
-      // Verify ChartManager accepts the extraBars option in configuration
       expect(custom.settings).toEqual(defaultSettings);
       custom.destroy();
     });
   });
-
-  // ----- initializeOverlay -----
 
   describe("initializeOverlay", () => {
     it("creates an overlay chart and stores quotes", () => {
@@ -362,11 +329,9 @@ describe("ChartManager", () => {
       mgr.initializeOverlay(ctx, quotes, 40);
 
       const overlay = mgr.overlayChart as unknown as MockOverlay;
-      // render receives the visible slice only (last 40 of 80, startIndex=40)
       const renderArg = vi.mocked(overlay.render).mock.calls[0]?.[0];
       expect(renderArg).toHaveLength(40);
       expect(vi.mocked(overlay.render).mock.calls[0]?.[1]).toBe(6); // default extraBars
-      // buildFullDatasets receives all quotes so full history is cached
       expect(overlay.buildFullDatasets).toHaveBeenCalledWith(quotes, 6);
     });
 
@@ -377,9 +342,7 @@ describe("ChartManager", () => {
       mgr.initializeOverlay(ctx, quotes, 30);
 
       const overlay = mgr.overlayChart as unknown as MockOverlay;
-      // Chart is initialized with sliced data directly — no separate applySlicedData call
       const renderArg = vi.mocked(overlay.render).mock.calls[0]?.[0];
-      // startIndex = 100 - 30 = 70; render receives last 30 quotes
       expect(renderArg).toHaveLength(30);
       expect(overlay.applySlicedData).not.toHaveBeenCalled();
     });
@@ -392,7 +355,6 @@ describe("ChartManager", () => {
 
       const overlay = mgr.overlayChart as unknown as MockOverlay;
       expect(mgr.currentBarCount).toBe(1);
-      // render receives last 1 quote (startIndex=99)
       const renderArg = vi.mocked(overlay.render).mock.calls[0]?.[0];
       expect(renderArg).toHaveLength(1);
       expect(overlay.applySlicedData).not.toHaveBeenCalled();
@@ -410,8 +372,6 @@ describe("ChartManager", () => {
     });
   });
 
-  // ----- processSelectionData -----
-
   describe("processSelectionData", () => {
     it("populates selection.results[].dataset.data from indicator rows", () => {
       const listing = makeOverlayListing();
@@ -421,15 +381,12 @@ describe("ChartManager", () => {
 
       mgr.processSelectionData(selection, listing, data);
 
-      // dataset should now have data points
       expect(selection.results[0]?.dataset.data.length).toBeGreaterThan(0);
     });
 
     it("builds OHLC candle datasets from row open/high/low/close fields", () => {
-      // Heikin-Ashi-style listing: one result rendered as candles. Points must
-      // carry { x, o, h, l, c } read from the row's fixed OHLC fields (not a
-      // single dataName value), stay 1:1 with rows plus trailing padding, and
-      // skip the per-point color arrays used by pattern/histogram series.
+      // Points read the row's OHLC fields, stay 1:1 with the rows plus trailing padding, and skip the
+      // per-point color arrays.
       const listing = makeOverlayListing({
         uiid: "HEIKIN-ASHI",
         category: "price-transform",
@@ -466,7 +423,7 @@ describe("ChartManager", () => {
       assert.isDefined(dataset);
       assert.isDefined(firstQuote);
       expect(dataset.type).toBe("candlestick");
-      // 5 rows + EXTRA_BARS (6) trailing padding
+      // 5 rows + EXTRA_BARS (6)
       expect(dataset.data).toHaveLength(11);
       expect(dataset.data[0]).toEqual({
         x: new Date(firstQuote.timestamp).valueOf(),
@@ -479,15 +436,13 @@ describe("ChartManager", () => {
       const padded = dataset.data[10] as { o: number; c: number };
       expect(padded.o).toBeNaN();
       expect(padded.c).toBeNaN();
-      // candle coloring comes from themed element defaults, not point arrays
+      // Coloring comes from themed element defaults, not point arrays.
       expect(dataset).not.toHaveProperty("pointBackgroundColor");
       expect(dataset.backgroundColor).toBeUndefined();
     });
 
     it("colors histogram bars per the <dataName>IsExpanding flags", () => {
-      // Gator-style oscillator: two bar histograms whose color encodes whether
-      // each bar is expanding (green) or contracting (red), per the standard
-      // depiction — not a single static color per series.
+      // Color shows whether each bar is expanding (green) or contracting (red).
       const listing = makeOscillatorListing({
         uiid: "GATOR",
         category: "price-trend",
@@ -556,8 +511,6 @@ describe("ChartManager", () => {
     });
   });
 
-  // ----- displaySelection -----
-
   describe("displaySelection", () => {
     it("registers an overlay selection and adds datasets to the overlay chart", () => {
       const ctx = {} as CanvasRenderingContext2D;
@@ -578,9 +531,7 @@ describe("ChartManager", () => {
     });
 
     it("hides the price candles while a candle overlay is displayed and restores on removal", () => {
-      // Candle-rendered overlays (e.g. Heikin-Ashi) REPLACE the raw price
-      // candles: both sit at nearly the same prices, so drawing them together
-      // occludes each other. Volume is untouched.
+      // Candle-rendered overlays replace the price candles, since both sit at nearly the same prices.
       const ctx = {} as CanvasRenderingContext2D;
       mgr.initializeOverlay(ctx, makeQuotes(50), 25);
       const overlay = mgr.overlayChart as unknown as MockOverlay;
@@ -664,11 +615,7 @@ describe("ChartManager", () => {
     });
 
     it("rejects the reserved 'overlay-main' ucid", () => {
-      // Internal _allProcessedDatasets cache keys both the overlay candlestick
-      // bundle (under "overlay-main") and per-selection indicator datasets
-      // (under selection.ucid). A collision would mis-cast candlestick data as
-      // indicator data inside applySlicedData. Guard at the displaySelection
-      // boundary so consumers learn about the conflict immediately.
+      // "overlay-main" keys the candlestick datasets in the same cache as the selections.
       const listing = makeOscillatorListing();
       const colliding = makeSelection(listing, "overlay-main");
       mgr.processSelectionData(colliding, listing, makeIndicatorData(makeQuotes(30)));
@@ -678,8 +625,6 @@ describe("ChartManager", () => {
       }).toThrow(/reserved for internal use/);
     });
   });
-
-  // ----- createOscillator -----
 
   describe("createOscillator", () => {
     it("creates and stores an oscillator for a registered selection", () => {
@@ -705,14 +650,10 @@ describe("ChartManager", () => {
     });
 
     it("throws when processSelectionData was skipped (regardless of windowing)", () => {
-      // Reaching createOscillator without populated processed datasets is a
-      // contract violation in every viewport state — failing only under a
-      // windowed overlay would produce works-on-desktop / throws-on-mobile
-      // ticket noise. Verify the throw fires both with and without a window.
+      // The throw must not depend on the viewport, or it would show on phones only.
       const ctx = {} as CanvasRenderingContext2D;
       const listing = makeOscillatorListing();
 
-      // Case 1: windowed overlay
       mgr.initializeOverlay(ctx, makeQuotes(100), 50);
       const windowedSel = makeSelection(listing, "osc-missing-windowed");
       mgr.displaySelection(windowedSel, listing);
@@ -720,7 +661,6 @@ describe("ChartManager", () => {
         /has no processed datasets/
       );
 
-      // Case 2: no overlay at all (allQuotes empty → currentBarCount === 0)
       const fresh = new ChartManager({ settings: defaultSettings });
       const standaloneSel = makeSelection(listing, "osc-missing-standalone");
       fresh.displaySelection(standaloneSel, listing);
@@ -745,9 +685,7 @@ describe("ChartManager", () => {
     });
 
     it("renders with full data and does not slice when no overlay window is set", () => {
-      // Without an initialized overlay (allQuotes is empty), createOscillator
-      // renders with the full dataset and does not slice. Threshold datasets
-      // captured during render retain full history for future setBarCount() calls.
+      // Without an overlay there is no window to align to, so nothing is sliced.
       const listing = makeOscillatorListing();
       const selection = makeSelection(listing, "osc-standalone");
       mgr.processSelectionData(selection, listing, makeIndicatorData(makeQuotes(30)));
@@ -756,18 +694,12 @@ describe("ChartManager", () => {
       const ctx = {} as CanvasRenderingContext2D;
       const osc = asMockOscillator(mgr.createOscillator(ctx, selection, listing));
 
-      // render must be called with full data so fullThresholdDatasets has all history
       expect(osc.render).toHaveBeenCalledWith(selection, listing);
-      // No overlay → no window to align to → no slice on init
       expect(osc.applySlicedData).not.toHaveBeenCalled();
     });
 
     it("slices oscillator on initial create to align with a windowed overlay", () => {
-      // With an overlay initialized to a smaller window, createOscillator must
-      // immediately apply the current viewport slice so the new oscillator's
-      // x-axis matches the overlay from the first paint — fixing the race
-      // where oscillators created during/after a resize would otherwise span
-      // the full quote history.
+      // A new oscillator must take the overlay's current window, or its x-axis would span the full history.
       const ctx = {} as CanvasRenderingContext2D;
       const quotes = makeQuotes(100);
       mgr.initializeOverlay(ctx, quotes, 50); // allQuotes=100, currentBarCount=50
@@ -780,11 +712,8 @@ describe("ChartManager", () => {
       const osc = asMockOscillator(mgr.createOscillator(ctx, selection, listing));
 
       expect(osc.render).toHaveBeenCalledWith(selection, listing);
-      // startIndex = 100 - 50 = 50
       expect(osc.applySlicedData).toHaveBeenCalledWith(selection, expect.any(Array), 50, undefined);
-      // Verify the cached datasets were passed (non-empty and same shape as the
-      // selection's results so a wrong-key regression on _allProcessedDatasets
-      // would fail this assertion, not just slip through expect.any(Array)).
+      // A wrong cache key would pass undefined, which expect.any(Array) alone does not catch.
       const passedDatasets = vi.mocked(osc.applySlicedData).mock.calls[0]?.[1];
       assert.isDefined(passedDatasets);
       expect(passedDatasets.length).toBe(selection.results.length);
@@ -792,8 +721,7 @@ describe("ChartManager", () => {
     });
 
     it("does not slice on initial create when currentBarCount covers all quotes", () => {
-      // When the viewport already fits every quote, slicing would be a no-op
-      // and skipping it avoids an unnecessary chart.update pass.
+      // Every quote is already visible, so a slice would only cost a chart update.
       const ctx = {} as CanvasRenderingContext2D;
       const quotes = makeQuotes(50);
       mgr.initializeOverlay(ctx, quotes, 50); // allQuotes=50, currentBarCount=50
@@ -809,8 +737,6 @@ describe("ChartManager", () => {
       expect(osc.applySlicedData).not.toHaveBeenCalled();
     });
   });
-
-  // ----- removeSelection -----
 
   describe("removeSelection", () => {
     it("removes an overlay selection and its datasets from the chart", () => {
@@ -850,8 +776,6 @@ describe("ChartManager", () => {
       expect(mgr.selections).toHaveLength(0);
     });
   });
-
-  // ----- reorderSelections -----
 
   describe("reorderSelections", () => {
     function addOverlays(ucids: string[]): IndicatorSelection[] {
@@ -908,8 +832,6 @@ describe("ChartManager", () => {
     });
   });
 
-  // ----- updateTheme -----
-
   describe("updateTheme", () => {
     it("updates settings on the manager", () => {
       const dark: ChartSettings = { isDarkTheme: true, showTooltips: false };
@@ -947,8 +869,6 @@ describe("ChartManager", () => {
     });
   });
 
-  // ----- setBarCount -----
-
   describe("setBarCount", () => {
     it("is a no-op when no quotes are loaded", () => {
       mgr.setBarCount(100);
@@ -960,13 +880,11 @@ describe("ChartManager", () => {
       mgr.initializeOverlay(ctx, makeQuotes(100), 50);
       const overlay = mgr.overlayChart as unknown as MockOverlay;
 
-      // Clear mock call counts from initializeOverlay
       vi.mocked(overlay.applySlicedData).mockClear();
 
       mgr.setBarCount(30);
 
       expect(mgr.currentBarCount).toBe(30);
-      // startIndex = 100 - 30 = 70
       expect(overlay.applySlicedData).toHaveBeenCalledWith(expect.any(Array), 70, undefined);
     });
 
@@ -1002,15 +920,12 @@ describe("ChartManager", () => {
       mgr.processSelectionData(selection, listing, makeIndicatorData(quotes));
       mgr.displaySelection(selection, listing);
 
-      // The dataset should have been populated by processSelectionData
       const originalLength = selection.results[0]?.dataset.data.length;
       expect(originalLength).toBeGreaterThan(0);
 
       mgr.setBarCount(20);
 
-      // After setBarCount(20), startIndex = 100 - 20 = 80
-      // Data has extra 6 bars appended, so total points = 106.
-      // Sliced from index 80 = 106 - 80 = 26 points.
+      // 100 quotes + 6 extra bars, sliced from index 80.
       const slicedLength = selection.results[0]?.dataset.data.length;
       expect(slicedLength).toBeLessThanOrEqual(20 + 6); // +6 for extraBars
     });
@@ -1020,9 +935,7 @@ describe("ChartManager", () => {
       const quotes = makeQuotes(100);
       mgr.initializeOverlay(ctx, quotes, 50);
 
-      // Overlay bar histogram with per-bar expanding/contracting colors. The
-      // backgroundColor array must follow the window like the data and point
-      // arrays, otherwise colors would shift relative to the visible bars.
+      // Colors must follow the window like the data, or they shift against the visible bars.
       const listing = makeOverlayListing({
         uiid: "GATOR-OVERLAY",
         category: "price-trend",
@@ -1052,8 +965,6 @@ describe("ChartManager", () => {
 
       mgr.setBarCount(20);
 
-      // startIndex = 100 - 20 = 80; the color array (one per quote, no extra
-      // bars) slices to 20 entries, still aligned to the visible bars.
       const bg = selection.results[0]?.dataset.backgroundColor as string[];
       expect(bg).toHaveLength(20);
       expect(bg[0]).toBe("#2E7D32"); // quote 80 is expanding → green
@@ -1072,7 +983,6 @@ describe("ChartManager", () => {
 
       mgr.setBarCount(30);
 
-      // startIndex = 100 - 30 = 70
       expect(osc.applySlicedData).toHaveBeenCalledWith(selection, expect.any(Array), 70, undefined);
     });
 
@@ -1080,21 +990,16 @@ describe("ChartManager", () => {
       const ctx = {} as CanvasRenderingContext2D;
       mgr.initializeOverlay(ctx, makeQuotes(50), 25);
 
-      // Infinity is not finite → normalizedBarCount falls back to 1
       mgr.setBarCount(Infinity);
       expect(mgr.currentBarCount).toBe(1);
 
-      // Reset to a known value so the next assertion is meaningful
       mgr.setBarCount(25);
       expect(mgr.currentBarCount).toBe(25);
 
-      // NaN is not finite → normalizedBarCount falls back to 1
       mgr.setBarCount(NaN);
       expect(mgr.currentBarCount).toBe(1);
     });
   });
-
-  // ----- window (setWindow / panBy / zoomBy / windowOffset) -----
 
   describe("window", () => {
     const ctx = {} as CanvasRenderingContext2D;
@@ -1276,8 +1181,6 @@ describe("ChartManager", () => {
       expect(osc.applySlicedData).toHaveBeenCalledWith(oscSelection, expect.any(Array), 120, 176);
     });
   });
-
-  // ----- destroy -----
 
   describe("destroy", () => {
     it("destroys overlay and oscillators and clears state", () => {

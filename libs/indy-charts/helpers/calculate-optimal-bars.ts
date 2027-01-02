@@ -1,22 +1,15 @@
-/** Default pixels allocated per bar when computing optimal bar count. */
 const DEFAULT_PIXELS_PER_BAR = 5;
 
-/** Minimum number of bars to display. */
 export const MIN_BARS = 20;
 
-/** Maximum number of bars to display (avoids performance degradation and improves readability). */
+/** More bars than this are hard to read and slow to draw. */
 const MAX_BARS = 250;
 
 /**
- * Calculate the optimal number of bars to display in a financial chart
- * based on available container width.
+ * The number of bars that fits a container, clamped to 20 to 250.
  *
- * Returns a value clamped between {@link MIN_BARS} (20) and
- * {@link MAX_BARS} (250).
- *
- * @param containerWidth - Available width in pixels for the chart.
- * @param pixelsPerBar - Pixels allocated per candlestick bar (default 5).
- * @returns The optimal bar count for the given width.
+ * @param containerWidth - Available width in pixels.
+ * @param pixelsPerBar - Pixels per candlestick bar (default 5).
  */
 export function calculateOptimalBars(
   containerWidth: number,

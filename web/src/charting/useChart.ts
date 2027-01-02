@@ -2,10 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import { ChartController, type ChartState } from "./chartController";
 
-/**
- * Lazily-constructed singleton ChartController. Constructed on first use (after
- * `setupIndyCharts()` runs in `main.tsx`) rather than at module load.
- */
+/** Built on first use, after `setupIndyCharts()` runs in `main.tsx`. */
 let instance: ChartController | undefined;
 
 export function getChartController(): ChartController {
@@ -13,7 +10,6 @@ export function getChartController(): ChartController {
   return instance;
 }
 
-/** Subscribe a component to the controller's `loading` / `apiError` state. */
 export function useChartState(): ChartState {
   const controller = getChartController();
   return useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);

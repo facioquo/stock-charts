@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <!-- xUnit.net v3 test projects are self-hosting Microsoft.Testing.Platform apps. -->
+    <!-- xUnit.net v3 test projects are executables. -->
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
@@ -13,13 +13,11 @@
     <ProjectReference Include="../WebApi.Core/WebApi.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Shared with server/edge/src/quotes.spec.ts: both sides assert against
-         the same fixture so the R2 dataset contract cannot drift silently. -->
+    <!-- Shared with server/edge/src/quotes.spec.ts, so the R2 dataset format cannot drift. -->
     <Content Include="../quote-dataset.contract.json" Link="quote-dataset.contract.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <!-- Shared with the edge Worker and both clients: the batch cap and the
-         statuses that make a client stop asking for the batch. -->
+    <!-- Shared with the edge Worker and both clients. -->
     <Content Include="../batch.contract.json" Link="batch.contract.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

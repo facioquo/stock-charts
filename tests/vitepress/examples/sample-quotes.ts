@@ -1,10 +1,6 @@
 import type { Bar } from "@facioquo/indy-charts";
 
-/**
- * Forty synthetic daily OHLCV bars (Jan 2 – Feb 28, 2025). The fixture uses
- * ISO string timestamps; `Bar.timestamp` is `Date | string`, and
- * `loadStaticQuotes` normalizes to `Date` instances on consumption.
- */
+/** Forty synthetic daily bars. Timestamps are ISO strings, which `loadStaticQuotes` turns into `Date`s. */
 export const SAMPLE_QUOTES: Bar[] = [
   { timestamp: "2025-01-02", open: 180.0, high: 182.5, low: 179.2, close: 181.8, volume: 38500000 },
   { timestamp: "2025-01-03", open: 181.8, high: 183.4, low: 180.5, close: 182.6, volume: 32100000 },

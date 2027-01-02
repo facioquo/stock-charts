@@ -4,31 +4,21 @@ import { join } from "node:path";
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * Captures each scene for the pull request screenshot standard ("Pull request
- * screenshots" in @facioquo/design-system's `llms.txt`): one PNG per scene, named
- * `<scene>.png`. The live API is refused, so every scene renders from the
- * bundled snapshot, and the clock is held still, so the same code always draws
- * the same pixels. `.github/workflows/pr-screenshots.yml` compares them with
- * the base commit's and shows the changed ones in the pull request description.
- *
- * Runs only as the `pr-screenshots` project, which playwright.config.ts adds
- * when PR_SCREENSHOTS names the output directory.
+ * Captures one `<scene>.png` per scene, which .github/workflows/pr-screenshots.yml compares with the base
+ * commit's. The live API is refused and the clock held still, so the same code draws the same pixels.
+ * Runs only when PR_SCREENSHOTS names the output directory.
  */
 
 const OUT = process.env["PR_SCREENSHOTS"] ?? "test-results/pr-screenshots";
 
-/** The moment every scene renders at. */
 const NOW = new Date("2026-10-21T15:00:00Z");
 
 /**
- * Waits until every chart canvas has painted the same pixels, in the same
- * place, for half a second: the charts paint, then lay out and repaint once
- * the oscillators have sized, and a capture between the two would differ from
- * run to run.
+ * Waits until every chart canvas has held the same pixels and place for half a second: the charts
+ * repaint once the oscillators have sized.
  */
 async function chartSettled(page: Page): Promise<void> {
-  // Each call measures its own half second, so one made right after a resize
-  // cannot return on a frame recorded before it.
+  // Each call measures its own half second, so a frame recorded before a resize cannot satisfy it.
   await page.evaluate(() => {
     delete (window as unknown as { settled?: unknown }).settled;
   });
@@ -57,16 +47,11 @@ async function chartSettled(page: Page): Promise<void> {
 }
 
 /**
- * Makes every chart draw again once the page's web fonts are ready, in a
- * viewport as tall as the page, and waits for it to settle. Chart.js measures
- * its labels when it draws, so a chart drawn while a font was still arriving
- * keeps the wrong metrics until the next draw, which a resize forces. A
- * full-page screenshot would resize the viewport itself and catch the charts
- * mid-redraw, so the viewport takes the page's height here instead.
+ * Redraws every chart once the web fonts are ready, since Chart.js measures its labels when it draws. The
+ * viewport takes the page's height here because a full-page screenshot would resize it mid-redraw.
  */
 async function redrawWithFonts(page: Page): Promise<void> {
-  // A canvas does not ask for a web font the way the page's text does, so the
-  // charts' face is loaded by name; document.fonts.ready covers the rest.
+  // A canvas does not request a web font, so the charts' face is loaded by name.
   await page.evaluate(async () => {
     await document.fonts.load("400 12px Roboto", "MACD(12,26,9) $760");
     await document.fonts.ready;
@@ -81,7 +66,7 @@ async function redrawWithFonts(page: Page): Promise<void> {
   await chartSettled(page);
 }
 
-/** Every scene, by the name its PNG takes, and how to reach it from the chart. */
+/** Each scene's PNG name, and how to reach it from the chart page. */
 const SCENES: { name: string; open?: (page: Page) => Promise<void> }[] = [
   { name: "chart" },
   {
@@ -111,16 +96,14 @@ const SCENES: { name: string; open?: (page: Page) => Promise<void> }[] = [
   }
 ];
 
-// Every scene this run means to take, written before the first one, so a
-// scene missing from a capture cut short reads as not captured, not removed.
+// Written first, so a scene missing from a run cut short reads as not captured, not removed.
 mkdirSync(OUT, { recursive: true });
 writeFileSync(join(OUT, "scenes.txt"), SCENES.map(({ name }) => `${name}\n`).join(""));
 
 test.describe("PR screenshots", () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(NOW);
-    // The dev build reads http://localhost:8787 first; refusing it sends every
-    // read to the snapshot without waiting on a connection that never comes.
+    // The dev build reads this address first; refusing it at once avoids waiting for a timeout.
     await page.route("http://localhost:8787/**", (route) => route.abort());
   });
 

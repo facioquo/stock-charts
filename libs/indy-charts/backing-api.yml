@@ -2,8 +2,7 @@ openapi: 3.1.0
 
 info:
   title: indy-charts chart data API
-  # Placeholder. The build overwrites this from package.json, so the shipped
-  # copy states its release; this value is not maintained by hand.
+  # Placeholder: the build overwrites it from package.json.
   version: "0.9.2"
   summary: The HTTP interface @facioquo/indy-charts expects from a quote and indicator source.
   license:
@@ -14,24 +13,17 @@ info:
 
     Implement the first three operations and the library will drive your server. The fourth, the batch, is optional. A reference implementation of the .NET side lives in <https://github.com/facioquo/stock-charts>.
 
-    ## The catalog drives everything
-
     There is no fixed list of indicator routes. `GET /indicators` returns a catalog, each entry carrying an `endpoint` and the `parameters` it accepts, and the client builds its indicator requests from that. Adding an indicator is a catalog change, not a specification change — which is why this document describes one templated indicator operation rather than enumerating a particular server's routes.
 
     Entries do not map one-to-one onto endpoints: several may share an endpoint and differ only in which `results` they chart.
 
-    ## Field naming
-
     Responses are camelCase. Timestamps are ISO 8601 strings; the client also accepts a `Date` when data is supplied in-process rather than over HTTP.
-# Matches the value the specification already defaults to when `servers` is
-# absent. It is not the resolution root: the client builds request URLs with
-# `new URL(endpoint, baseUrl)` in application code, never from this field.
+# The OpenAPI default, stated. The client builds URLs from its own `baseUrl`, never from this field.
 servers:
   - url: /
     description: Placeholder. The origin is whatever you pass as the client's `baseUrl`.
 
-# No authentication. The client sends no credentials, so an implementation that
-# requires them will not work with it unaltered.
+# The client sends no credentials, so an implementation that requires them will not work with it.
 security: []
 
 tags:

@@ -217,7 +217,6 @@ const mockListings = [
 ];
 
 async function mockChartApi(page: Page): Promise<void> {
-  // Pre-compute response payloads once; reused for every intercepted origin.
   const emaData = mockQuotes.map((quote, index) => ({
     timestamp: quote.timestamp,
     candle: quote,
@@ -237,8 +236,7 @@ async function mockChartApi(page: Page): Promise<void> {
     percentB: 0.5 + Math.sin(index / 5) * 0.4
   }));
 
-  // Intercept both the local dev server and the production API origin so the
-  // mocks work whether the VitePress site was built in DEV or PROD mode.
+  // Covers the site built in either DEV or PROD mode.
   for (const base of ["http://localhost:8787", "https://charts-api.stockindicators.dev"]) {
     await page.route(`${base}/quotes`, (route) =>
       route.fulfill({ json: mockQuotes, headers: { "access-control-allow-origin": "*" } })
@@ -394,7 +392,6 @@ test.describe("VitePress Documentation Site", () => {
     await mockChartApi(page);
     await page.goto("/examples/indicators");
 
-    // Standalone oscillator (no overlay canvas)
     const standaloneRoot = page.getByTestId("stock-indicator-chart-rsi-standalone-root");
     await expect(standaloneRoot).toBeVisible();
     await expect(page.getByTestId("stock-indicator-chart-rsi-standalone-error")).toHaveCount(0);
@@ -402,7 +399,6 @@ test.describe("VitePress Documentation Site", () => {
       page.getByTestId("stock-indicator-chart-rsi-standalone-oscillator-canvas")
     );
 
-    // Oscillator paired with overlay price chart
     const overlayRoot = page.getByTestId("stock-indicator-chart-rsi-with-overlay-root");
     await expect(overlayRoot).toBeVisible();
     await expect(page.getByTestId("stock-indicator-chart-rsi-with-overlay-error")).toHaveCount(0);
@@ -424,15 +420,12 @@ test.describe("VitePress Documentation Site", () => {
     await expect(root).toBeVisible();
     await expect(page.getByTestId("stock-indicator-chart-bb-combo-error")).toHaveCount(0);
 
-    // One component renders both the Bollinger Bands overlay (price panel) and
-    // the %B oscillator pane beneath it.
     const overlay = page.getByTestId("stock-indicator-chart-bb-combo-overlay-canvas");
     const oscillator = page.getByTestId("stock-indicator-chart-bb-combo-oscillator-canvas");
     await expectCanvasToBeNonBlank(overlay);
     await expectCanvasToBeNonBlank(oscillator);
 
-    // The panels share one ChartManager, so their plot areas align horizontally:
-    // both canvases must have the same left edge and width (issue #494/#496).
+    // The panels share one ChartManager, so their plot areas align horizontally.
     const overlayBox = await overlay.boundingBox();
     const oscillatorBox = await oscillator.boundingBox();
     expect(overlayBox).not.toBeNull();

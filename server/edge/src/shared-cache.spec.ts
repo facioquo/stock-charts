@@ -71,7 +71,6 @@ describe("sharedKey", () => {
 
 const KEY = `${SHARED_PREFIX}v1/entry`;
 
-/** An env whose bucket holds the given datasets (by upload time) and one shared entry. */
 function envWith(uploads: Record<string, number>, entry?: { computedAt: number; maxAge: number }) {
   const cancel = vi.fn(() => Promise.resolve());
   const uploadedAt = new Map(Object.entries(uploads));

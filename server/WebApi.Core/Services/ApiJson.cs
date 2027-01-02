@@ -6,8 +6,8 @@ using System.Text.Json.Serialization.Metadata;
 namespace WebApi.Services;
 
 /// <summary>
-/// Source-generated JSON for the catalog. The library's own context covers bars and results, so
-/// the WebAssembly build needs no reflection-based JSON.
+/// Covers the catalog; the library's own context covers bars and results. Source-generated because
+/// the WebAssembly build has no reflection-based JSON.
 /// </summary>
 [JsonSerializable(typeof(List<IndicatorListing>))]
 internal sealed partial class ApiJson : JsonSerializerContext

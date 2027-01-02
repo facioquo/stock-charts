@@ -93,7 +93,7 @@ export function baseChartOptions(settings: ChartSettings): ChartOptions {
     }
   };
 
-  // Assigned, not declared in the literal: a typed `filter` makes tsc resolve the augmented dataset union and reject the candlestick dataset in overlay-chart.
+  // Assigned, because a typed `filter` in the literal makes tsc reject overlay-chart's candlestick dataset.
   Object.assign(options.plugins?.tooltip ?? {}, { filter: isTooltipReading });
 
   return options;

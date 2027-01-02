@@ -16,10 +16,7 @@ const vScale = {};
 /** What `getMinMax` returns when it has nothing to contribute to a scale. */
 const EMPTY_RANGE = { min: Number.POSITIVE_INFINITY, max: Number.NEGATIVE_INFINITY };
 
-/**
- * `getMinMax` reads only `_cachedMeta`, so it can be exercised against a stub
- * rather than a live Chart.js instance and canvas.
- */
+/** `getMinMax` reads only `_cachedMeta`, so a stub stands in for a live chart and canvas. */
 function minMax(parsed: ParsedBar[], scale: object = vScale): { min: number; max: number } {
   const stub = {
     _cachedMeta: { iScale, vScale, _parsed: parsed }
@@ -53,9 +50,7 @@ describe("FinancialController.getMinMax", () => {
   });
 
   it("ignores trailing NaN padding bars", () => {
-    // Regression: a single NaN low or high used to poison Math.min/Math.max,
-    // leaving the scale unbounded so Chart.js fell back to 0-1 and clamped
-    // every candle off-canvas (facioquo/stock-indicators-dotnet#2183).
+    // One NaN low or high must not poison Math.min/Math.max: an unbounded scale clamps every candle off-canvas.
     const parsed = [bar(1, 100, 110, 95, 105), bar(2, 105, 120, 102, 118), padding(3), padding(4)];
 
     expect(minMax(parsed)).toEqual({ min: 95, max: 120 });
@@ -68,8 +63,7 @@ describe("FinancialController.getMinMax", () => {
   });
 
   it("scales a long series from its usable bars when one is unusable", () => {
-    // One bad bar out of 300 leaves a hole in place; the other 299 still
-    // define the range and still occupy their own slots.
+    // One bad bar leaves a hole in place; the others still define the range and keep their own slots.
     const parsed = Array.from({ length: 300 }, (_, i) => bar(i, 100 + i, 104 + i, 99 + i, 103 + i));
     parsed[150] = padding(150);
 
@@ -77,9 +71,7 @@ describe("FinancialController.getMinMax", () => {
   });
 
   it("ignores a bar with only one end non-finite", () => {
-    // `buildFinancialDataPoints` maps each OHLC field independently, so a row
-    // carrying a good low beside a null high produces a half-damaged bar. It
-    // draws no wick, so it must not stretch the axis from its good end either.
+    // A row with a good low beside a null high draws no wick, so its good end must not stretch the axis.
     const parsed = [
       bar(1, 100, 110, 95, 105),
       { x: 2, o: 105, h: NaN, l: 1, c: 118 },
@@ -90,17 +82,14 @@ describe("FinancialController.getMinMax", () => {
   });
 
   it("ignores infinite lows and highs", () => {
-    // Non-finite covers more than NaN: an infinity reaching the scale would
-    // stretch the axis to nothing usable rather than merely blanking a bar.
     const parsed = [bar(1, 100, 110, 95, 105), bar(2, 105, Infinity, -Infinity, 118)];
 
     expect(minMax(parsed)).toEqual({ min: 95, max: 110 });
   });
 
   it("claims no range when every bar is non-finite", () => {
-    // An inverted range is a no-op in the Math.min/Math.max fold Chart.js runs
-    // over the scale's datasets. A concrete 0-1 would read as real data on a
-    // price axis and would drag a co-plotted series' floor down to zero.
+    // Chart.js folds ranges with Math.min/Math.max, so an inverted one is a no-op, while a concrete 0-1
+    // would drag a co-plotted series' floor down to zero.
     expect(minMax([padding(1), padding(2), padding(3)])).toEqual(EMPTY_RANGE);
   });
 
@@ -113,8 +102,7 @@ describe("FinancialController.getMinMax", () => {
   });
 
   it("claims no index range below two bars", () => {
-    // Two points are needed to describe a span. On a time axis the old 0-1
-    // fallback meant 1 Jan 1970.
+    // Two points are needed to describe a span.
     expect(minMax([bar(10, 100, 110, 95, 105)], iScale)).toEqual(EMPTY_RANGE);
     expect(minMax([], iScale)).toEqual(EMPTY_RANGE);
   });

@@ -22,8 +22,8 @@ internal sealed class StoredQuotes : IQuoteService
 
     public Task<IEnumerable<Bar>> GetQuotes(CancellationToken ct) => GetQuotes(defaultSymbol, ct);
 
-    // The backup is one security's history. Served for a second symbol, it would compare a series
-    // with itself: a perfect correlation and a beta of exactly 1, with nothing to show it is unreal.
+    // The backup is one security's history: served for a second symbol, it would compare a series with
+    // itself and report a perfect correlation.
     public Task<IEnumerable<Bar>> GetQuotes(string symbol, CancellationToken ct)
         => ct.IsCancellationRequested ? Task.FromCanceled<IEnumerable<Bar>>(ct) : Task.FromResult<IEnumerable<Bar>>(
             stored.TryGetValue(symbol, out IReadOnlyList<Bar>? bars) ? bars

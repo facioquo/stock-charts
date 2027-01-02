@@ -2,7 +2,6 @@ import { useEffect } from "react";
 
 import { pushMetaTags } from "../services/meta";
 
-/** Ports `PageNotFoundComponent` — 404 view with noindex meta tags. */
 export function NotFound(): React.JSX.Element {
   useEffect(() => {
     const description = "This is not a page.  Try again.";

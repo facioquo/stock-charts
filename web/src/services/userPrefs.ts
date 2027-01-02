@@ -1,10 +1,5 @@
 import type { ListingOrder, UserSettings } from "../types/chart.types";
 
-/**
- * Persists theme / tooltip / series legend / listing order preferences in
- * localStorage and applies the theme class to `document.body`. Module-level
- * singleton.
- */
 const STORAGE_KEY = "settings";
 // Set only when the visitor flips the tooltip switch, so a stored default is not read as a choice.
 const TOOLTIPS_CHOSEN_KEY = "settings.tooltipsChosen";
@@ -56,8 +51,8 @@ export function loadSettings(): void {
   }
 
   if (!tooltipsChosen()) current.showTooltips = defaults.showTooltips;
-  // Stored JSON is unchecked, so an order this version does not know falls back.
-  // Compared by identity: a key lookup would coerce an array or object to a string.
+  // Stored JSON is unchecked. Compared by identity, because a key lookup would coerce an array or object
+  // to a string.
   if (!Object.keys(LISTING_ORDERS).includes(current.listingOrder))
     current.listingOrder = defaults.listingOrder;
 
@@ -92,13 +87,13 @@ export function changeTooltips(showTooltips: boolean): void {
   } catch {
     // localStorage may be unavailable.
   }
-  // Actual tooltip add/remove is handled by the chart controller (theme update).
+  // The chart controller redraws the tooltips.
 }
 
 export function changeSeriesLegend(showSeriesLegend: boolean): void {
   current.showSeriesLegend = showSeriesLegend;
   cacheSettings();
-  // The chart controller redraws the legends (theme update).
+  // The chart controller redraws the legends.
 }
 
 export function changeListingOrder(listingOrder: ListingOrder): void {

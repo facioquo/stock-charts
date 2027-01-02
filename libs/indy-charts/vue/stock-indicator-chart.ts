@@ -37,10 +37,8 @@ const LOADING_MESSAGE = "Loading chart data...";
 const EMPTY_MESSAGE = "No chart data is available.";
 
 /**
- * Positions the status message over the reserved chart frames so it never
- * takes flow space. Inline because the package ships no stylesheet and this
- * positioning is what keeps the layout stable; visual styling stays with the
- * consumer's `.indy-demo__status` rules.
+ * Lays the status message over the reserved frames so it takes no flow space. Inline because the
+ * package ships no stylesheet; the consumer's `.indy-demo__status` rules style it.
  */
 const STATUS_LAYER_STYLE = {
   position: "absolute",
@@ -65,23 +63,19 @@ interface FramePlan {
 /** A single indicator resolved to a chart config, ready for data loading. */
 interface ResolvedIndicator {
   config: StockIndicatorChartConfig;
-  /** Original lookup name (registry key or uiid) used for diagnostics. */
+  /** Registry key or uiid, used for diagnostics. */
   name: string;
 }
 
-/** An indicator whose selection and data are ready to hand to the ChartManager. */
 interface PreparedIndicator {
   selection: IndicatorSelection;
   listing: IndicatorListing;
   chartRows: IndicatorDataRow[];
   isOscillator: boolean;
-  /** Human-readable indicator name used for the canvas accessible name. */
   title: string;
 }
 
-/** Describes one oscillator canvas pane to render in the template. */
 interface OscillatorPane {
-  /** Stable key (the selection ucid) used for the canvas ref map and v-for key. */
   key: string;
   testId: string;
   /** Accessible name for the pane's canvas. */
@@ -100,11 +94,7 @@ function registryConfig(
   return indicator ? registry[indicator] : undefined;
 }
 
-/**
- * Normalize the `with` prop/config value to a de-duplicated list of non-empty
- * indicator names. Duplicates are dropped so the same companion is not fetched
- * and rendered twice.
- */
+/** The distinct, non-empty names in the `with` value; a repeat would be fetched and drawn twice. */
 function normalizeWithList(value: string | string[] | undefined): string[] {
   if (value == null) return [];
   const list = Array.isArray(value) ? value : [value];
@@ -162,11 +152,7 @@ export const StockIndicatorChart = defineComponent({
       type: Boolean,
       required: false
     },
-    /**
-     * Companion indicator name(s) to compose into the same chart under one
-     * ChartManager. Overlay-type companions render on the shared price panel;
-     * oscillator-type companions render as aligned panes beneath it.
-     */
+    /** Companion indicators drawn in the same chart: overlays on the price panel, oscillators as panes below it. */
     with: {
       type: [String, Array] as PropType<string | string[]>,
       required: false
@@ -185,8 +171,7 @@ export const StockIndicatorChart = defineComponent({
     const overlayCanvasLabel = ref(overlayLabel([]));
     const oscillatorPanes = ref<OscillatorPane[]>([]);
     /**
-     * Listings known for this API, used only to size the reserved frames.
-     * Unset for the first (server or hydrating) render so it matches static
+     * Listings used only to size the reserved frames. Unset for the first render so it matches the static
      * HTML, then filled from the shared cache on mount.
      */
     const knownListings = shallowRef<IndicatorListing[] | undefined>(undefined);
@@ -201,17 +186,12 @@ export const StockIndicatorChart = defineComponent({
     let manager: ChartManager | undefined;
     let loadToken = 0;
     let disposed = false;
-    /**
-     * Whether a load has been superseded or the component unmounted. A function
-     * rather than an inline check, because both values change across awaits.
-     */
+    /** Whether a newer load or an unmount overtook this one. A function, because both change across awaits. */
     const isStale = (token: number): boolean => disposed || token !== loadToken;
     let themeObserver: MutationObserver | undefined;
 
     function setOscillatorCanvas(key: string, el: unknown): void {
-      // Vue invokes the ref callback with the element on mount and `null` on
-      // unmount; mirror the overlay ref's truthiness handling (store on mount,
-      // drop on unmount) so each oscillator pane's canvas stays addressable.
+      // Vue passes the element on mount and `null` on unmount.
       if (el) {
         oscillatorCanvases.set(key, el as HTMLCanvasElement);
       } else {
@@ -260,9 +240,8 @@ export const StockIndicatorChart = defineComponent({
     }
 
     /**
-     * Resolve the primary indicator plus any `with` companions to chart configs.
-     * The primary merges registry defaults with the `config` prop; companions
-     * resolve from the registry (falling back to the name as a uiid).
+     * Resolves the primary indicator and its companions. The `config` prop overrides the primary's registry
+     * entry; a name missing from the registry is read as a uiid.
      */
     function resolvedIndicators(): [ResolvedIndicator, ...ResolvedIndicator[]] {
       if (!options) {
@@ -274,8 +253,6 @@ export const StockIndicatorChart = defineComponent({
         { config: primary, name: props.indicator ?? options.defaults?.indicator ?? "chart" }
       ];
 
-      // Track resolved uiids (case-insensitive) so a companion that duplicates
-      // the primary — or another companion — is not fetched and rendered twice.
       const seenUiids = new Set<string>();
       if (primary.uiid) seenUiids.add(primary.uiid.toLowerCase());
 
@@ -292,10 +269,8 @@ export const StockIndicatorChart = defineComponent({
     }
 
     /**
-     * Decide which frames to reserve before data arrives, from (in order) the
-     * known listings, each config's `chartType` hint, and the props: an
-     * unknown primary is an oscillator when `withOverlay` is set (the prop only
-     * matters for oscillators), otherwise an overlay. An unknown companion
+     * The frames to reserve before data arrives, from the known listings, then each config's `chartType`
+     * hint, then the props: `withOverlay` marks an unknown primary as an oscillator. An unknown companion
      * reserves nothing, since its pane type cannot be inferred.
      */
     function planFrames(): FramePlan {
@@ -321,10 +296,6 @@ export const StockIndicatorChart = defineComponent({
       return { overlay, oscillators };
     }
 
-    /**
-     * Build a selection for one indicator, applying any requested results
-     * filter and replacing label tokens. Returns the populated selection.
-     */
     function buildSelection(
       config: StockIndicatorChartConfig,
       listing: IndicatorListing
@@ -368,8 +339,7 @@ export const StockIndicatorChart = defineComponent({
         }
 
         const client = createApiClient(options.api);
-        // Publish listings as soon as they arrive so the reserved frames are
-        // corrected before quotes and selection data finish loading.
+        // Corrects the reserved frames before the quotes and selection data finish loading.
         const listingsRequest = client.getListings().then((result) => {
           if (!isStale(token)) knownListings.value = result;
           return result;
@@ -387,10 +357,7 @@ export const StockIndicatorChart = defineComponent({
           return;
         }
 
-        // Load every indicator's selection data concurrently. Promise.all
-        // preserves order, so the primary stays first and oscillator panes keep
-        // a deterministic order. A rejected fetch (e.g. an unknown listing)
-        // surfaces through the outer try/catch as the error state.
+        // Promise.all keeps the order, so the primary stays first. A rejected fetch shows the error state.
         const results = await Promise.all(
           indicators.map(async (indicator): Promise<PreparedIndicator | null> => {
             const uiid = indicator.config.uiid;
@@ -408,8 +375,7 @@ export const StockIndicatorChart = defineComponent({
 
             const chartRows = rows.slice(-chartQuotes.length);
             if (chartRows.length === 0) {
-              // A companion with no data is skipped so the rest of the chart
-              // still renders; an empty primary collapses to the empty state.
+              // Skip a companion with no data so the rest of the chart renders; an empty primary shows the empty state.
               console.warn(
                 `[indy-charts] No data returned for indicator "${indicator.name}" (uiid "${uiid}").`
               );
@@ -469,15 +435,12 @@ export const StockIndicatorChart = defineComponent({
           chartManager.initializeOverlay(overlayCanvas.value, chartQuotes, normalizedBarCount);
         }
 
-        // Overlay-type indicators attach to the shared price panel first so the
-        // windowed x-axis is established before oscillators align to it.
+        // Overlays first: they set the windowed x-axis that the oscillators align to.
         for (const item of overlays) {
           chartManager.processSelectionData(item.selection, item.listing, item.chartRows);
           chartManager.displaySelection(item.selection, item.listing);
         }
 
-        // Each oscillator renders into its own canvas, re-sliced to the same
-        // windowed range as the overlay so the panes stay x-axis aligned.
         for (const item of oscillators) {
           const canvas = oscillatorCanvases.get(item.selection.ucid);
           if (!canvas) {
@@ -585,8 +548,7 @@ export const StockIndicatorChart = defineComponent({
           return h(
             "div",
             {
-              // A distinct key mounts a fresh element, so the alert is inserted
-              // with its message rather than patched into the loading region.
+              // A distinct key mounts a new element, so assistive technology announces the alert.
               key: "error",
               class: "indy-demo__status indy-demo__status--error",
               role: "alert",
@@ -613,7 +575,6 @@ export const StockIndicatorChart = defineComponent({
       }
     }
 
-    /** Sized frames holding the live canvases, once data is ready. */
     function renderChartFrames(): VNode[] {
       const frames: VNode[] = [];
       if (overlayVisible.value) {
@@ -658,7 +619,6 @@ export const StockIndicatorChart = defineComponent({
       return frames;
     }
 
-    /** Empty sized frames reserved before data arrives (no canvases yet). */
     function renderPlaceholderFrames(): VNode[] {
       const plan = planFrames();
       const prefix = testIdPrefix.value;
@@ -688,9 +648,7 @@ export const StockIndicatorChart = defineComponent({
       return frames;
     }
 
-    // The frame stack renders on every pass — including the server and first
-    // client render — so the chart's height is reserved before any data
-    // arrives. Status messages overlay the frames instead of taking flow space.
+    // The frames render on every pass, server-side included, so the chart's height is reserved before data arrives.
     return () => {
       const status = renderStatus();
       const frames = phase.value === "ready" ? renderChartFrames() : renderPlaceholderFrames();

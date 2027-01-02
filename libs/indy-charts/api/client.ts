@@ -8,17 +8,11 @@ import {
 } from "../config/types";
 import { fetchOfflineSnapshot } from "./offline";
 
-// ---------------------------------------------------------------------------
-// Retry helpers
-// ---------------------------------------------------------------------------
-
 const DEFAULT_MAX_ATTEMPTS = 3;
 const DEFAULT_BASE_DELAY_MS = 500;
 /**
- * Upper bound applied to any retry delay — both the exponential back-off window
- * and a server-supplied `Retry-After` value — so a high `maxAttempts`/`baseDelayMs`
- * combination or a large/misconfigured header cannot pin a browser tab for an
- * extended period.
+ * Upper bound on any retry delay, back-off or `Retry-After`, so neither a deep retry count nor a
+ * misconfigured header can stall a browser tab.
  */
 const MAX_RETRY_DELAY_MS = 30_000;
 const STALE_CACHE_PREFIX = "indy-charts:stale:";
@@ -45,29 +39,19 @@ function sleep(ms: number): Promise<void> {
 }
 
 /**
- * Computes exponential back-off delay with full jitter (AWS Architecture Blog recommendation).
- * The exponential window is capped at {@link MAX_RETRY_DELAY_MS} so deep retry
- * counts cannot produce an unbounded wait.
+ * Exponential back-off delay with full jitter, capped at {@link MAX_RETRY_DELAY_MS}.
  * @param retryIndex - Zero-based retry index (0 on first retry).
- * @param baseDelayMs - Starting delay in milliseconds.
- * @returns Delay in milliseconds: a random value in `[0, min(baseDelayMs × 2^retryIndex, MAX_RETRY_DELAY_MS)]`.
  */
 function backoffMs(retryIndex: number, baseDelayMs: number): number {
   const exponential = Math.min(baseDelayMs * Math.pow(2, retryIndex), MAX_RETRY_DELAY_MS);
   return Math.floor(Math.random() * exponential);
 }
 
-/**
- * Parses the value of a `Retry-After` HTTP header into milliseconds.
- * Accepts either a delay-in-seconds integer or an HTTP-date string.
- * Returns `null` when the header value cannot be interpreted.
- */
+/** Parses a `Retry-After` header, in seconds or as an HTTP-date, into milliseconds; `null` when unreadable. */
 function parseRetryAfterMs(header: string): number | null {
   const seconds = Number(header.trim());
   if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds * 1000);
-  // HTTP-date (RFC 9110 §10.2.3 IMF-fixdate) form. `Date` parsing of non-ISO
-  // formats is implementation-defined, but all major browser engines accept it;
-  // an unparseable value simply falls through to the exponential back-off path.
+  // `Date` parsing of an HTTP-date is implementation-defined, but every major browser engine accepts it.
   const date = new Date(header.trim());
   if (!Number.isNaN(date.getTime())) {
     const ms = date.getTime() - Date.now();
@@ -77,12 +61,8 @@ function parseRetryAfterMs(header: string): number | null {
 }
 
 /**
- * Wraps `fetch` with exponential back-off retry for transient failures.
- *
- * - Retries on network errors (fetch rejection), `5xx`, and `429`.
- * - Respects the `Retry-After` response header on `429`.
- * - Returns immediately on `2xx` and non-transient `4xx`.
- * - After `maxAttempts` attempts the last error/response is surfaced.
+ * Wraps `fetch` with retries on network errors, `5xx`, and `429`, honoring `Retry-After`. Any other
+ * response returns at once, and the last error or response surfaces after `maxAttempts`.
  */
 async function fetchWithRetry(
   url: string,
@@ -97,8 +77,6 @@ async function fetchWithRetry(
       if (response.ok || !isTransientStatus(response.status) || isLast) {
         return response;
       }
-      // transient HTTP error on a non-final attempt — honour Retry-After if present,
-      // clamped to a ceiling so a misconfigured origin can't stall the client.
       const retryAfter = response.headers.get("Retry-After");
       if (retryAfter !== null) {
         const parsed = parseRetryAfterMs(retryAfter);
@@ -106,15 +84,10 @@ async function fetchWithRetry(
       }
     } catch (networkError) {
       if (isLast) throw networkError;
-      // network error on a non-final attempt — retry
     }
     await sleep(delayMs ?? backoffMs(attempt, baseDelayMs));
   }
 }
-
-// ---------------------------------------------------------------------------
-// Stale-cache helpers (sessionStorage, browser-only)
-// ---------------------------------------------------------------------------
 
 function getSessionStorage(): Storage | null {
   try {
@@ -142,18 +115,11 @@ function tryStaleCacheWrite(url: string, data: unknown): void {
   try {
     storage.setItem(STALE_CACHE_PREFIX + url, JSON.stringify(data));
   } catch {
-    // Ignore quota-exceeded or other errors (e.g. private-browsing restrictions)
+    // Storage can be full or blocked.
   }
 }
 
-// ---------------------------------------------------------------------------
-// Shared response memo (module-level, per resolved URL)
-// ---------------------------------------------------------------------------
-
-/**
- * One shared fetch of a catalog-style resource (quotes or listings).
- * `body` is the parsed JSON of a successful (`2xx`) response.
- */
+/** One shared fetch of quotes or listings; `body` is the parsed JSON of a `2xx` response. */
 interface SharedResponse {
   body: Promise<unknown>;
   /** Whether a staleCache-enabled caller has already persisted this body. */
@@ -161,13 +127,8 @@ interface SharedResponse {
 }
 
 /**
- * Successful quote and listing responses are shared by every client created in
- * this module, keyed by the fully resolved request URL. Concurrent callers join
- * one in-flight request, and later callers reuse the settled body for the
- * page's lifetime. A failed request is evicted so the next call refetches.
- * Settled bodies are kept deliberately: sizing layouts from listings at mount
- * needs a synchronous read, and `clearApiClientCache()` is the refresh path.
- * The URL is the whole key because `fetchWithRetry` sends a bare `fetch(url)`;
+ * Quote and listing responses shared by every client in this module for the page's lifetime. A failed
+ * request is evicted. The URL is the whole key because `fetchWithRetry` sends a bare `fetch(url)`;
  * any header or fetch option added later must join it.
  */
 const sharedResponses = new Map<string, SharedResponse>();
@@ -183,9 +144,8 @@ function evictShared(url: string, entry: SharedResponse): void {
 }
 
 /**
- * Returns the shared response for `url`, starting a fetch only when no request
- * for that URL is in flight or settled. The first caller's retry policy applies
- * to the shared request.
+ * Returns the shared response for `url`, fetching only when none is in flight or settled. The first
+ * caller's retry policy applies to the shared request.
  */
 function fetchShared(url: string, maxAttempts: number, baseDelayMs: number): SharedResponse {
   const existing = sharedResponses.get(url);
@@ -213,10 +173,8 @@ function fetchShared(url: string, maxAttempts: number, baseDelayMs: number): Sha
 }
 
 /**
- * Clears the quote and listing responses shared across every
- * {@link createApiClient} instance, so the next `getQuotes()` or
- * `getListings()` call fetches again. The `sessionStorage` stale cache is
- * left untouched.
+ * Clears the quote and listing responses shared across every {@link createApiClient} instance, so the
+ * next `getQuotes()` or `getListings()` fetches again. The `sessionStorage` stale cache is untouched.
  */
 export function clearApiClientCache(): void {
   sharedResponses.clear();
@@ -228,10 +186,8 @@ function normalizeBaseUrl(baseUrl: string): string {
 }
 
 /**
- * Synchronously returns indicator listings already known for this API without
- * making a request: a settled shared response first, then (when `staleCache`
- * is enabled) the last-good `sessionStorage` copy. Returns `undefined` when
- * neither is available. Used to size chart layouts before data arrives.
+ * Returns listings already known for this API without a request: a settled shared response first, then,
+ * with `staleCache`, the last good `sessionStorage` copy. Use it to size layouts before data arrives.
  */
 export function peekCachedListings(
   config: Pick<ApiClientConfig, "baseUrl" | "endpoints" | "staleCache">
@@ -245,13 +201,11 @@ export function peekCachedListings(
     try {
       return normalizeListings(candidate as IndicatorListing[]);
     } catch {
-      // Malformed entry — try the next source.
+      // Malformed entry: try the next source.
     }
   }
   return undefined;
 }
-
-// ---------------------------------------------------------------------------
 
 const STYLE_COLORS = {
   ORANGE: "#EF6C00",
@@ -266,16 +220,11 @@ const STYLE_COLORS = {
  * Retry policy for transient API failures used by {@link ApiClientConfig}.
  */
 export interface RetryConfig {
-  /**
-   * Maximum number of fetch attempts (initial attempt + retries).
-   * `1` disables retries. Defaults to `3`.
-   */
+  /** Fetch attempts, the first included; `1` disables retries. Defaults to `3`. */
   maxAttempts?: number;
   /**
-   * Base delay in milliseconds for exponential back-off.
-   * Actual delay for retry `n` ≈ random value in `[0, baseDelayMs × 2^(n−1)]` (full jitter),
-   * with the window capped at 30 seconds so deep retry counts stay bounded.
-   * Defaults to `500`.
+   * Base delay in milliseconds for exponential back-off. Retry `n` waits a random time in
+   * `[0, baseDelayMs × 2^(n−1)]`, with the window capped at 30 seconds. Defaults to `500`.
    */
   baseDelayMs?: number;
 }
@@ -293,8 +242,7 @@ export interface RetryConfig {
  */
 export interface ApiClientConfig {
   /**
-   * Root URL of the API server. A trailing slash is recommended but optional —
-   * `createApiClient` normalises it internally.
+   * Root URL of the API server; a trailing slash is optional.
    *
    * @example "https://api.example.com/"
    */
@@ -309,11 +257,8 @@ export interface ApiClientConfig {
   };
 
   /**
-   * Optional error callback invoked whenever a fetch operation throws or
-   * receives a non-2xx response.  When `staleCache` is enabled and a cached
-   * value is available the error is **not** re-thrown (the promise resolves
-   * with stale data); otherwise the error is **re-thrown** after the callback
-   * returns, so callers still need to handle it.
+   * Called when a fetch throws or receives a non-2xx response. The error is **re-thrown** after the
+   * callback returns, unless stale cached data or an offline snapshot copy answers instead.
    *
    * @param context - Human-readable description of the failed operation.
    * @param error   - The original caught value (usually an `Error` instance).
@@ -321,40 +266,30 @@ export interface ApiClientConfig {
   onError?: (context: string, error: unknown) => void;
 
   /**
-   * Retry policy for transient failures — network errors, `5xx`, and `429`.
-   *
-   * Set to `false` to disable all retries.
+   * Retry policy for network errors, `5xx`, and `429`; `false` disables retries.
    * Defaults to `{ maxAttempts: 3, baseDelayMs: 500 }`.
    */
   retry?: RetryConfig | false;
 
   /**
-   * When `true`, each successful response is stored in `sessionStorage` (browser
-   * only).  If all retries fail, the last stored value is returned and
-   * {@link onStale} is called so the consumer can surface a "stale data" indicator.
-   *
-   * Defaults to `false`.
+   * When `true`, stores each successful response in `sessionStorage` and returns the last stored value,
+   * after calling {@link onStale}, once all retries fail. Defaults to `false`.
    */
   staleCache?: boolean;
 
   /**
-   * Called when stale cached data is returned because the live request and all
-   * retries failed.
+   * Called when stale cached data is returned because the live request and its retries failed.
    *
-   * @param context - Human-readable description of the operation that is stale
-   *                  (e.g. `"quotes"`, `"listings"`, `"selection data"`).
+   * @param context - Which operation is stale, e.g. `"quotes"`, `"listings"`, `"selection data"`.
    */
   onStale?: (context: string) => void;
 
   /**
-   * Static snapshot served by the consumer's own site. When a live request and
-   * the {@link staleCache} both come up empty, the client reads the matching
-   * file under `baseUrl` instead, so charts still render when the API is gone
-   * for good. Produce the files with {@link createOfflineSnapshot}.
+   * Static snapshot served by the consumer's own site, so charts still render when the API is gone for
+   * good. Produce the files with {@link createOfflineSnapshot}.
    *
-   * Resolution order: live request (with retry), then `staleCache`, then this
-   * snapshot, then the original error. A missing or unreachable snapshot file
-   * is ignored, so the fallback is safe during server-side rendering.
+   * Resolution order: live request (with retry), then `staleCache`, then this snapshot, then the original
+   * error. A missing or unreachable file is ignored, so the fallback is safe during server-side rendering.
    */
   offlineFallback?: {
     /** Root URL of the snapshot files, e.g. `"/data/chart-api"`. */
@@ -362,56 +297,40 @@ export interface ApiClientConfig {
   };
 
   /**
-   * Called when snapshot data is returned because the live request failed.
-   * Distinct from {@link onStale}, which reports the per-tab `sessionStorage` copy.
+   * Called when snapshot data is returned because the live request failed. {@link onStale} reports the
+   * per-tab `sessionStorage` copy instead.
    *
-   * @param context - Human-readable description of the operation served from
-   *                  the snapshot (e.g. `"quotes"`, `"listings"`, `"selection data"`).
+   * @param context - Which operation the snapshot served, e.g. `"quotes"`, `"listings"`, `"selection data"`.
    */
   onOffline?: (context: string) => void;
 }
 
-/**
- * Lightweight HTTP client for the stock-charts API.
- *
- * Obtain an instance with {@link createApiClient}.
- */
+/** HTTP client for the stock-charts API, created with {@link createApiClient}. */
 export interface ApiClient {
   /**
-   * Fetches the raw OHLCV quote history from `GET /quotes`.
+   * Fetches the OHLCV quote history from `GET /quotes`, in chronological order. Every client this
+   * package creates shares one successful response per URL until {@link clearApiClientCache} is called.
    *
-   * @returns Resolved array of {@link Bar} objects sorted chronologically.
-   * @throws  Re-throws any network or HTTP error (after calling `onError`) unless
-   *          stale cached data or an offline snapshot copy is available.
-   *
-   * Successful responses are shared, per resolved URL, by every client this
-   * package creates: concurrent calls join one request and later calls reuse
-   * its body until {@link clearApiClientCache} is called.
+   * @throws Re-throws a network or HTTP error, after calling `onError`, unless stale cached data or an
+   * offline snapshot copy is available.
    */
   getQuotes(): Promise<Bar[]>;
 
   /**
-   * Fetches all available indicator listings from `GET /indicators`.
+   * Fetches the indicator listings from `GET /indicators`. Every client this package creates shares one
+   * successful response per URL until {@link clearApiClientCache} is called.
    *
-   * @returns Resolved array of {@link IndicatorListing} descriptors.
-   * @throws  Re-throws any network or HTTP error (after calling `onError`) unless
-   *          stale cached data or an offline snapshot copy is available.
-   *
-   * Successful responses are shared, per resolved URL, by every client this
-   * package creates: concurrent calls join one request and later calls reuse
-   * its body until {@link clearApiClientCache} is called.
+   * @throws Re-throws a network or HTTP error, after calling `onError`, unless stale cached data or an
+   * offline snapshot copy is available.
    */
   getListings(): Promise<IndicatorListing[]>;
 
   /**
-   * Fetches computed indicator data for the given selection and listing.
-   * Query-string parameters are derived from {@link IndicatorSelection.params}.
+   * Fetches the data rows for one selection. The listing provides the endpoint path, and
+   * {@link IndicatorSelection.params} the query string.
    *
-   * @param selection - The user's current indicator parameter choices.
-   * @param listing   - The indicator descriptor that provides the endpoint path.
-   * @returns Resolved array of raw data rows for the indicator series.
-   * @throws  Re-throws any network or HTTP error (after calling `onError`) unless
-   *          stale cached data or an offline snapshot copy is available.
+   * @throws Re-throws a network or HTTP error, after calling `onError`, unless stale cached data or an
+   * offline snapshot copy is available.
    */
   getSelectionData(
     selection: IndicatorSelection,
@@ -419,14 +338,12 @@ export interface ApiClient {
   ): Promise<IndicatorDataRow[]>;
 
   /**
-   * Rows for several selections from one `GET indicators/batch` request, as one
-   * promise per request in request order. A selection the batch cannot answer
-   * (a server without the route, a failed item, or an unreadable response) is
-   * requested on its own through {@link getSelectionData}, so each promise
-   * settles as that method would. At most 20 selections go in one request. A
-   * server that answers `404`, `405`, `400`, `413` or `414` is not asked for the
-   * batch again. On success every promise settles together, once the batch
-   * answers, so a chart cannot draw before its neighbours' rows arrive.
+   * Rows for several selections from `GET indicators/batch`, as one promise per request in request
+   * order, at most 20 selections to a request. All promises settle together once the batch answers, so a
+   * chart cannot draw before its neighbours' rows arrive.
+   *
+   * A selection the batch cannot answer is requested on its own through {@link getSelectionData}. A server
+   * that answers `400`, `404`, `405`, `413` or `414` is not asked for the batch again.
    *
    * @param requests - Selections with the listings that define their endpoints.
    */
@@ -605,33 +522,26 @@ function normalizeResult(uiid: string, result: IndicatorResultConfig): Indicator
 }
 
 /**
- * Factory that creates a ready-to-use {@link ApiClient}.
- *
- * The `baseUrl` is normalised to always end with `/` so that relative
- * endpoint paths resolve correctly via `new URL(path, base)`.
- *
- * @param config - Connection and error-handling options.
- * @returns A fully configured {@link ApiClient} instance.
+ * Creates an {@link ApiClient}.
  *
  * @example
  * ```ts
  * const client = createApiClient({
- *   baseUrl: "https://api.example.com",
- *   onError: (ctx, err) => console.error(ctx, err),
+ * baseUrl: "https://api.example.com",
+ * onError: (ctx, err) => console.error(ctx, err),
  * });
  * const quotes = await client.getQuotes();
  * ```
  */
 export function createApiClient(config: ApiClientConfig): ApiClient {
   const { onError, staleCache, onStale, offlineFallback, onOffline } = config;
-  // Ensure baseUrl always ends with "/" so new URL(path, base) resolves correctly.
   const baseUrl = normalizeBaseUrl(config.baseUrl);
 
   const retryEnabled = config.retry !== false;
   const rawMaxAttempts = retryEnabled
     ? ((config.retry as RetryConfig | undefined)?.maxAttempts ?? DEFAULT_MAX_ATTEMPTS)
     : 1;
-  // Guard against Infinity or non-positive values which would produce an infinite loop.
+  // Infinity would never stop retrying.
   const maxAttempts =
     retryEnabled && (!Number.isFinite(rawMaxAttempts) || rawMaxAttempts < 1)
       ? DEFAULT_MAX_ATTEMPTS
@@ -659,9 +569,8 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
   let batchSupported = true;
 
   /**
-   * One slot per request, in request order; `undefined` marks a request the batch did
-   * not answer, and an `undefined` result means the batch could not be used. Callers
-   * fall back per selection for either.
+   * One slot per request, in request order. An `undefined` slot, or an `undefined` result for the whole
+   * batch, sends the caller to per-selection requests.
    */
   async function fetchBatch(
     requests: ReadonlyArray<{ selection: IndicatorSelection; listing: IndicatorListing }>
@@ -687,9 +596,8 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       const body = (await response.json()) as unknown;
       if (!Array.isArray(body) || body.length !== requests.length) return undefined;
       const items = body as BatchItem[];
-      // Echoed selections win over position: the order a response arrives in is not
-      // guaranteed, the selection it answers is. A response that echoes nothing is
-      // read in request order; one that echoes only some items answers just those.
+      // Match by echoed selection, since response order is not guaranteed. A response that echoes nothing is
+      // read in request order.
       if (!items.some((item) => typeof item.selection === "string")) return items;
       const bySelection = new Map<string, BatchItem>();
       for (const item of items) {
@@ -722,7 +630,6 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         evictShared(url, shared);
         if (staleCache) {
           const cached = tryStaleCacheRead(url);
-          // Guard against a tampered or corrupted cache entry before normalizing.
           if (Array.isArray(cached)) {
             try {
               const staleData = normalizeQuotes(cached);
@@ -730,7 +637,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
               onStale?.("quotes");
               return staleData;
             } catch {
-              // Malformed cached data — fall through to surface original fetch error.
+              // Malformed: fall through to the snapshot, then the original error.
             }
           }
         }
@@ -764,7 +671,6 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
         evictShared(url, shared);
         if (staleCache) {
           const cached = tryStaleCacheRead(url);
-          // Guard against a tampered or corrupted cache entry before normalizing.
           if (Array.isArray(cached)) {
             try {
               const staleData = normalizeListings(cached as IndicatorListing[]);
@@ -772,7 +678,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
               onStale?.("listings");
               return staleData;
             } catch {
-              // Malformed cached data — fall through to surface original fetch error.
+              // Malformed: fall through to the snapshot, then the original error.
             }
           }
         }
@@ -811,7 +717,6 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
       } catch (error) {
         if (staleCache) {
           const cached = tryStaleCacheRead(url);
-          // Guard against a tampered or corrupted cache entry, mirroring the live path.
           if (Array.isArray(cached)) {
             onError?.("Error fetching selection data", error);
             onStale?.("selection data");

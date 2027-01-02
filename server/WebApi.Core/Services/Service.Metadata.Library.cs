@@ -5,11 +5,8 @@ using LibraryListing = FacioQuo.Stock.Indicators.IndicatorListing;
 namespace WebApi.Services;
 
 /// <summary>
-/// Builds each listing the API serves from the library's own <see cref="Catalog"/>, extended
-/// with how the demo charts it. The library supplies the name, category, result display names,
-/// chart panes, and every parameter (name, display name, type, bounds, default), so the demo
-/// offers exactly what FacioQuo.Stock.Indicators accepts. <see cref="Metadata"/> keeps only the
-/// presentation: legend and tooltip templates, colors, line styles, and thresholds.
+/// Builds each listing the API serves from the library's own <see cref="Catalog"/>, so the demo
+/// offers the parameters the library accepts. <see cref="Metadata"/> holds only the presentation.
 /// </summary>
 public static class LibraryCatalog
 {
@@ -95,16 +92,11 @@ public static class LibraryCatalog
     /// Builds the listing the API serves from the library listing the chart's route maps to.
     /// </summary>
     /// <remarks>
-    /// The name, category, and result display names are the library's unless the chart sets its
-    /// own. The chart type follows the library's chart panes, and an axis bound the chart leaves
-    /// unset comes from the library's pane. Every numeric library parameter is served unless
-    /// <see cref="NotServed"/> names it. The rest (enums, price series, dates) are fixed by the
-    /// route itself, such as a Chandelier Exit's long or short variant.
+    /// Every numeric library parameter is served unless <see cref="NotServed"/> names it. The route
+    /// fixes the rest (enums, price series, dates), such as a Chandelier Exit's long or short variant.
     /// </remarks>
     /// <exception cref="InvalidOperationException">
-    /// The route has no library listing, a served parameter has no bounds or default, a result the
-    /// library does not list has no display name, or the chart type is unset and no result is one
-    /// the library lists.
+    /// The library has no matching listing, or neither it nor the chart supplies a required value.
     /// </exception>
     /// <param name="chart">How the demo charts the listing.</param>
     public static IndicatorListing Build(ChartListing chart)
@@ -166,17 +158,17 @@ public static class LibraryCatalog
         => LibraryIdByRoute.GetValueOrDefault(route, route);
 
     /// <summary>
-    /// The library's category as the API names it: <c>VolumeBased</c> → <c>volume-based</c>.
+    /// <c>VolumeBased</c> → <c>volume-based</c>.
     /// </summary>
     /// <param name="source">The library listing.</param>
     internal static string CategoryOf(LibraryListing source)
         => JsonNamingPolicy.KebabCaseLower.ConvertName(source.Category.ToString());
 
     /// <summary>
-    /// The library result a chart result draws, matched on its data name as the API serializes it.
+    /// Matches on the data name as the API serializes it.
     /// </summary>
     /// <param name="source">The library listing.</param>
-    /// <param name="dataName">The chart result's data name, as the API serializes it.</param>
+    /// <param name="dataName">The chart result's data name.</param>
     internal static IndicatorResult? ResultOf(LibraryListing source, string dataName)
         => source.Results.FirstOrDefault(
             result => JsonNamingPolicy.CamelCase.ConvertName(result.DataName) == dataName);
@@ -199,8 +191,8 @@ public static class LibraryCatalog
     }
 
     /// <summary>
-    /// The library's description of the one pane besides price that the chart's results draw in,
-    /// or <c>null</c> when the library does not list it.
+    /// The one pane besides price that the chart's results draw in, or <c>null</c> when the library
+    /// does not list it.
     /// </summary>
     /// <param name="source">The library listing.</param>
     /// <param name="results">The results the chart draws.</param>
@@ -218,7 +210,7 @@ public static class LibraryCatalog
     }
 
     /// <summary>
-    /// The route segment of an endpoint, absolute or relative: <c>https://host/SMA/</c> → <c>SMA</c>.
+    /// <c>https://host/SMA/</c> → <c>SMA</c>; a relative endpoint works too.
     /// </summary>
     /// <param name="endpoint">The endpoint URL.</param>
     internal static string RouteOf(string endpoint)

@@ -22,21 +22,16 @@ interface StoredObject {
   uploaded: Date;
 }
 
-/**
- * The worker's bindings, with the rate limiter typed as the mock it is so
- * tests can assert on it without detaching an interface method.
- */
+/** Types the rate limiter as the mock it is, so tests can assert on it. */
 type TestEnv = Omit<Env, "RATE_LIMITER"> & {
   RATE_LIMITER: { limit: Mock<RateLimit["limit"]> };
 };
 
-/** An execution context whose waitUntil is typed as the mock it is. */
 type TestCtx = Omit<ExecutionContext, "waitUntil" | "passThroughOnException"> & {
   waitUntil: Mock<ExecutionContext["waitUntil"]>;
   passThroughOnException: Mock<ExecutionContext["passThroughOnException"]>;
 };
 
-/** An R2 stub backed by a Map: what the worker writes is what it reads back. */
 function makeBucket(objects = new Map<string, StoredObject>()) {
   return {
     objects,
@@ -68,8 +63,6 @@ function makeEnv(overrides?: {
   const limit = vi.fn<RateLimit["limit"]>();
   limit.mockResolvedValue({ success: overrides?.limitSuccess ?? true });
 
-  // The stubs cover only what the worker touches; the platform binding types
-  // (R2 bucket, version metadata) cannot be built here.
   return {
     QUOTES: overrides?.quotes ?? makeBucket(),
     RATE_LIMITER: {
@@ -87,8 +80,6 @@ function makeEnv(overrides?: {
 }
 
 function makeCtx(): TestCtx {
-  // Only waitUntil and passThroughOnException are exercised; the remaining
-  // runtime-provided members (exports, tracing, ...) cannot be built here.
   return {
     waitUntil: vi.fn<ExecutionContext["waitUntil"]>(),
     passThroughOnException: vi.fn<ExecutionContext["passThroughOnException"]>()
@@ -197,8 +188,6 @@ describe("worker.fetch", () => {
 
     expect(response.status).toBe(429);
     expect(response.headers.get("retry-after")).toBe("60");
-    // CORS must still be applied so browsers surface the 429 rather than an
-    // opaque CORS failure.
     expect(response.headers.get("access-control-allow-origin")).toBe(ALLOWED_ORIGIN);
     expect(computeMock).not.toHaveBeenCalled();
     expect(env.RATE_LIMITER.limit.mock.calls[0]?.[0]).toEqual({
@@ -207,8 +196,6 @@ describe("worker.fetch", () => {
   });
 
   it("does not consult the rate limiter on a cache hit", async () => {
-    // Cached serves are effectively free — only the computed miss path
-    // is limited, so bursts of legitimate cached traffic are never throttled.
     cacheMatch.mockResolvedValue(
       new Response("cached body", {
         status: 200,
@@ -643,13 +630,11 @@ describe("worker.fetch shared cache", () => {
     return bucket;
   }
 
-  /** Runs the work the worker handed to waitUntil. */
   async function settle(ctx: TestCtx) {
     await Promise.all(ctx.waitUntil.mock.calls.map(([promise]) => promise));
   }
 
   it("serves a current entry to any location without running the API", async () => {
-    // Computed after the close settled; the quotes have not changed since.
     const quotes = await bucketWith(5 * 60 * MINUTE, 6 * 60 * MINUTE);
     const ctx = makeCtx();
 
@@ -664,7 +649,6 @@ describe("worker.fetch shared cache", () => {
     expect(response.headers.get("access-control-allow-origin")).toBe(ALLOWED_ORIGIN);
     expect(await response.text()).toBe("shared body");
     expect(computeMock).not.toHaveBeenCalled();
-    // The location keeps its own copy for the max-age window.
     expect(cachePut).toHaveBeenCalledTimes(1);
   });
 
@@ -700,7 +684,7 @@ describe("worker.fetch shared cache", () => {
         headers: { "cache-control": "public, max-age=900" }
       })
     );
-    // Computed 20 minutes ago, 5 minutes after the quotes changed.
+    // Five minutes after the quotes changed.
     const quotes = await bucketWith(20 * MINUTE, 25 * MINUTE);
 
     const response = await worker.fetch(new Request(url), makeEnv({ quotes }), makeCtx());
@@ -735,8 +719,7 @@ describe("worker.fetch shared cache", () => {
     const [key, , options] = call;
     expect(key.startsWith("responses/v1/")).toBe(true);
     expect(options?.customMetadata?.computedAt).toBe(String(now));
-    // Only the replayable headers are kept. CORS, and the Vary: Origin that
-    // goes with it, is applied per request on the way out, never stored.
+    // CORS and `Vary: Origin` are applied on the way out, never stored.
     expect(JSON.parse(options?.customMetadata?.headers ?? "")).toEqual([
       ["content-type", "application/json"],
       ["cache-control", "public, max-age=900"]
@@ -750,7 +733,7 @@ describe("worker.fetch shared cache", () => {
         headers: { "cache-control": "public, max-age=900" }
       })
     );
-    // The quotes changed 10 minutes ago, so the entry lives out its own window.
+    // The quotes changed too recently, so the entry lives out its own window.
     const quotes = makeBucket();
     const uploaded = new Date(now - 10 * MINUTE);
     quotes.objects.set("SPY-DAILY.json", { body: "[]", uploaded });

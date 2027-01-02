@@ -2,21 +2,19 @@ using System.Globalization;
 
 namespace WebApi.Services;
 
-// Contains large static backup quote dataset used for failover (kept separate for readability)
 internal static class QuoteBackup
 {
     internal static readonly IReadOnlyList<Bar> BackupQuotes = GetBackup().OrderBy(static x => x.Timestamp).ToList();
 
     /// <summary>
-    /// True when <paramref name="quotes"/> is the failover dataset itself.
-    /// <see cref="StoredQuotes"/> hands out this one instance when it has no stored
-    /// quotes.
+    /// True when <paramref name="quotes"/> is the failover dataset itself; <see cref="StoredQuotes"/>
+    /// hands out this one instance.
     /// </summary>
     /// <param name="quotes">The quotes to check.</param>
     internal static bool IsBackup(IEnumerable<Bar> quotes) => ReferenceEquals(quotes, BackupQuotes);
 
     /// <summary>
-    /// Parses an ISO date the same way on every host, whatever its culture.
+    /// Parses the same way whatever the host's culture.
     /// </summary>
     /// <param name="isoDate">A date in yyyy-MM-dd form.</param>
     private static DateTime Day(string isoDate)

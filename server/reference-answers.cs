@@ -3,9 +3,8 @@
 #:property PublishAot=false
 #:property RestorePackagesWithLockFile=false
 
-// Answers routes with the library on native .NET, for scripts/check-edge-api.ts to compare the
-// Worker with. Reads { baseUrl, quotes, routes } as JSON from the first file named, and writes the
-// answers to the second.
+// Answers routes with the library on native .NET, for scripts/check-edge-api.ts. Reads
+// { baseUrl, quotes, routes } from the first file named and writes the answers to the second.
 
 using System.Text;
 using System.Text.Json.Nodes;

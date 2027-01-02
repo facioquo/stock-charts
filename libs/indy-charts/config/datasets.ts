@@ -105,16 +105,8 @@ export function baseDataset(r: IndicatorResult, c: IndicatorResultConfig): Indic
     }
 
     case "candle": {
-      // OHLC series (e.g. Heikin-Ashi). Data is `{ x, o, h, l, c }` points
-      // built by `buildFinancialDataPoints`, not `{ x, y }`. Up/down/unchanged
-      // colors come from the globally themed candlestick element defaults
-      // (`applyFinancialElementTheme`), so no per-result color is applied.
-      //
-      // The series replaces the price candles rather than sitting over them
-      // (see ChartManager.syncPriceCandleVisibility), so it takes the price
-      // layer instead of the listing's own `order`. Otherwise every other
-      // overlay would stack against it differently than against the price
-      // candles it stands in for.
+      // OHLC series (e.g. Heikin-Ashi) replace the price candles, so they take the price layer, not the
+      // listing's `order`. Colors come from the themed candlestick element defaults.
       const candleDataset: IndicatorDataset = {
         label: r.label,
         type: "candlestick",
@@ -126,8 +118,7 @@ export function baseDataset(r: IndicatorResult, c: IndicatorResultConfig): Indic
     }
 
     case "none": {
-      // hide instead of exclude 'none' lines,
-      // otherwise, it breaks line offset fill
+      // Hidden, not left out: line offset fills count datasets by index.
       const noneDataset: IndicatorDataset = {
         label: r.label,
         type: "line",
@@ -154,8 +145,7 @@ export function createThresholdDataset(
   firstResult: IndicatorResult,
   index: number
 ): IndicatorDataset {
-  // note: thresholds can't be annotated lines since
-  // offset fill will only work between certain objects.
+  // Thresholds are datasets, not annotations, because offset fills work only between datasets.
   const lineData: ScatterDataPoint[] = firstResult.dataset.data.map((d) => ({
     x: d.x,
     y: threshold.value

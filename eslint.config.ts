@@ -1,14 +1,6 @@
-// One config for the whole repository, linted from the root with `pnpm run lint:ts`.
-//
-// It is TypeScript so the editor and `tsc` reject a bad rule entry or a
-// mistyped key as you write it. ESLint loads it through `jiti`, which is why
-// that dependency is here; removing it stops ESLint from reading this file.
-//
-// The type-checked rules find each file's tsconfig through the project
-// service, so every linted file belongs to the nearest tsconfig.json.
-//
-// ESLint checks the code inside fenced blocks; markdownlint owns the Markdown
-// around them, so only `@eslint/markdown`'s processor is used, not its rules.
+// One config for the whole repository. It is TypeScript so the editor and `tsc` check it as you write;
+// ESLint needs `jiti` to load it. Markdown code fences are linted here, and the Markdown around them by
+// markdownlint.
 import js from "@eslint/js";
 import markdown from "@eslint/markdown";
 import vitest from "@vitest/eslint-plugin";
@@ -17,8 +9,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
-// A fenced block is a virtual file such as README.md/0.ts; blocks scoped to
-// real source files leave it out.
+// A fenced block is a virtual file such as README.md/0.ts.
 const fencedCode = "**/*.md/**";
 
 export default defineConfig(
@@ -33,7 +24,6 @@ export default defineConfig(
     "tests/vitepress/.vitepress/dist/",
     // Generated from the API; see `pnpm run generate:offline-snapshot`.
     "web/public/data/",
-    // .NET sources and build output.
     "server/WebApi.Core/",
     "server/WebApi.Tests/",
     "server/WebApi.Wasm/",
@@ -60,7 +50,7 @@ export default defineConfig(
   },
   markdown.configs.processor,
   {
-    // Fenced TypeScript takes the same strict set without the rules that need types.
+    // Without the rules that need types, which fenced code has none of.
     files: ["**/*.md/*.{ts,tsx,mts,cts}"],
     extends: [tseslint.configs.strict]
   },
@@ -74,8 +64,7 @@ export default defineConfig(
     }
   },
   {
-    // Module augmentation files for Chart.js are referenced by path, since a
-    // declaration-only file cannot be imported with ES import syntax.
+    // These declaration files cannot be imported with ES syntax, so they are referenced by path.
     files: ["libs/chartjs-financial/**/*.ts"],
     ignores: [fencedCode],
     rules: {
@@ -83,9 +72,7 @@ export default defineConfig(
     }
   },
   {
-    // `rules-of-hooks` and `exhaustive-deps` catch the effect bugs AGENTS.md
-    // names, a missing cleanup and a stale dependency array, which
-    // type-checking alone cannot see.
+    // Catches missing effect cleanups and stale dependency arrays.
     files: ["web/**/*.{ts,tsx}"],
     ignores: [fencedCode],
     extends: [reactHooks.configs.flat.recommended]
