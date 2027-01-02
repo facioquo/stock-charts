@@ -118,13 +118,10 @@ external repo can install them.
     explicit `:config` overrides per-page if needed.
 
 - [ ] Task 5.6: Add the external site origin to the deployed API's CORS allowlist
-  - The deployed Web API reads allowed origins from `CorsOrigins:Website` in
-    `server/WebApi/appsettings.json` (semicolon-separated). Currently contains
-    only localhost origins.
+  - The Worker reads allowed origins from `ALLOWED_ORIGINS` in
+    `server/edge/wrangler.jsonc` (comma-separated).
   - Add the production domain of the external site (e.g.
-    `https://your-docs-site.github.io` or custom domain) and redeploy `WebApi`.
-  - Also add the domain to Azure Functions app settings if the external site
-    calls Function endpoints directly.
+    `https://your-docs-site.github.io` or custom domain) and deploy the Worker.
   - Validate: check the Network tab for preflight `OPTIONS` requests returning
     `200` with the `Access-Control-Allow-Origin` header set correctly.
 

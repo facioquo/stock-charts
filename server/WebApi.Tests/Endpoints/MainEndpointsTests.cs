@@ -1,10 +1,9 @@
-using Microsoft.Extensions.Logging;
 using Moq;
 
 namespace WebApi.Tests.Endpoints;
 
 /// <summary>
-/// The quotes, catalog, and indicator routes, requested through the API's HTTP endpoint.
+/// The quotes, catalog, and indicator routes, as a visitor requests them.
 /// </summary>
 public class MainEndpointsTests
 {
@@ -188,20 +187,6 @@ public class MainEndpointsTests
         Assert.Equal(expected.Body.ToArray(), result.Body.ToArray());
     }
 
-    [Theory]
-    [InlineData("indicators", 1)]
-    [InlineData("INDICATORS/", 1)]
-    [InlineData("indicators/batch", 0)]
-    public async Task GetIndicatorCatalog_WithoutPublicBaseUrlInProduction_Warns(string url, int warnings)
-    {
-        Mock<ILogger<ChartsApi>> logger = new();
-        logger.Setup(static l => l.IsEnabled(LogLevel.Warning)).Returns(true);
-
-        _ = await ApiHost.Get(_quoteServiceMock.Object, url, productionLogger: logger.Object);
-
-        Assert.Equal(warnings, logger.Invocations.Count(static call => call.Method.Name == nameof(ILogger.Log)));
-    }
-
     [Fact]
     public async Task GetIndicatorCatalog_ReturnsOkResultWithMetadata()
     {
@@ -214,15 +199,10 @@ public class MainEndpointsTests
     }
 
     [Fact]
-    public async Task GetIndicatorCatalog_WithPublicBaseUrlConfigured_UsesConfiguredOriginNotRequestHost()
+    public async Task GetIndicatorCatalog_StartsEveryEndpointWithTheBaseUrl()
     {
-        // Arrange — behind the edge Worker the container only sees its own
-        // internal request host, so a configured PublicBaseUrl must win over
-        // whatever host the request arrived on.
-        ApiSettings settings = new() { PublicBaseUrl = "https://charts.stockindicators.dev/" };
-
         // Act
-        ApiResponse result = await ApiHost.Get(_quoteServiceMock.Object, "indicators", settings);
+        ApiResponse result = await ApiHost.Get(_quoteServiceMock.Object, "indicators", "https://charts.stockindicators.dev");
 
         // Assert
         Assert.Equal(200, result.Status);

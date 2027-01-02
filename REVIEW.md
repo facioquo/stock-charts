@@ -15,7 +15,7 @@
 
 ## Must, should, never
 
-- **Never:** compute an indicator anywhere but `server/WebApi.Core`, which calls the library for both the ASP.NET Core host and the Worker's WebAssembly build.
+- **Never:** compute an indicator anywhere but `server/WebApi.Core`, which calls the library.
 
 ## Do not report
 

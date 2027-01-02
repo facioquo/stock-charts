@@ -21,4 +21,4 @@ pnpm --filter @stock-charts/web build     # tsc --noEmit && vite build -> dist/a
 pnpm --filter @stock-charts/web test      # Vitest
 ```
 
-`VITE_API_URL` overrides the backend base URL (defaults: `https://localhost:5001` in dev, the Cloudflare Worker API in production).
+`VITE_API_URL` overrides the backend base URL (defaults: `http://localhost:8787` in dev, the Cloudflare Worker API in production).

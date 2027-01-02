@@ -28,13 +28,11 @@ export function maxAgeMs(cacheControl: string | null): number | null {
  * How much longer an entry computed at `computedAt` may be served, in
  * milliseconds; zero or less means it may not.
  *
- * An entry computed at least two `maxAge` windows after the newest dataset
- * change is provably computed from the current data, and gets a full window
- * each time it is served. The container build of the API caches quotes in
- * memory, and computed responses in its output cache, for `maxAge` each, so its
- * response can reflect quotes read up to two windows before. Any other entry is
- * served only for what remains of its own window, as the per-location cache
- * would serve it.
+ * An entry computed at least one `maxAge` window after the newest dataset
+ * change holds the current data, and gets a full window each time it is
+ * served. The window absorbs any difference between the Worker's clock and
+ * R2's. Any other entry is served only for what remains of its own window, as
+ * the per-location cache would serve it.
  */
 export function freshFor(
   computedAt: number,
@@ -42,7 +40,7 @@ export function freshFor(
   lastQuoteChange: number,
   now: number
 ): number {
-  return computedAt >= lastQuoteChange + 2 * maxAge ? maxAge : computedAt + maxAge - now;
+  return computedAt >= lastQuoteChange + maxAge ? maxAge : computedAt + maxAge - now;
 }
 
 /**
@@ -63,21 +61,9 @@ export async function lastQuoteChange(env: Env): Promise<number> {
 }
 
 /**
- * When the running Worker version was uploaded, in epoch milliseconds, or 0
- * when unknown. A deploy counts as a change like a dataset upload: the
- * container image rolls out after the Worker goes live, so for a while the new
- * version's entries can still be computed by the previous API build.
- */
-export function deployedAt(env: Env): number {
-  const uploaded = Date.parse(env.CF_VERSION_METADATA.timestamp);
-  return Number.isNaN(uploaded) ? 0 : uploaded;
-}
-
-/**
  * R2 key for a request URL under the deployed Worker version. Each deploy can
  * change the API and so the responses, so entries from an earlier version are
- * never read again; the bucket's lifecycle rule removes them. Entries written
- * while the container rollout is still under way are handled by `deployedAt`. The URL is hashed
+ * never read again; the bucket's lifecycle rule removes them. The URL is hashed
  * because a batch URL can exceed R2's key limit.
  */
 export async function sharedKey(url: URL, version: string): Promise<string> {
@@ -114,9 +100,7 @@ export async function readShared(
   const cacheControl = headers.get("cache-control");
   const maxAge = maxAgeMs(cacheControl);
   const remaining =
-    Number.isNaN(computedAt) || maxAge === null
-      ? 0
-      : freshFor(computedAt, maxAge, Math.max(changed, deployedAt(env)), now);
+    Number.isNaN(computedAt) || maxAge === null ? 0 : freshFor(computedAt, maxAge, changed, now);
   const seconds = Math.floor(remaining / 1000);
 
   if (cacheControl === null || seconds <= 0) {

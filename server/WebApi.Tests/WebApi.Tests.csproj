@@ -10,7 +10,7 @@
     <PackageReference Include="xunit.v3" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../WebApi/WebApi.csproj" />
+    <ProjectReference Include="../WebApi.Core/WebApi.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Shared with server/edge/src/quotes.spec.ts: both sides assert against

@@ -6,12 +6,11 @@ using System.Text.Json;
 namespace WebApi.Services;
 
 /// <summary>
-/// Answers every data route, the same way in the ASP.NET Core host and in the edge Worker.
+/// Answers every data route of the API.
 /// </summary>
 /// <param name="quoteFeed">Supplies the quotes each calculation reads.</param>
-/// <param name="cacheDuration">How long a successful answer may be cached.</param>
 /// <param name="onSelectionFailed">Logs a batch selection that threw, which the answer reports without detail.</param>
-public sealed class ChartsApi(IQuoteService quoteFeed, TimeSpan cacheDuration, Action<string, Exception> onSelectionFailed)
+public sealed class ChartsApi(IQuoteService quoteFeed, Action<string, Exception> onSelectionFailed)
 {
     /// <summary>
     /// The newest bar a <c>quotes</c> answer carries, so a client or operator can tell a
@@ -21,6 +20,9 @@ public sealed class ChartsApi(IQuoteService quoteFeed, TimeSpan cacheDuration, A
 
     /// <summary>Most selections one batch may carry; asserted against <c>batch.contract.json</c>.</summary>
     public static readonly int MaxBatchSelections = 20;
+
+    // How long the edge Worker and a browser may keep an answer.
+    private static readonly TimeSpan cacheDuration = TimeSpan.FromMinutes(15);
 
     private const string json = "application/json; charset=utf-8";
     private const string text = "text/plain; charset=utf-8";
@@ -65,7 +67,7 @@ public sealed class ChartsApi(IQuoteService quoteFeed, TimeSpan cacheDuration, A
         return Json(200, headers, writer => JsonSerializer.Serialize(writer, served, ApiJson.Web.GetTypeInfo<IReadOnlyList<Bar>>()));
     }
 
-    private ApiResponse Catalog(string baseUrl)
+    private static ApiResponse Catalog(string baseUrl)
     {
         Dictionary<string, string> headers = Cached(fromFailover: false);
         headers["ETag"] = "YYYY.MM.DD"; // replaced in build deployment
@@ -232,13 +234,13 @@ public sealed class ChartsApi(IQuoteService quoteFeed, TimeSpan cacheDuration, A
     /// shared tier would otherwise keep serving it while the stored quotes stay unchanged.
     /// </summary>
     /// <remarks>
-    /// <c>Vary: Origin</c> is required because a host adds a per-origin
+    /// <c>Vary: Origin</c> is required because the edge Worker adds a per-origin
     /// <c>Access-Control-Allow-Origin</c>. Without it, a cache keyed by URL alone serves one
     /// site's copy to a sibling site, which then fails the browser's CORS check
     /// (facioquo/stock-charts#517).
     /// </remarks>
     /// <param name="fromFailover">Whether any quotes behind the answer are the failover dataset.</param>
-    private Dictionary<string, string> Cached(bool fromFailover)
+    private static Dictionary<string, string> Cached(bool fromFailover)
         => fromFailover
             ? new() { ["Cache-Control"] = "no-store" }
             : new() {

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>Indicator routes, parameter binding, and catalog shared by the Web API and its WebAssembly build</Description>
+    <Description>Indicator routes, parameter binding, and catalog, compiled to WebAssembly for the edge Worker</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -9,7 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="WebApi" />
+    <InternalsVisibleTo Include="WebApi.Reference" />
     <InternalsVisibleTo Include="WebApi.Tests" />
     <InternalsVisibleTo Include="WebApi.Wasm" />
   </ItemGroup>

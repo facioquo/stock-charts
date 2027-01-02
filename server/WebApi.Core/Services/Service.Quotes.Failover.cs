@@ -9,8 +9,8 @@ internal static class QuoteBackup
 
     /// <summary>
     /// True when <paramref name="quotes"/> is the failover dataset itself.
-    /// <see cref="QuoteService"/> hands out this one instance, cached as is,
-    /// whenever stored quotes cannot be read.
+    /// <see cref="StoredQuotes"/> hands out this one instance when it has no stored
+    /// quotes.
     /// </summary>
     /// <param name="quotes">The quotes to check.</param>
     internal static bool IsBackup(IEnumerable<Bar> quotes) => ReferenceEquals(quotes, BackupQuotes);

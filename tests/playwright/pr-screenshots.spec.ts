@@ -119,9 +119,9 @@ writeFileSync(join(OUT, "scenes.txt"), SCENES.map(({ name }) => `${name}\n`).joi
 test.describe("PR screenshots", () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(NOW);
-    // The dev build reads https://localhost:5001 first; refusing it sends every
+    // The dev build reads http://localhost:8787 first; refusing it sends every
     // read to the snapshot without waiting on a connection that never comes.
-    await page.route("https://localhost:5001/**", (route) => route.abort());
+    await page.route("http://localhost:8787/**", (route) => route.abort());
   });
 
   for (const { name, open } of SCENES) {

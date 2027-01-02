@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { applyCors, preflightResponse, resolveAllowedOrigin, stripCors } from "./cors";
 
 const ALLOW_LIST =
-  "https://charts.stockindicators.dev,https://stock-charts-vitepress.pages.dev,https://*.preview.pages.dev";
+  "https://charts.stockindicators.dev,https://stock-charts.pages.dev,https://*.preview.pages.dev";
 
 /**
  * The list the Worker actually deploys with. Read straight out of
@@ -82,7 +82,6 @@ describe("deployed ALLOWED_ORIGINS", () => {
     ["docs preview by branch", "https://some-branch.stock-indicators-dotnet-76p.pages.dev"],
     ["docs preview by hash", "https://a1b2c3d4.stock-indicators-dotnet-76p.pages.dev"],
     ["demo preview", "https://some-branch.stock-charts.pages.dev"],
-    ["vitepress demo preview", "https://some-branch.stock-charts-vitepress.pages.dev"],
     ["indy-charts docs preview", "https://pr-1-indy-charts-docs.facioquo.workers.dev"]
   ])("allows the %s origin", (_label, origin) => {
     expect(resolveAllowedOrigin(origin, deployed)).toBe(origin);
@@ -153,12 +152,10 @@ describe("cache-safe CORS handling", () => {
     applyCors(first, "https://charts.stockindicators.dev");
 
     const second = new Headers(stored);
-    applyCors(second, "https://stock-charts-vitepress.pages.dev");
+    applyCors(second, "https://stock-charts.pages.dev");
 
     expect(first.get("access-control-allow-origin")).toBe("https://charts.stockindicators.dev");
-    expect(second.get("access-control-allow-origin")).toBe(
-      "https://stock-charts-vitepress.pages.dev"
-    );
+    expect(second.get("access-control-allow-origin")).toBe("https://stock-charts.pages.dev");
     expect(first.get("vary")).toBe("Origin");
   });
 

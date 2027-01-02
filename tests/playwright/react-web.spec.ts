@@ -337,7 +337,7 @@ test.describe("Stock Charts React Web", () => {
       page.on("requestfailed", (req) => inFlight.delete(req.url()));
       // The configured API origin (local dev) and the production origin that
       // snapshot listings name in their endpoints.
-      await page.route(/localhost:5001|charts-api\.stockindicators\.dev/, (route) => route.abort());
+      await page.route(/localhost:8787|charts-api\.stockindicators\.dev/, (route) => route.abort());
       page.on("response", (res) => {
         const marker = "/data/chart-api/";
         if (!res.url().includes(marker)) return;

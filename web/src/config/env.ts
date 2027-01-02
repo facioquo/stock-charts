@@ -17,7 +17,7 @@ export interface EnvConfig {
  */
 const PROD_API_URL = "https://charts-api.stockindicators.dev";
 
-const defaultApi = import.meta.env.PROD ? PROD_API_URL : "https://localhost:5001";
+const defaultApi = import.meta.env.PROD ? PROD_API_URL : "http://localhost:8787";
 
 export const env: EnvConfig = {
   production: import.meta.env.PROD,

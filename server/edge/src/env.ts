@@ -1,13 +1,5 @@
-import type { ApiContainer } from "./container";
-
 /** Bindings, vars, and secrets declared in wrangler.jsonc. */
 export interface Env {
-  /** Where a cache miss is computed: in this Worker unless set to `container`. */
-  API_HOST?: string;
-
-  /** Durable Object namespace backing the API container, used when `API_HOST` is `container`. */
-  API: DurableObjectNamespace<ApiContainer>;
-
   /** Quote datasets written by the scheduled refresh. */
   QUOTES: R2Bucket;
 

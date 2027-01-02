@@ -23,10 +23,10 @@
       "dependsOrder": "sequence"
     },
     {
-      "label": "Setup: HTTPS dev certificate",
-      "detail": "Trust the ASP.NET Core development certificate for https://localhost:5001",
+      "label": "Setup: .NET WebAssembly tools",
+      "detail": "Install the .NET workload that builds the API for the edge Worker",
       "type": "shell",
-      "command": "dotnet dev-certs https --trust"
+      "command": "dotnet workload install wasm-tools"
     },
     // ===================================
     // INSTALL/UPDATE DEPENDENCIES
@@ -174,22 +174,15 @@
       "group": "build",
       "problemMatcher": "$msCompile"
     },
-    {
-      "label": "Build: Validate container image (Docker)",
-      "detail": "Build the API container image from server/Dockerfile without pushing (requires Docker; mirrors the CI validation gate)",
-      "type": "shell",
-      "command": "docker build --platform linux/amd64 -f server/Dockerfile server/",
-      "group": "build"
-    },
     // ===================================
     // GENERATE
     // ===================================
     {
       "label": "Generate: Offline snapshot",
-      "detail": "Write web/public/data/chart-api from the Web API (builds backend and starts Web API first)",
+      "detail": "Write web/public/data/chart-api from the local API (starts the edge Worker first)",
       "type": "shell",
-      "command": "pnpm run generate:offline-snapshot -- --apiBase=http://localhost:5000",
-      "dependsOn": "Run: Backend services"
+      "command": "pnpm run generate:offline-snapshot -- --apiBase=http://localhost:8787",
+      "dependsOn": "Run: Edge worker"
     },
     // ===================================
     // LINT & TEST
@@ -441,14 +434,8 @@
     // ===================================
     {
       "label": "Run: Full development stack",
-      "detail": "Start the Web API and Website dev server directly (without the edge Worker; use \"Run: Edge worker\" separately for the Cloudflare-fronted stack)",
-      "dependsOn": ["Stop: All services", "Run: Backend services", "Run: Website dev server"],
-      "dependsOrder": "sequence"
-    },
-    {
-      "label": "Run: Backend services",
-      "detail": "Start the Web API dev server",
-      "dependsOn": ["Run: Web API"],
+      "detail": "Start the edge Worker with the API, and the Website dev server",
+      "dependsOn": ["Stop: All services", "Run: Edge worker", "Run: Website dev server"],
       "dependsOrder": "sequence"
     },
     {
@@ -473,28 +460,6 @@
       },
       "presentation": {
         "clear": true
-      }
-    },
-    {
-      "label": "Run: Web API",
-      "detail": "Start ASP.NET Core Web API server",
-      "type": "shell",
-      "command": "dotnet run",
-      "options": {
-        "cwd": "${workspaceFolder}/server/WebApi"
-      },
-      "isBackground": true,
-      "group": "none",
-      "problemMatcher": {
-        "owner": "web-api",
-        "pattern": {
-          "regexp": "^$"
-        },
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": "^.*Building",
-          "endsPattern": "^.*Application started"
-        }
       }
     },
     {
@@ -537,25 +502,13 @@
     },
     {
       "label": "Run: VitePress chart demo full stack",
-      "detail": "Start the Web API and VitePress demo site for daily dev validation",
+      "detail": "Start the edge Worker and VitePress demo site for daily dev validation",
       "dependsOn": [
         "Stop: VitePress chart demo full stack",
-        "Run: Web API",
+        "Run: Edge worker",
         "Run: VitePress chart demo dev server"
       ],
       "dependsOrder": "sequence"
-    },
-    {
-      "label": "Stop: Backend services",
-      "detail": "Stop backend .NET services (Web API)",
-      "type": "shell",
-      "command": "pnpm",
-      "args": ["run", "stop:services"],
-      "presentation": {
-        "clear": true,
-        "reveal": "always"
-      },
-      "group": "none"
     },
     {
       "label": "Stop: Edge worker",
@@ -595,8 +548,8 @@
     },
     {
       "label": "Stop: VitePress chart demo full stack",
-      "detail": "Stop the VitePress demo server plus backend services",
-      "dependsOn": ["Stop: VitePress chart demo dev server", "Stop: Backend services"],
+      "detail": "Stop the VitePress demo server plus the edge Worker",
+      "dependsOn": ["Stop: VitePress chart demo dev server", "Stop: Edge worker"],
       "dependsOrder": "sequence",
       "group": "none",
       "presentation": {
@@ -606,10 +559,9 @@
     },
     {
       "label": "Stop: All services",
-      "detail": "Gracefully stop all running Backend and Website services (cross-platform)",
+      "detail": "Gracefully stop the edge Worker and Website services (cross-platform)",
       "dependsOn": [
         "Stop: Edge worker",
-        "Stop: Backend services",
         "Stop: Website dev server",
         "Stop: VitePress chart demo dev server"
       ],

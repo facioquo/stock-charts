@@ -194,7 +194,7 @@ jobs:
           dotnet format server/WebApi.Wasm/WebApi.Wasm.csproj
           --severity hidden --verify-no-changes --no-restore
 
-      - name: Check the Worker answers as the API does
+      - name: Check the Worker answers as native .NET does
         run: pnpm run edge:check-api
 
   test-web:

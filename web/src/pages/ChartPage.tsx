@@ -164,11 +164,11 @@ export function ChartPage(): React.JSX.Element {
                   services are running:
                 </p>
                 <ul className="api-error-list">
-                  <li>Web API (port 5001)</li>
+                  <li>API Worker (port 8787)</li>
                 </ul>
                 <p className="api-error-help">
-                  Run <code>pnpm start</code> for the frontend, and{" "}
-                  <code>cd server/WebApi &amp;&amp; dotnet run</code> for the backend.
+                  Run <code>pnpm start</code> for the frontend, and <code>pnpm run edge:dev</code>{" "}
+                  for the backend.
                 </p>
               </>
             )}

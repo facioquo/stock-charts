@@ -19,8 +19,8 @@ fi
 
 git config pull.rebase false
 
-echo "🔐 Trusting .NET dev certificates..."
-dotnet dev-certs https --trust 2>/dev/null || echo "  (dev-certs trust may require manual action on some systems)"
+echo "🧩 Installing the .NET WebAssembly tools..."
+sudo "$(command -v dotnet)" workload install wasm-tools || echo "  (install failed; re-run sudo \"\$(command -v dotnet)\" workload install wasm-tools)"
 
 # Install Node dependencies
 echo "📦 Installing Node dependencies..."

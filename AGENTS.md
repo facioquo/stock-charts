@@ -43,11 +43,10 @@ stock-charts/
 │   ├── WebApi.Core/          # Indicator routes, batch, and catalog, with no web framework
 │   │   ├── Models/           # Data models
 │   │   └── Services/         # Route table, calculations, and responses
-│   ├── WebApi/               # HTTP host for WebApi.Core, for local development
 │   ├── WebApi.Wasm/          # WebAssembly build of WebApi.Core, run by the edge Worker; not in Charts.slnx
 │   ├── WebApi.Tests/         # xUnit tests for the Web API
 │   ├── edge/                 # Cloudflare Worker: serves the API with caching and CORS + quote refresh cron
-│   ├── Dockerfile            # Container image for the Web API, kept for rollback
+│   ├── reference-answers.cs  # Answers routes on native .NET, for the Worker to be checked against
 │   ├── quote-dataset.contract.json  # Shared R2 dataset fixture (asserted from both languages)
 │   ├── Directory.Build.props     # Centralized MSBuild settings (framework, analyzers)
 │   └── Directory.Packages.props  # Centralized NuGet versions
@@ -68,14 +67,13 @@ pnpm install                   # Install all workspace dependencies
 
 # Setup (or VS Code task "Setup: Developer tools")
 bash scripts/setup-tools.sh    # .NET local tools, ShellCheck, actionlint, E2E browser
-dotnet dev-certs https --trust # HTTPS certificate (task "Setup: HTTPS dev certificate")
+dotnet workload install wasm-tools # Builds the API for the Worker (task "Setup: .NET WebAssembly tools")
 
 # Development
 pnpm start                         # Start React dev server (http://localhost:4200)
-cd server/WebApi && dotnet run     # Start Web API (https://localhost:5001)
-pnpm run edge:dev                  # Start the Worker with the API (http://localhost:8787, needs `dotnet workload install wasm-tools`)
+pnpm run edge:dev                  # Start the API in its Worker (http://localhost:8787)
 pnpm run edge:build-api            # Build WebApi.Wasm into server/edge/dotnet
-pnpm run edge:check-api            # Check the Worker answers every indicator as the Web API does
+pnpm run edge:check-api            # Check the Worker answers every indicator as native .NET does
 
 # Building
 pnpm run build                # Build all workspaces
@@ -258,7 +256,7 @@ Client-side project dependencies are strictly in this direction only: web → in
 ### Backend architecture
 
 - **C# / .NET 11**: Latest language features, record types for DTOs
-- **Web API**: REST endpoints for chart data. `server/WebApi.Core` answers every route; `server/WebApi` hosts it for local development, and `server/WebApi.Wasm` compiles it for the Worker
+- **Web API**: REST endpoints for chart data. `server/WebApi.Core` answers every route; `server/WebApi.Wasm` compiles it for the Worker
   - `IndicatorRoutes.cs` is the route table. A lambda's parameter names are the route's query parameters, so adding a route is one entry there
   - The library's `IndicatorJsonContext` serializes bars and results. A response type of this repository's own needs a `JsonSerializable` entry in `ApiJson.cs`, because the trimmed WebAssembly build has no reflection-based serialization
 - **FacioQuo.Stock.Indicators**: NuGet library used in `server/WebApi.Core/Services/` to compute every indicator the API serves
@@ -288,13 +286,12 @@ Layered and built-in (no extra packages), so doc-site traffic doesn't redundantl
 
 1. **Worker response cache** (`server/edge/src/index.ts`) — the outermost tier, local to each Cloudflare location. A hit costs no compute time.
 2. **Shared response cache** (`server/edge/src/shared-cache.ts`) — computed responses in R2 under `responses/`, shared by every location and served while the quote datasets are unchanged. Keys are scoped to the deployed Worker version.
-3. **Server-side output cache** (`AddOutputCache`/`UseOutputCache`, `server/WebApi` only) — caches each computed indicator response keyed by path + query string, varied by `Origin`.
-4. **In-memory quotes** — `server/WebApi` fetches each dataset at most once per window (`IMemoryCache` in `QuoteService`). The Worker keeps each dataset parsed, and reads it again only when R2 holds a changed one (`server/edge/src/compute.ts`).
-5. **`Cache-Control: public, max-age=...`** — lets browsers and the CDN serve repeats.
+3. **In-memory quotes** — the Worker keeps each dataset parsed, and reads it again only when R2 holds a changed one (`server/edge/src/compute.ts`).
+4. **`Cache-Control: public, max-age=...`** — lets browsers and the CDN serve repeats.
 
-Responses computed from the bundled failover quotes are `no-store`. No edge or browser tier keeps them after a storage outage. `server/WebApi` still holds that dataset for one window after storage recovers.
+Responses computed from the bundled failover quotes are `no-store`. No edge or browser tier keeps them after a storage outage.
 
-Lifetime for the server-side tiers and `max-age` is one knob in `server/WebApi`, `Caching:DurationMinutes`, in `CacheSettings`. `server/WebApi.Wasm/Program.cs` sets the same lifetime for the Worker, and `pnpm run edge:check-api` fails when they differ.
+Every tier takes its lifetime from `max-age`, which `cacheDuration` in `server/WebApi.Core/Services/ChartsApi.cs` sets.
 
 Worker cache entries are keyed by URL alone. All CORS headers are stripped before
 storage. The correct `Access-Control-Allow-Origin` is written per request on the
@@ -374,7 +371,7 @@ Financial chart types (`candlestick`, `ohlc`, `volume`) are maintained in `libs/
 - Changing environment configurations
 - Adding new API endpoints or Worker handlers
 - Breaking `libs/indy-charts/backing-api.yml` — removing a field, narrowing a type, or changing a status code the client acts on, each of which breaks a consumer's own data source
-- Changing Cloudflare deployment config (`server/edge/wrangler.jsonc`, `tests/vitepress/wrangler.jsonc`, `server/Dockerfile`)
+- Changing Cloudflare deployment config (`server/edge/wrangler.jsonc`, `tests/vitepress/wrangler.jsonc`)
 - Modifying Chart.js extension implementations
 - Changes to setup scripts that affect cross-platform compatibility
 
@@ -398,16 +395,16 @@ Financial chart types (`candlestick`, `ohlc`, `volume`) are maintained in `libs/
 One-time setup:
 
 1. **Setup**: VS Code task "Setup: Developer tools", which runs `pnpm install` first
-2. **Certificate**: VS Code task "Setup: HTTPS dev certificate"
+2. **WebAssembly tools**: VS Code task "Setup: .NET WebAssembly tools"
 3. **Credentials** (optional): Alpaca API credentials drive the scheduled quote refresh
    - Production: `wrangler secret put ALPACA_KEY` / `ALPACA_SECRET` (see [server/edge/README.md](server/edge/README.md))
    - Charts render without credentials from the bundled backup dataset
    - No exceptions thrown when credentials are missing
-   - The backup covers the default symbol only, so the three endpoints that compare against a second security — beta, correlation, and price relative strength — return 503 until a real quote host is configured
+   - The backup covers the default symbol only, so the three endpoints that compare against a second security — beta, correlation, and price relative strength — return 503 until that security's quotes are stored in R2
 
 Typical lifecycle:
 
-1. **Develop**: Start the services you need (WebApi or the edge Worker, plus the React dev server)
+1. **Develop**: Start the services you need (the edge Worker and the React dev server)
 2. **Iterate**: Make changes, run tests, check linting
 3. **Complete**: Execute full code completion checklist before commit
 4. **Commit**: Ensure all quality gates pass (format, lint, build, test)
@@ -416,8 +413,8 @@ Typical lifecycle:
 
 - **Tasks**: `Ctrl+Shift+P` → "Tasks: Run Task" for common operations
 - **Formatting**: Auto-format on save (Prettier for code, JSON, and YAML; dotnet format for .NET)
-- **Extensions**: ESLint, Prettier, C# Dev Kit, Containers (Docker tooling for `wrangler dev`)
-- **Debugging**: F5 launches the Web API directly on <https://localhost:5001>; "Attach to .NET process" attaches to an already-running host.
+- **Extensions**: ESLint, Prettier, C# Dev Kit
+- **Debugging**: "Attach to .NET process" works on the `WebApi.Tests` host. The API in the Worker has no .NET debugger.
 - **Problem panel**: Navigate errors and warnings efficiently
 
 ## Context for AI assistance

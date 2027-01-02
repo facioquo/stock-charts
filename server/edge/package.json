@@ -7,13 +7,10 @@
     "build": "tsc --noEmit",
     "clean": "rm -rf .wrangler node_modules/.vite",
     "deploy": "pnpm -w run edge:build-api && wrangler deploy",
-    "dev": "pnpm -w run edge:build-api && wrangler dev",
+    "dev": "pnpm -w run edge:build-api && wrangler dev --var PUBLIC_BASE_URL:http://localhost:8787 --var ALLOWED_ORIGINS:http://localhost:4200,http://localhost:4300,http://localhost:4301,http://localhost:4302",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "@cloudflare/containers": "^0.3.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261223.1",
