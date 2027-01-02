@@ -1,10 +1,7 @@
 import type { IndicatorListing } from "../../types/chart.types";
 import { categoryLabel, labelledCategories } from "./categoryLabel";
 
-/**
- * Listings whose name, id, or category label holds every word of `query`, ignoring case.
- * A blank query keeps every listing.
- */
+/** Listings whose name, id, or category label holds every word of `query`, ignoring case. */
 export function filterListings(
   listings: readonly IndicatorListing[],
   query: string
@@ -29,10 +26,7 @@ function categoryRank(category: string): number {
   return rank === -1 ? labelledCategories.length : rank;
 }
 
-/**
- * Listings grouped under their category label, groups in the library docs' order (an unknown
- * category last, by label), listings kept in order.
- */
+/** Listings by category label, in the library docs' order with unknown categories last. */
 export function groupByCategory(listings: readonly IndicatorListing[]): ListingGroup[] {
   const groups = new Map<string, IndicatorListing[]>();
   for (const listing of listings) {

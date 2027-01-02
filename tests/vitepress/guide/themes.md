@@ -6,21 +6,11 @@ next:
 
 # Theme customization
 
-The library includes built-in light and dark themes that automatically adapt to your application's appearance preference.
-
-## Theme support
-
-By default, charts automatically detect your site's theme:
-
-- **Light theme**: Light backgrounds with dark text
-- **Dark theme**: Dark backgrounds with light text
-
-Colors are applied consistently to:
+The library has a light and a dark theme. Each colors:
 
 - Axis labels and values (controlled by `showRightAxisLabels` setting)
 - Annotation backgrounds (legend labels)
 - Grid lines
-- Chart grid colors
 
 ## Reading theme colors
 
@@ -97,15 +87,13 @@ The resolution order is: per-instance prop → per-instance config → site-wide
 
 ## VitePress integration
 
-VitePress automatically switches theme colors when users toggle dark mode:
+The Vue component follows the site's dark mode toggle, and redraws each chart when it changes:
 
 ```vue
 <ClientOnly>
   <StockIndicatorChart indicator="ema" />
 </ClientOnly>
 ```
-
-Charts update automatically as the user's theme preference changes.
 
 ## Candlestick colors
 

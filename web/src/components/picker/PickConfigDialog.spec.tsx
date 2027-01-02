@@ -254,7 +254,6 @@ describe("PickConfigDialog", () => {
     );
     expect(controller.addSelection).not.toHaveBeenCalled();
     expect(controller.defaultSelection).not.toHaveBeenCalled();
-    // The displayed selection is edited as a copy, so it is not mutated.
     expect(existing.params[0]?.value).toBe(14);
     await waitFor(() => {
       expect(onClose).toHaveBeenCalled();
@@ -286,8 +285,7 @@ describe("PickConfigDialog", () => {
   });
 
   it("hides the styles view for candle-only listings (e.g. Heikin-Ashi)", () => {
-    // Candle series take colors from the themed candlestick element defaults,
-    // so per-result style controls would be no-ops.
+    // Candle series take their colors from the theme, so style controls would do nothing.
     const candleListing: IndicatorListing = {
       ...listing,
       name: "Heikin-Ashi",

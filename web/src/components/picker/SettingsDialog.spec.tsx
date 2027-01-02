@@ -79,7 +79,6 @@ function makeController(): FakeController {
   };
 }
 
-/** Points the displayed selection at another listing. */
 function setUiid(selections: IndicatorSelection[], index: number, uiid: string): void {
   const selection = selections[index];
   if (!selection) throw new Error(`no selection at ${String(index)}`);
@@ -302,7 +301,7 @@ describe("SettingsDialog", () => {
   });
 
   describe("touch drag", () => {
-    /** Lays the oscillator rows out 40px tall from the top, as jsdom draws nothing. */
+    /** jsdom does no layout, so the oscillator rows are laid out 40px tall from the top. */
     function layOutRows(): void {
       const rows = within(screen.getByRole("list", { name: "Oscillator charts" })).getAllByRole(
         "listitem"
@@ -466,7 +465,6 @@ describe("SettingsDialog", () => {
     const removeButton = screen.getByRole("button", { name: /^Remove selected/ });
     expect(removeButton).toBeDisabled();
 
-    // check the first displayed indicator, then remove
     fireEvent.click(screen.getByRole("checkbox", { name: "select RSI (5)" }));
     expect(removeButton).toBeEnabled();
 
@@ -772,8 +770,7 @@ describe("SettingsDialog", () => {
         "data-variant",
         "warning"
       );
-      // The failed one is absent from the controller; the order names it and the
-      // controller ignores the unknown ucid.
+      // The failed one is absent from the controller, which ignores its ucid.
       expect(controller.applyOrder).toHaveBeenCalledWith(["u1", "u2", "u3"]);
       expect(sel.map((x) => x.ucid)).toEqual(["u3", "u1"]);
     });

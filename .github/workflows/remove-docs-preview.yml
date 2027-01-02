@@ -1,4 +1,3 @@
-# Deletes a pull request's docs site preview when the pull request closes.
 # No path filter: a pull request can drop its site changes after a preview exists.
 
 name: Remove docs preview

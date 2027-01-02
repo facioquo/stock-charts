@@ -2,7 +2,6 @@ using System.Text.Json;
 
 namespace WebApi.Tests.Endpoints;
 
-/// <summary>Requests answered by the API over a given quote feed.</summary>
 internal static class ApiHost
 {
     private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
@@ -17,7 +16,6 @@ internal static class ApiHost
             ?? new ApiResponse(404, default, new Dictionary<string, string>());
     }
 
-    /// <summary>The body's rows, which must be JSON.</summary>
     internal static List<T> Rows<T>(ApiResponse response)
         => JsonSerializer.Deserialize<List<T>>(response.Body.Span, WebJson)!;
 }

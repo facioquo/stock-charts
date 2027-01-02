@@ -12,7 +12,6 @@ interface ColorSwatchPickerProps {
   onChange: (hex: string) => void;
 }
 
-/** A filled square showing a chart color; the one custom element in the picker. */
 function ColorSwatch({ color }: { color: string }): React.JSX.Element {
   return (
     <span
@@ -22,10 +21,7 @@ function ColorSwatch({ color }: { color: string }): React.JSX.Element {
   );
 }
 
-/**
- * A validated hex field beside a Primer `ActionMenu` of preset colors, each
- * shown with its swatch.
- */
+/** A validated hex field beside a menu of preset colors. */
 export function ColorSwatchPicker({
   value,
   presetColors,

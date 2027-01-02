@@ -9,7 +9,7 @@ import { SAMPLE_QUOTES } from "./sample-quotes";
 
 const props = withDefaults(
   defineProps<{
-    /** Right-hand price and volume labels; off by default for a cleaner look in documentation. */
+    /** Right-hand price and volume labels; off by default. */
     showRightAxisLabels?: boolean;
     showTooltips?: boolean;
   }>(),
@@ -80,7 +80,6 @@ function renderChart(): void {
   });
   overlayChart.render(quotes);
 
-  // Add an EMA(20) overlay on top of the candlestick + volume chart.
   overlayChart.chart?.data.datasets.push(buildEmaDataset(quotes, 20));
   overlayChart.chart?.update("none");
 }

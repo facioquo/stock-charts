@@ -15,7 +15,6 @@ describe("App shell", () => {
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("stock indicators");
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("demo site");
-    // routed outlet content renders
     expect(screen.getByText("home")).toBeInTheDocument();
   });
 });

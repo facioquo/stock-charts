@@ -1,5 +1,5 @@
 // Writes the offline snapshot the demo falls back to when its API is gone.
-// Needs the built indy-charts package: pnpm --filter @facioquo/indy-charts run build
+// Needs the built indy-charts package.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -21,8 +21,8 @@ const baseUrl =
 
 const config: ApiClientConfig = { baseUrl, retry: { maxAttempts: 3, baseDelayMs: 500 } };
 
-// Every catalog indicator at its defaults, plus the non-default parameters the demo
-// opens with (`loadDefaultSelections` in web/src/charting/chartController.ts).
+// Every catalog indicator at its defaults, plus the non-default parameters the demo opens with
+// (`loadDefaultSelections` in web/src/charting/chartController.ts).
 const demoDefaults = [
   { uiid: "LINEAR", lookbackPeriods: 50 },
   { uiid: "RSI", lookbackPeriods: 5 }
@@ -43,10 +43,7 @@ const selections: IndicatorSelection[] = [
 
 const files = await createOfflineSnapshot(config, { selections });
 
-// Listing endpoints are normally absolute URLs on the API origin; a relative one resolves
-// against the API base. The snapshot keeps only pathname and query, which resolve against
-// whichever API the page is configured for, so it never points a request at another
-// environment. The snapshot paths depend only on the pathname, so they hold.
+// Relative endpoints resolve against whichever API the page is configured for.
 for (const file of files) {
   if (file.path !== "indicators.json") continue;
   if (!Array.isArray(file.data)) throw new Error("indicators.json is not a listing array");
@@ -62,10 +59,9 @@ for (const file of files) {
 // Write beside the target, then swap, so a failed write leaves the current snapshot intact.
 const tempDir = path.resolve(`${outDir}.tmp`);
 fs.rmSync(tempDir, { recursive: true, force: true });
-// A snapshot path is slash-separated segments of file-safe characters, ending in `.json`.
 const segmentPattern = /^[\w~=&,-][\w.~=&,-]*$/;
 
-/** Resolves a library-supplied snapshot path under `root`, throwing if it could land elsewhere. */
+/** Throws if `relative` could land outside `root`. */
 function snapshotTarget(root: string, relative: string): string {
   const segments = relative.split("/");
   if (!relative.endsWith(".json") || !segments.every((segment) => segmentPattern.test(segment))) {
@@ -81,7 +77,6 @@ function snapshotTarget(root: string, relative: string): string {
 for (const { path: relative, data } of files) {
   const target = snapshotTarget(tempDir, relative);
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  // Indented so a regenerated snapshot diffs line by line in review.
   fs.writeFileSync(target, `${JSON.stringify(data, null, 2)}\n`, "utf8");
 }
 fs.rmSync(outDir, { recursive: true, force: true });

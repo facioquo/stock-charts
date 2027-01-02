@@ -1,8 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// React + Vite config for the stock-charts demo. Output goes to dist/app,
-// where the deploy config (Cloudflare Pages / `_headers`) expects it.
+// Cloudflare Pages serves dist/app.
 export default defineConfig({
   plugins: [react()],
   build: {

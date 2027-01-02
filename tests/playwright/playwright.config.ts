@@ -3,20 +3,14 @@ import { fileURLToPath } from "url";
 
 import { defineConfig, devices } from "@playwright/test";
 
-// ESM doesn't define `__dirname`; derive it from import.meta.url.
 const here = path.dirname(fileURLToPath(import.meta.url));
 const workspaceRoot = path.resolve(here, "../..");
 
-/**
- * Where pull request screenshot scenes are written. When set, only the
- * `pr-screenshots` project runs, against the React site alone (see
- * pr-screenshots.spec.ts and .github/workflows/pr-screenshots.yml).
- */
+/** Output directory for pull request screenshots. When set, only the `pr-screenshots` project runs. */
 const screenshots = process.env["PR_SCREENSHOTS"];
 
 const reactSite = {
-  // React (Vite) website. Build indy-charts first so the dev server can
-  // resolve @facioquo/indy-charts before Playwright connects.
+  // Build indy-charts first: the dev server resolves it from dist/.
   command: "pnpm --filter @facioquo/indy-charts run build && pnpm run serve",
   url: "http://localhost:4200",
   cwd: workspaceRoot,
@@ -38,21 +32,16 @@ export default defineConfig({
   testDir: ".",
   testMatch: ["**/*.spec.ts"],
   fullyParallel: true,
-  /* Fail the build on CI if you accidentally left test.only in source code. */
   forbidOnly: !!process.env["CI"],
-  /* Retry on CI only */
   retries: process.env["CI"] ? 2 : 0,
-  /* Opt out of parallel tests on CI */
   ...(process.env["CI"] ? { workers: 1 } : {}),
   reporter: [
     ["list"],
     ["html", { open: "never" }],
     ["json", { outputFile: "test-results/results.json" }]
   ],
-  /* Shared settings for all projects. */
   use: {
     headless: true,
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: "on-first-retry"
   },
   projects: screenshots

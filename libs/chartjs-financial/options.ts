@@ -19,7 +19,6 @@ export function applyFinancialElementTheme(palette: FinancialPalette): void {
   candleDefaults.candlestick.borderColor = { ...palette.candleBorder };
 }
 
-/** Applies baseline performance-safe financial chart options. */
 export function buildFinancialChartOptions(base: ChartOptions): ChartOptions {
   const { tooltip, ...otherPlugins } = base.plugins ?? {};
   const options: ChartOptions = {

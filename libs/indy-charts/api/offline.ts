@@ -1,14 +1,8 @@
-/**
- * Static-snapshot path mapping shared by the client's offline fallback and the
- * snapshot generator, so the files a producer writes are the files a consumer
- * reads.
- */
+/** Path mapping shared by the client's offline fallback and the snapshot generator, so both use the same files. */
 
 /**
- * Escapes a query name or value for use in a file name. `encodeURIComponent`
- * alone writes `%XX`, which a static host decodes before it looks for the file,
- * so the escape character here is `~`. `~` and `*` (not a legal file name
- * character on Windows) are escaped first, which keeps the mapping unambiguous.
+ * Escapes a query name or value for a file name. A static host decodes `%XX` before it looks for the
+ * file, so the escape character is `~`. Escaping `~` and `*` first keeps the mapping unambiguous.
  */
 function fileSafe(value: string): string {
   return encodeURIComponent(value)
@@ -18,14 +12,9 @@ function fileSafe(value: string): string {
 }
 
 /**
- * Maps a resolved API request URL to its snapshot file path, relative to the
- * snapshot root.
- *
- * - The API base path is stripped, so a snapshot does not depend on where the
- *   API is mounted.
- * - No query: `<path>.json`, e.g. `quotes.json`, `SMA.json`.
- * - Query: `<path>/<query>.json`, with parameters sorted by name and
- *   escaped with {@link fileSafe}, e.g. `SMA/lookbackPeriods=20.json`.
+ * Maps an API request URL to its snapshot file path, relative to the snapshot root and without the API
+ * base path. A bare path maps to `<path>.json`, such as `quotes.json`; a query, sorted by name and escaped
+ * with {@link fileSafe}, maps to `SMA/lookbackPeriods=20.json`.
  */
 export function offlineSnapshotPath(apiBaseUrl: string, requestUrl: string): string {
   const base = new URL(apiBaseUrl);
@@ -44,7 +33,6 @@ export function offlineSnapshotPath(apiBaseUrl: string, requestUrl: string): str
   return query ? `${path}/${query}.json` : `${path}.json`;
 }
 
-/** Where to read one snapshot file: the file the live request for `requestUrl` would have been answered from. */
 export interface FetchOfflineSnapshotOptions {
   /** Root URL of the snapshot files, as in `offlineFallback.baseUrl`. */
   snapshotBaseUrl: string;
@@ -55,10 +43,9 @@ export interface FetchOfflineSnapshotOptions {
 }
 
 /**
- * Reads one snapshot file without a live request and returns its parsed JSON. The result is
- * `undefined` when the file is missing, cannot be fetched or parsed, or the URLs do not parse,
- * for example during server-side rendering, where a relative root does not resolve. The type
- * is `unknown`: the caller validates the shape.
+ * Reads one snapshot file without a live request and returns its parsed JSON, which the caller
+ * validates. Returns `undefined` when the file is missing or unreadable, or the URLs do not parse, as
+ * with a relative root during server-side rendering.
  */
 export async function fetchOfflineSnapshot(options: FetchOfflineSnapshotOptions): Promise<unknown> {
   const { snapshotBaseUrl, apiBaseUrl, requestUrl } = options;

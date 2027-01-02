@@ -69,7 +69,6 @@ interface DialogTabsProps {
   onSelect: (tab: TabId) => void;
 }
 
-/** Switches between the params and styles panels, when the indicator has both. */
 function DialogTabs({ tab, onSelect }: DialogTabsProps): React.JSX.Element {
   return (
     <SegmentedControl
@@ -90,15 +89,13 @@ interface ParamsPanelProps {
   onUpdate: (index: number, raw: string) => void;
 }
 
-/** Editable list of the indicator's numeric parameters with range validation. */
 function ParamsPanel({ params, onUpdate }: ParamsPanelProps): React.JSX.Element {
   return (
     <Stack gap="normal" className="param-container">
       {params.map((p, i) => {
         const invalid = paramInvalid(p);
         return (
-          // A valid field keeps the error line's height free, so showing it does not
-          // move the fields below while the visitor types.
+          // Keeps the error line's height free, so showing it does not move the fields below.
           <FormControl key={p.paramName} {...(invalid ? {} : { className: "reserve-validation" })}>
             <FormControl.Label>{p.displayName}</FormControl.Label>
             <TextInput
@@ -138,7 +135,6 @@ interface LabeledSelectProps {
   onChange: (rawValue: string) => void;
 }
 
-/** A labelled Primer `Select` populated from `{ value, name }` options. */
 function LabeledSelect({
   label,
   value,
@@ -173,7 +169,6 @@ interface StyleRowProps {
   onUpdate: (index: number, patch: ResultPatch) => void;
 }
 
-/** Line-type and line-width selects for a result series. */
 function StyleSelects({ result, index, onUpdate }: StyleRowProps): React.JSX.Element {
   return (
     <>
@@ -198,7 +193,6 @@ function StyleSelects({ result, index, onUpdate }: StyleRowProps): React.JSX.Ele
   );
 }
 
-/** Color picker plus the rendered line-style preview for a result series. */
 function StyleColor({ result, index, onUpdate }: StyleRowProps): React.JSX.Element {
   return (
     <>
@@ -215,7 +209,6 @@ function StyleColor({ result, index, onUpdate }: StyleRowProps): React.JSX.Eleme
   );
 }
 
-/** Line-type / width / color controls for a single indicator result series. */
 function StyleRow({ result, index, onUpdate }: StyleRowProps): React.JSX.Element {
   return (
     <section className="style-container">
@@ -237,7 +230,6 @@ interface StylesPanelProps {
   onUpdate: (index: number, patch: ResultPatch) => void;
 }
 
-/** Per-series style controls for the indicator. */
 function StylesPanel({ results, onUpdate }: StylesPanelProps): React.JSX.Element {
   return (
     <Stack gap="spacious">
@@ -255,7 +247,6 @@ interface PickConfigState {
   tab: TabId;
   setTab: (tab: TabId) => void;
   formValid: boolean;
-  /** The form differs from what it opened with. */
   dirty: boolean;
   errorMessage: string | undefined;
   submitting: boolean;
@@ -265,14 +256,12 @@ interface PickConfigState {
   handleSubmit: () => Promise<void>;
 }
 
-/** State + handlers backing the indicator config dialog. */
 function usePickConfig(
   listing: IndicatorListing,
   controller: ChartController,
   onClose: () => void,
   existing?: IndicatorSelection
 ): PickConfigState {
-  // Edit a copy so cancelling leaves the displayed selection untouched.
   const [selection, setSelection] = useState<IndicatorSelection>(() =>
     existing
       ? {
@@ -289,10 +278,8 @@ function usePickConfig(
   const [closeLabel, setCloseLabel] = useState(existing ? "Save" : "Add");
 
   const hasParams = selection.params.length > 0;
-  // Style controls are hidden where they'd be no-ops: candlestick-pattern
-  // markers and candle-rendered results (e.g. Heikin-Ashi) both take their
-  // colors from fixed pattern/theme rules, not per-result settings. The
-  // length guard keeps listings with no results (vacuous `every`) styleable.
+  // Candlestick-pattern and candle-rendered results take their colors from the theme, so style controls
+  // would do nothing. The length guard covers `every` on a listing with no results.
   const candleOnly =
     listing.results.length > 0 && listing.results.every((r) => r.lineType === "candle");
   const showStyles = listing.category !== "candlestick-pattern" && !candleOnly;
@@ -350,11 +337,7 @@ function usePickConfig(
   };
 }
 
-/**
- * Configures an indicator's parameters and line styles, then adds it to the
- * chart, or saves the edits to a displayed one. Closing with unsaved edits asks
- * first, so a stray Escape or backdrop click does not lose them.
- */
+/** Configures an indicator to add, or edits a displayed one. Closing with unsaved edits asks first. */
 export function PickConfigDialog({
   listing,
   controller,

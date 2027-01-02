@@ -2,11 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { calculateOptimalBars, getWindowSize, subscribeResize } from "./windowSize";
 
-/**
- * Vitest tests for the bar-count heuristic (~5px/bar, min 20, max 500), the
- * window-size read, and the debounced/deduplicated resize subscription
- * (`subscribeResize`), driven with fake timers for a deterministic 150ms debounce.
- */
 function setWindowSize(width: number, height: number): void {
   Object.defineProperty(window, "innerWidth", { value: width, configurable: true, writable: true });
   Object.defineProperty(window, "innerHeight", {
@@ -40,7 +35,7 @@ describe("calculateOptimalBars", () => {
   });
 
   it("respects an explicit zero width and clamps to the minimum", () => {
-    // Nullish coalescing (not ||) means an explicit 0 is honoured, then clamped.
+    // `??`, not `||`, so an explicit 0 is used and then clamped.
     expect(calculateOptimalBars(0)).toBe(20);
   });
 });
@@ -82,7 +77,6 @@ describe("subscribeResize", () => {
     window.dispatchEvent(new Event("resize"));
     vi.advanceTimersByTime(150);
 
-    // Same dimensions again — should not emit a second time.
     window.dispatchEvent(new Event("resize"));
     vi.advanceTimersByTime(150);
 

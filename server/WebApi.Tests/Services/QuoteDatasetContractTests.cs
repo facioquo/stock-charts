@@ -1,13 +1,10 @@
 namespace WebApi.Tests.Services;
 
 /// <summary>
-/// Pins the dataset format the edge Worker writes to R2 and <see cref="StoredQuotes"/> reads.
+/// Pins the dataset format the edge Worker writes to R2. Property names are case-sensitive, so
+/// camelCase would give default-valued bars. <c>server/edge/src/quotes.spec.ts</c> asserts the
+/// Worker's side against the same fixture.
 /// </summary>
-/// <remarks>
-/// Property names are case-sensitive here, so a Worker that wrote camelCase would produce
-/// default-valued bars instead of failing. <c>server/edge/src/quotes.spec.ts</c> asserts the
-/// Worker's side against the same fixture, <c>server/quote-dataset.contract.json</c>.
-/// </remarks>
 public class QuoteDatasetContractTests
 {
     [Fact]

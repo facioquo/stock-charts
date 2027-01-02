@@ -16,13 +16,8 @@ function RouteSuspense({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Routes:
- *   ""        -> ChartPage
- *   "settings"-> redirects to "/" (the settings dialog opens from ChartPage)
- *   "*"       -> NotFound
- *
- * RouteError is bundled eagerly so it still renders when a lazy chunk is gone.
- * The pathless child keeps the header on screen; the root entry covers App.
+ * RouteError is bundled eagerly so it still renders when a lazy chunk is gone. The pathless child keeps the
+ * header on screen; the root entry covers App.
  */
 export const routes: RouteObject[] = [
   {

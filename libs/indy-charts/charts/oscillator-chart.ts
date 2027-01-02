@@ -51,11 +51,8 @@ export class OscillatorChart {
   private _legendSelection: IndicatorSelection | undefined;
 
   /**
-   * Underlying Chart.js instance. Exposed read-only — assigning to this field
-   * is a TypeScript error. Read access (theme tweaks, dataset inspection) is
-   * supported. **Do not call `chart.destroy()` directly** — use
-   * {@link OscillatorChart.destroy} so library-level state (threshold dataset
-   * caches, legend annotations) is released alongside the Chart.js teardown.
+   * Underlying Chart.js instance, for reading and theme tweaks. **Do not call `chart.destroy()`**: use
+   * {@link OscillatorChart.destroy}, which also releases the library's own state.
    */
   get chart(): Chart | undefined {
     return this._chart;
@@ -66,21 +63,14 @@ export class OscillatorChart {
     private settings: ChartSettings
   ) {}
 
-  /**
-   * Render an oscillator chart with the given selection and listing config.
-   */
   render(selection: IndicatorSelection, listing: IndicatorListing): void {
     const chartConfig = baseOscillatorConfig(this.settings);
-    // reset stored full threshold datasets for this render
     this.fullThresholdDatasets = [];
 
-    // Add thresholds
     this.configureThresholds(chartConfig, selection, listing);
 
-    // Configure y-axis bounds
     this.configureYAxis(chartConfig, listing);
 
-    // Add selection datasets
     selection.results.forEach((r: IndicatorResult) => {
       chartConfig.data.datasets.push(r.dataset);
     });
@@ -88,11 +78,10 @@ export class OscillatorChart {
     // A width change can re-wrap the series legend.
     if (chartConfig.options) chartConfig.options.onResize = this._onResize;
 
-    // Create chart
     if (this._chart) this._chart.destroy();
     this._chart = new Chart(this.ctx, chartConfig);
 
-    // Add legend (after scales are drawn)
+    // The legend reads the scales, so draw them first.
     this._chart.update("none");
     this.updateLegend(selection);
     this._chart.update("none");
@@ -199,9 +188,8 @@ export class OscillatorChart {
     return widest > 0 ? widest + LEGEND_ENTRY_GAP : 0;
   }
 
-  // Deferred like the overlay's: Chart.js runs onResize before it updates the new layout.
-  // The selection is read when the microtask runs, since a new Chart fires onResize
-  // inside render() before render() lays out the legend of the selection it shows.
+  // Deferred because Chart.js runs onResize before it updates the new layout. The selection is read in the
+  // microtask, since a new Chart fires onResize inside render(), before its own selection is current.
   private readonly _onResize = (): void => {
     if (!this._legendSelection || !this.showsSeriesLegend(this._legendSelection)) return;
     queueMicrotask(() => {
@@ -216,12 +204,10 @@ export class OscillatorChart {
     this.settings = settings;
     if (!this._chart) return;
 
-    // Preserve theme-specific runtime options from render() that must persist
-    // across theme changes (y-axis suggested bounds)
+    // configureYAxis() sets the suggested bounds in render(), so a theme change must carry them over.
     const newOptions = baseOscillatorOptions(settings);
     const existingOptions = this._chart.options;
 
-    // Preserve y-axis suggested bounds (set by configureYAxis during render)
     type SuggestedBounds = { suggestedMin?: number; suggestedMax?: number };
     const existingY = existingOptions.scales?.["y"] as SuggestedBounds | undefined;
     const newY = newOptions.scales?.["y"] as SuggestedBounds | undefined;
@@ -247,7 +233,7 @@ export class OscillatorChart {
     startIndex: number,
     endIndex?: number
   ): void {
-    // Slice threshold datasets (inserted before selection datasets in render)
+    // render() inserts the threshold datasets before the selection's.
     this.fullThresholdDatasets.forEach((fullDataset, i) => {
       if (!this._chart?.data.datasets[i]) return;
       if (Array.isArray(fullDataset.data)) {
@@ -268,9 +254,7 @@ export class OscillatorChart {
       result.dataset.data = [...fullDataset.data.slice(startIndex, endIndex)];
       const ext = result.dataset as ExtendedChartDataset;
 
-      // Chart.js permits Scriptable / scalar forms for these fields on its
-      // base type, so guard at runtime before slicing — the `as number[]` /
-      // `as string[]` casts only quiet the compiler.
+      // Chart.js also allows scalar and scriptable values here; the casts only quiet the compiler.
       if (Array.isArray(fullDataset.pointRotation)) {
         ext.pointRotation = [
           ...(fullDataset.pointRotation as number[]).slice(startIndex, endIndex)
@@ -298,10 +282,7 @@ export class OscillatorChart {
 
     if (!this._chart) return;
 
-    // Two-pass update: first pass applies sliced data and recalculates scale
-    // bounds; second pass renders the legend annotations (which read the fresh
-    // scales from the first pass). Collapsing to one pass would leave
-    // annotation positions stale.
+    // Two passes: the legend annotations read the scale bounds that the first one recalculates.
     this._chart.update("none");
     this.updateLegend(selection);
     this._chart.update("none");
@@ -313,12 +294,7 @@ export class OscillatorChart {
     this._chart.update("resize");
   }
 
-  /**
-   * Tear down this OscillatorChart and its underlying Chart.js instance.
-   * Releases the cached threshold datasets and the Chart.js canvas binding.
-   * Always call this from your component's unmount hook — not
-   * `chart.destroy()`, which leaves library-level state orphaned.
-   */
+  /** Tear down the chart. Call this on unmount, not `chart.destroy()`, which leaves library state behind. */
   destroy(): void {
     if (this._chart) {
       this._chart.destroy();
@@ -339,7 +315,6 @@ export class OscillatorChart {
         if (!firstResult) return;
         const thresholdDataset = createThresholdDataset(threshold, firstResult, index);
         chartConfig.data.datasets.push(thresholdDataset);
-        // store a full (unsliced) copy for later dynamic slicing
         this.fullThresholdDatasets.push(structuredClone(thresholdDataset));
       }
     );

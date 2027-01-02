@@ -13,8 +13,6 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: 1
   TESTINGPLATFORM_TELEMETRY_OPTOUT: 1
 
-# Default to read-only access to repo contents; jobs that need more (e.g.
-# dorny/test-reporter writing check runs) override at the job level.
 permissions:
   contents: read
 
@@ -24,7 +22,7 @@ jobs:
     timeout-minutes: 15
 
     permissions:
-      # dorny/test-reporter writes a check run with the parsed .trx results.
+      # dorny/test-reporter writes a check run.
       contents: read
       checks: write
 
@@ -52,13 +50,8 @@ jobs:
       - name: Check .NET code formatting
         run: dotnet format --severity hidden --verify-no-changes --no-restore
 
-      # Microsoft.Testing.Platform runner (opted in via global.json): the project
-      # goes to `--project`, and everything after `--` is passed to the test
-      # application (the xUnit TRX reporter). Any token `dotnet test` does not
-      # recognize is forwarded to the test application as a filter, which
-      # silently matches zero tests -- hence no bare `-warnAsError` here. The
-      # build step above already enforces warnings-as-errors over these same
-      # projects and configuration, so the tests run against its output.
+      # Pass no other options: `dotnet test` forwards one it does not recognize as a test filter, which
+      # silently matches zero tests.
       - name: Run backend tests
         run: |
           dotnet test --project server/WebApi.Tests/WebApi.Tests.csproj \
@@ -77,9 +70,7 @@ jobs:
           path: server/test-results/*.trx
           reporter: dotnet-trx
 
-  # One root ESLint config and one Prettier run cover every workspace package,
-  # Markdown code fences included. Type-aware rules read the libraries'
-  # declarations, so they build first.
+  # Type-aware rules read the libraries' declarations, so they build first.
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -117,8 +108,7 @@ jobs:
       - name: Lint shell scripts
         run: pnpm run lint:sh
 
-      # Spec files and tooling configs sit outside the library build configs,
-      # so `build` alone never checks them; every package's tsconfig.json does.
+      # Spec files and tooling configs sit outside the library build configs, so `build` never checks them.
       - name: Typecheck
         run: pnpm run typecheck
 
@@ -144,9 +134,7 @@ jobs:
           pnpm --filter @facioquo/chartjs-chart-financial run build
           pnpm --filter @facioquo/indy-charts run build
 
-      # The published interface contract. Structural validity is checked here;
-      # its agreement with the types and the packed files is asserted in
-      # libs/indy-charts/backing-api.spec.ts, which runs with the library tests.
+      # Checks structure only; libs/indy-charts/backing-api.spec.ts checks it against the types.
       - name: Lint the indy-charts OpenAPI spec
         run: pnpm --filter '@facioquo/indy-charts' run lint:openapi
 
@@ -215,21 +203,18 @@ jobs:
           require-lockfile: true
 
       - name: Build libraries
-        # web/ consumes @facioquo/indy-charts via workspace:* and imports from
-        # its dist/, so libs must be built before the web build/test steps.
+        # web/ imports the libraries from their dist/.
         run: |
           pnpm --filter @facioquo/chartjs-chart-financial run build
           pnpm --filter @facioquo/indy-charts run build
 
-      # Coverage here enforces the thresholds in web/vitest.config.ts.
       - name: Run web unit tests with coverage
         run: pnpm --filter @stock-charts/web run test:coverage
 
       - name: Build web app
         run: pnpm --filter @stock-charts/web run build
 
-  # Gated on the library job, whose lint and unit tests catch most breakage in
-  # the code both sites render, before browser minutes start.
+  # Waits for the library job, so browser minutes start only once its tests pass.
   test-e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -249,14 +234,11 @@ jobs:
           require-lockfile: true
 
       - name: Build libraries
-        # React dev server (used by Playwright's webServer config) runs from
-        # source but needs the consumed library dist/ output to exist.
+        # The dev server runs from source but reads the libraries' dist/.
         run: |
           pnpm --filter @facioquo/chartjs-chart-financial run build
           pnpm --filter @facioquo/indy-charts run build
 
-      # Headless runs use only the headless shell, so the full browser build
-      # is not downloaded.
       - name: Install Playwright Chromium
         run: pnpm --filter @stock-charts/playwright-tests exec playwright install --with-deps --only-shell chromium
 

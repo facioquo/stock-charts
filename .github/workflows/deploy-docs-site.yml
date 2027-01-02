@@ -1,6 +1,4 @@
-# Deploys the indy-charts docs site (tests/vitepress) to its Cloudflare Worker.
-# Runs only when the site, or a library it bundles, changes. The lockfile and the
-# root package files are left out: most of their changes don't touch the site.
+# Leaves out the lockfile and the root package files: most of their changes don't touch the site.
 
 name: Deploy docs site
 

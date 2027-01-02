@@ -12,20 +12,15 @@ public record IndicatorResultConfig
     public required string LineType { get; init; }
 
     /// <summary>
-    /// Marks a piecewise-constant level line (e.g. monthly Pivot Points) whose
-    /// value is flat within a window and steps at each window boundary. The
-    /// client renders each window as a separate horizontal segment by hiding the
-    /// boundary riser, rather than drawing a continuous stepped line. Omitted
-    /// from serialization when false to keep the listing snapshot lean.
+    /// Marks a level line, such as monthly Pivot Points, that is flat within a window. The client
+    /// draws a separate segment per window instead of a continuous stepped line.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Segmented { get; init; }
 
     /// <summary>
-    /// Segmentation strategy for segmented series.
-    /// "step" breaks level-step transitions (pivot levels);
-    /// "slope" breaks slope transitions (regression/channel sections).
-    /// Omitted when null.
+    /// Where a segmented line breaks: "step" at a level change (pivots), "slope" at a slope change
+    /// (regression and channel sections).
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SegmentMode { get; init; }

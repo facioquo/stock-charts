@@ -1,5 +1,4 @@
-// Runs ShellCheck over every shell script git tracks or would track, so
-// `pnpm run lint:sh` needs no POSIX `find` and runs the same under cmd.exe.
+// `pnpm run lint:sh` needs no POSIX `find`, so it also runs under cmd.exe.
 import { spawnSync } from "node:child_process";
 
 const listed = spawnSync(

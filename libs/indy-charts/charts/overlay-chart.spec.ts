@@ -18,10 +18,7 @@ interface StubDataset {
   hidden?: boolean;
 }
 
-/**
- * `setPriceVisibility` reaches only into `_chart.data.datasets`, so a stub
- * stands in for a live Chart.js instance and canvas.
- */
+/** `setPriceVisibility` reads only `_chart.data.datasets`, so a stub stands in for a chart and canvas. */
 function withDatasets(datasets: StubDataset[]): {
   overlay: OverlayChart;
   update: ReturnType<typeof vi.fn>;
@@ -42,9 +39,7 @@ function priceAndVolume(): [StubDataset, StubDataset] {
 
 describe("OverlayChart.setPriceVisibility", () => {
   it("hides the raw price candles without touching volume", () => {
-    // A candle-rendered indicator (e.g. Heikin-Ashi) replaces the price candles
-    // because both sit at nearly the same prices. Volume is a separate series
-    // on its own axis and must keep rendering either way.
+    // A candle-rendered indicator replaces the price candles; volume keeps its own axis and stays.
     const datasets = priceAndVolume();
     const { overlay, update } = withDatasets(datasets);
 

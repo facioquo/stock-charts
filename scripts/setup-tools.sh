@@ -1,19 +1,7 @@
 #!/usr/bin/env bash
-#
-# Install the developer tools this repository needs beyond pnpm and its packages:
-#
-#   .NET local tools — from dotnet-tools.json
-#   ShellCheck       — `pnpm run lint:sh`, and actionlint's run: pass
-#   actionlint       — `pnpm run lint:workflows`
-#   Chromium         — the Playwright E2E tests
-#
-# Run it with the `Setup: Developer tools` VS Code task, which installs the Node
-# packages first. Node, pnpm, gh, and Go are the machine's setup, not this script's.
-#
-# Idempotent: a tool already present is left alone, except actionlint, rebuilt
-# each run. Uses winget on Windows (Git Bash), Homebrew on macOS, and apt on
-# Debian/Ubuntu (WSL included). A failed step is reported, the rest continue,
-# and the exit status is then non-zero.
+# Installs the .NET local tools, ShellCheck, actionlint, and Playwright's Chromium. Node.js, pnpm,
+# gh, and Go must already be installed. A failed step is reported, the rest continue, and the exit
+# status is then non-zero.
 
 set -uo pipefail
 
@@ -29,13 +17,12 @@ case "${OS:-} $(uname -s 2>/dev/null || true)" in
   *Windows_NT* | *MINGW* | *MSYS* | *CYGWIN*) is_windows=true ;;
 esac
 
-# Run apt-get with sudo only when needed (root containers often lack sudo)
+# Root containers often lack sudo.
 apt_run() {
   if [[ "$(id -u)" -eq 0 ]]; then apt-get "$@"; else sudo apt-get "$@"; fi
 }
 
-# try_install <brew formula> <apt package> <winget id>
-# An empty name means that manager has no suitable package, so the step fails.
+# Takes a brew formula, an apt package, and a winget id. An empty one means that manager has none.
 apt_updated=false
 try_install() {
   if ${is_windows}; then
@@ -52,7 +39,7 @@ try_install() {
   fi
 }
 
-# install <command> <brew formula> <apt package> <winget id>
+# Takes a command, then try_install's arguments.
 install() {
   if command -v "$1" > /dev/null 2>&1; then
     report_present "$1"
@@ -64,9 +51,7 @@ install() {
   fi
 }
 
-# install_actionlint
-# Built with Go from main, not @latest: released v1.7.12 hangs on a run: script
-# over 64 KiB. It builds on every run, so an existing install is updated.
+# Built from main: released v1.7.12 hangs on a run: script over 64 KiB. Rebuilt each time to update.
 install_actionlint() {
   local go
   go=$(command -v go || true)
@@ -99,7 +84,6 @@ install shellcheck shellcheck shellcheck koalaman.shellcheck
 
 install_actionlint
 
-# The pinned Playwright's headless shell; it skips a browser already present.
 if pnpm --filter @stock-charts/playwright-tests exec playwright install --only-shell chromium > /dev/null; then
   report_install "Playwright Chromium (headless shell)"
 else

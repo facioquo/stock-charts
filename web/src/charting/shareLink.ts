@@ -16,12 +16,9 @@ const MAX_ENTRIES = 50;
 const VERSION = "1";
 
 /**
- * Payload for version 1: one entry per selection, in display order.
- * `[uiid, params, styles]`. Parameters are `[paramName, value]` pairs and
- * styles `[dataName, color, lineType, lineWidth]`, only for results that differ
- * from the listing default. Both are keyed by name rather than position, so a
- * catalog that reorders or adds a parameter or result does not shift a shared
- * link's values.
+ * Version 1 payload: one `[uiid, params, styles]` entry per selection, in display order. Styles are
+ * `[dataName, color, lineType, lineWidth]`, only where they differ from the default. Names, not
+ * positions, key both, so a catalog change does not shift a shared link's values.
  */
 type ParamPair = [string, number];
 type StylePair = [string, string, string, number];
@@ -115,10 +112,8 @@ function decodeEntry(entry: unknown, listings: readonly IndicatorListing[]): Ind
 }
 
 /**
- * Decodes a share parameter into selections. Returns `[]` for an unknown
- * version or an unreadable payload, and skips entries whose indicator is not in
- * the catalog; an out-of-range parameter or an unsupported style falls back to
- * its default. Oversized links, repeated entries, and entries past a cap are dropped.
+ * Decodes a share parameter. Unreadable, oversized, repeated, or unknown entries are dropped, and an
+ * out-of-range parameter or unsupported style falls back to its default.
  */
 export function decodeSelections(
   encoded: string,
@@ -139,7 +134,6 @@ export function decodeSelections(
   }
 }
 
-/** The current page address with the selections encoded into {@link SHARE_PARAM}. */
 export function buildShareUrl(
   selections: readonly IndicatorSelection[],
   listings: readonly IndicatorListing[],

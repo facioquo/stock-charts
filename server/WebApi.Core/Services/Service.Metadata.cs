@@ -6,15 +6,12 @@ public static class Metadata
         => [.. ChartListings(baseUrl).Select(LibraryCatalog.Build).OrderBy(static x => x.Name, StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>
-    /// How the demo charts each library listing. A name, category, chart type, display name, or
-    /// axis bound is set only where the demo differs from the library; <see cref="LibraryCatalog"/>
-    /// supplies the rest.
+    /// How the demo charts each library listing. <see cref="LibraryCatalog"/>
+    /// supplies whatever a listing leaves unset.
     /// </summary>
     /// <param name="baseUrl">The public API origin each listing's endpoint is built on.</param>
-    /// <remarks>Organized alphabetically.</remarks>
     internal static List<ChartListing> ChartListings(string baseUrl)
         => [
-            // Accumulation Distribution Line (ADL)
             new() {
                 Uiid = "ADL",
                 LegendTemplate = "ADL",
@@ -29,7 +26,6 @@ public static class Metadata
                 ]
             },
 
-            // Arnaud Legoux Moving Average (ALMA)
             new ChartListing {
                 Uiid = "ALMA",
                 LegendTemplate = "ALMA([P1],[P2],[P3])",
@@ -44,7 +40,6 @@ public static class Metadata
                 ]
             },
 
-            // Aroon Up/Down
             new ChartListing {
                 Uiid = "AROON UP/DOWN",
                 LegendTemplate = "AROON([P1]) Up/Down",
@@ -85,7 +80,6 @@ public static class Metadata
                 ]
             },
 
-            // Aroon Oscillator
             new ChartListing {
                 Name = "Aroon Oscillator",
                 Uiid = "AROON OSC",
@@ -111,7 +105,6 @@ public static class Metadata
                 ]
             },
 
-            // ATR Trailing Stop (Close offset)
             new ChartListing {
                 Name = "ATR Trailing Stop (Close offset)",
                 Uiid = "ATR-STOP-CLOSE",
@@ -136,7 +129,6 @@ public static class Metadata
                 ]
             },
 
-            // ATR Trailing Stop (High/Low offset)
             new ChartListing {
                 Name = "ATR Trailing Stop (High/Low offset)",
                 Uiid = "ATR-STOP-HL",
@@ -161,7 +153,6 @@ public static class Metadata
                 ]
             },
 
-            // Average Directional Index (ADX)
             new ChartListing {
                 Uiid = "ADX",
                 LegendTemplate = "ADX([P1])",
@@ -210,7 +201,6 @@ public static class Metadata
                 ]
             },
 
-            // Average True Range
             new ChartListing {
                 Uiid = "ATR",
                 LegendTemplate = "ATR([P1])",
@@ -225,7 +215,6 @@ public static class Metadata
                 ]
             },
 
-            // Average True Range Percent
             new ChartListing {
                 Name = "Average True Range (ATR) Percent",
                 Uiid = "ATRP",
@@ -241,7 +230,6 @@ public static class Metadata
                 ]
             },
 
-            // Awesome Oscillator
             new ChartListing {
                 Uiid = "AO",
                 LegendTemplate = "AO([P1],[P2])",
@@ -266,7 +254,6 @@ public static class Metadata
                 ]
             },
 
-            // Balance of Power (BOP)
             new ChartListing {
                 Uiid = "BOP",
                 LegendTemplate = "BOP([P1])",
@@ -291,7 +278,6 @@ public static class Metadata
                 ]
             },
 
-            // Beta
             new ChartListing {
                 Uiid = "BETA",
                 LegendTemplate = "BETA([P1])",
@@ -328,7 +314,6 @@ public static class Metadata
                 ]
             },
 
-            // Bollinger Bands
             new ChartListing {
                 Uiid = "BB",
                 LegendTemplate = "BB([P1],[P2])",
@@ -364,7 +349,6 @@ public static class Metadata
                 ]
             },
 
-            // Bollinger Bands %B
             new ChartListing {
                 Name = "Bollinger Bands® %B",
                 Uiid = "BB-PCTB",
@@ -406,7 +390,6 @@ public static class Metadata
                 ]
             },
 
-            // Chaikin Money Flow
             new ChartListing {
                 Uiid = "CMF",
                 LegendTemplate = "CMF([P1])",
@@ -431,7 +414,6 @@ public static class Metadata
                 ]
             },
 
-            // Chaikin Oscillator
             new ChartListing {
                 Uiid = "CHAIKIN",
                 LegendTemplate = "CHAIKIN([P1],[P2])",
@@ -456,7 +438,6 @@ public static class Metadata
                 ]
             },
 
-            // Chande Momentum Oscillator
             new ChartListing {
                 Uiid = "CMO",
                 LegendTemplate = "CMO([P1])",
@@ -471,7 +452,6 @@ public static class Metadata
                 ]
             },
 
-            // Chandelier Exit (long)
             new ChartListing {
                 Name = "Chandelier Exit (long)",
                 Uiid = "CHEXIT-LONG",
@@ -487,7 +467,6 @@ public static class Metadata
                 ]
             },
 
-            // Chandelier Exit (short)
             new ChartListing {
                 Name = "Chandelier Exit (short)",
                 Uiid = "CHEXIT-SHORT",
@@ -503,15 +482,11 @@ public static class Metadata
                 ]
             },
 
-            // Choppiness Index
             new ChartListing {
                 Uiid = "CHOP",
                 LegendTemplate = "CHOP([P1])",
                 Endpoint = $"{baseUrl}/CHOP/",
                 ChartConfig = new ChartConfig {
-                    //MinimumYAxis = 0,
-                    //MaximumYAxis = 100,
-
                     Thresholds =
                     [
                         new() {
@@ -546,7 +521,6 @@ public static class Metadata
                 ]
             },
 
-            // Commodity Channel Index
             new ChartListing {
                 Uiid = "CCI",
                 LegendTemplate = "CCI([P1])",
@@ -592,7 +566,6 @@ public static class Metadata
                 ]
             },
 
-            // ConnorsRSI
             new ChartListing {
                 Uiid = "CRSI",
                 LegendTemplate = "CRSI([P1],[P2],[P3])",
@@ -632,9 +605,7 @@ public static class Metadata
                 ]
             },
 
-            // Correlation Coefficient
-            // Correlation (-1 to 1) and R² (0 to 1) are both dimensionless, so
-            // sharing one y-axis does not mislead.
+            // Correlation (-1 to 1) and R² (0 to 1) have no units, so they can share a y-axis.
             new ChartListing {
                 Name = "Correlation (vs SPY)",
                 Uiid = "CORRELATION",
@@ -667,7 +638,6 @@ public static class Metadata
                 ]
             },
 
-            // Detrended Price Oscillator (DPO)
             new ChartListing {
                 Uiid = "DPO",
                 LegendTemplate = "DPO([P1])",
@@ -692,7 +662,6 @@ public static class Metadata
                 ]
             },
 
-            // Doji
             new ChartListing {
                 Uiid = "DOJI",
                 LegendTemplate = "DOJI([P1]%)",
@@ -710,7 +679,6 @@ public static class Metadata
                 ]
             },
 
-            // Dominant Cycle Period (HT Trendline)
             new ChartListing {
                 Name = "Dominant Cycle Periods",
                 Uiid = "DCPERIOD",
@@ -730,7 +698,6 @@ public static class Metadata
                 ]
             },
 
-            // Donchian Channels
             new ChartListing {
                 Uiid = "DONCHIAN",
                 LegendTemplate = "DONCHIAN([P1])",
@@ -739,7 +706,6 @@ public static class Metadata
                 Results = MetadataHelpers.GetPriceBandResults("DONCHIAN", ChartColors.StandardOrange)
             },
 
-            // Double Exponential Moving Average (DEMA)
             new ChartListing {
                 Uiid = "DEMA",
                 LegendTemplate = "DEMA([P1])",
@@ -754,7 +720,6 @@ public static class Metadata
                 ]
             },
 
-            // Dynamic, McGinley
             new ChartListing {
                 Uiid = "DYN",
                 LegendTemplate = "DYNAMIC([P1])",
@@ -769,7 +734,6 @@ public static class Metadata
                 ]
             },
 
-            // Elder-ray
             new ChartListing {
                 Uiid = "ELDER-RAY",
                 LegendTemplate = "ELDER-RAY([P1])",
@@ -792,7 +756,6 @@ public static class Metadata
                 ]
             },
 
-            // Endpoint Moving Average
             new ChartListing {
                 Uiid = "EPMA",
                 LegendTemplate = "EPMA([P1])",
@@ -807,7 +770,6 @@ public static class Metadata
                 ]
             },
 
-            // Exponential Moving Average
             new ChartListing {
                 Uiid = "EMA",
                 LegendTemplate = "EMA([P1])",
@@ -822,7 +784,6 @@ public static class Metadata
                 ]
             },
 
-            // Fisher Transform
             new ChartListing {
                 Uiid = "FISHER",
                 LegendTemplate = "FISHER([P1])",
@@ -843,7 +804,6 @@ public static class Metadata
                 ]
             },
 
-            // Force Index
             new ChartListing {
                 Uiid = "FORCE",
                 LegendTemplate = "FORCE([P1])",
@@ -868,7 +828,6 @@ public static class Metadata
                 ]
             },
 
-            // Fractal (Williams)
             new ChartListing {
                 Uiid = "FRACTAL",
                 LegendTemplate = "FRACTAL([P1])",
@@ -891,7 +850,6 @@ public static class Metadata
                 ]
             },
 
-            // Fractal Chaos Bands (FCB)
             new ChartListing {
                 Uiid = "FCB",
                 LegendTemplate = "FCB([P1])",
@@ -913,7 +871,6 @@ public static class Metadata
                 ]
             },
 
-            // Gator Oscillator (derived from Williams Alligator)
             new ChartListing {
                 Uiid = "GATOR",
                 LegendTemplate = "GATOR",
@@ -936,21 +893,16 @@ public static class Metadata
                 ]
             },
 
-            // Heikin-Ashi
             new ChartListing {
                 Uiid = "HEIKIN-ASHI",
                 LegendTemplate = "HEIKIN-ASHI",
                 Endpoint = $"{baseUrl}/HEIKIN-ASHI/",
-                // Overlay that REPLACES the raw price candles: the client
-                // hides the main price dataset while a candle-rendered overlay
-                // is displayed (both series sit at nearly the same prices, so
-                // drawing them together occludes each other) and restores it
-                // when the selection is removed.
+                // The client hides the price candles while a candle overlay shows: the two sit at nearly the
+                // same prices and would cover each other.
                 Results = [
                     new() {
                         TooltipTemplate = "HEIKIN-ASHI",
-                        // LineType "candle" reads open/high/low/close from each
-                        // row; dataName anchors tooltips and result identity.
+                        // The "candle" line type reads open, high, low, and close from each row.
                         DataName = "close",
                         LineType = "candle",
                         DefaultColor = ChartColors.StandardBlue
@@ -958,7 +910,6 @@ public static class Metadata
                 ]
             },
 
-            // Hilbert Transform Instantaneous Trendline
             new ChartListing {
                 Uiid = "HT Trendline",
                 LegendTemplate = "HT TRENDLINE",
@@ -979,7 +930,6 @@ public static class Metadata
                 ]
             },
 
-            // Hull Moving Average (HMA)
             new ChartListing {
                 Uiid = "HMA",
                 LegendTemplate = "HMA([P1])",
@@ -994,7 +944,6 @@ public static class Metadata
                 ]
             },
 
-            // Hurst Exponent
             new ChartListing {
                 Uiid = "HURST",
                 LegendTemplate = "HURST([P1])",
@@ -1022,7 +971,6 @@ public static class Metadata
                 ]
             },
 
-            // Ichimoku Cloud
             new ChartListing {
                 Uiid = "ICHIMOKU",
                 LegendTemplate = "ICHIMOKU([P1],[P2],[P3])",
@@ -1072,7 +1020,6 @@ public static class Metadata
                 ]
             },
 
-            // Kaufman Adaptive Moving Average (KAMA)
             new ChartListing {
                 Uiid = "KAMA",
                 LegendTemplate = "KAMA([P1],[P2],[P3])",
@@ -1087,7 +1034,6 @@ public static class Metadata
                 ]
             },
 
-            // Keltner Channels
             new ChartListing {
                 Uiid = "KELTNER",
                 LegendTemplate = "KELTNER([P1],[P2],[P3])",
@@ -1096,7 +1042,6 @@ public static class Metadata
                 Results = MetadataHelpers.GetPriceBandResults("KELTNER", ChartColors.StandardOrange)
             },
 
-            // Klinger Volume Oscillator (KVO)
             new ChartListing {
                 Uiid = "KVO",
                 LegendTemplate = "KVO([P1],[P2],[P3])",
@@ -1127,7 +1072,6 @@ public static class Metadata
                 ]
             },
 
-            // Linear Regression
             new ChartListing {
                 Name = "Linear Regression",
                 Uiid = "LINEAR",
@@ -1143,7 +1087,6 @@ public static class Metadata
                 ]
             },
 
-            // Marubozu
             new ChartListing {
                 Uiid = "MARUBOZU",
                 LegendTemplate = "MARUBOZU([P1]%)",
@@ -1161,7 +1104,6 @@ public static class Metadata
                 ]
             },
 
-            // MESA Adaptive Moving Average (MAMA)
             new ChartListing {
                 Uiid = "MAMA",
                 LegendTemplate = "MAMA([P1],[P2])",
@@ -1182,7 +1124,6 @@ public static class Metadata
                 ]
             },
 
-            // Money Flow Index
             new ChartListing {
                 Uiid = "MFI",
                 LegendTemplate = "MFI([P1])",
@@ -1222,7 +1163,6 @@ public static class Metadata
                 ]
             },
 
-            // Moving Average Convergence/Divergence
             new ChartListing {
                 Uiid = "MACD",
                 LegendTemplate = "MACD([P1],[P2],[P3])",
@@ -1259,7 +1199,6 @@ public static class Metadata
                 ]
             },
 
-            // Moving Average Envelopes
             new ChartListing {
                 Uiid = "MA-ENV",
                 LegendTemplate = "MA-ENV([P1],[P2]%)",
@@ -1295,7 +1234,6 @@ public static class Metadata
                 ]
             },
 
-            // On-Balance Volume (OBV)
             new ChartListing {
                 Uiid = "OBV",
                 LegendTemplate = "OBV",
@@ -1310,7 +1248,6 @@ public static class Metadata
                 ]
             },
 
-            // Parabolic SAR
             new ChartListing {
                 Uiid = "PSAR",
                 LegendTemplate = "PSAR([P1],[P2])",
@@ -1327,7 +1264,6 @@ public static class Metadata
                 ]
             },
 
-            // Percentage Volume Oscillator (PVO)
             new ChartListing {
                 Uiid = "PVO",
                 LegendTemplate = "PVO([P1],[P2],[P3])",
@@ -1364,7 +1300,6 @@ public static class Metadata
                 ]
             },
 
-            // Pivot Points (monthly window)
             new ChartListing {
                 Name = "Pivot Points (month)",
                 Uiid = "PIVOT-POINTS",
@@ -1438,7 +1373,6 @@ public static class Metadata
                 ]
             },
 
-            // Pivots
             new ChartListing {
                 Uiid = "PIVOTS",
                 LegendTemplate = "PIVOTS([P1],[P2],[P3])",
@@ -1474,7 +1408,6 @@ public static class Metadata
                 ]
             },
 
-            // Price Momentum Oscillator (PMO)
             new ChartListing {
                 Uiid = "PMO",
                 LegendTemplate = "PMO([P1],[P2],[P3])",
@@ -1505,10 +1438,7 @@ public static class Metadata
                 ]
             },
 
-            // Price Relative Strength (PRS)
-            // Charts prsPercent, not the raw prs ratio: percent change over the
-            // lookback is comparable across time, where the ratio's level
-            // depends on the two securities' absolute prices.
+            // Charts the percent change, not the raw ratio, whose level depends on both securities' prices.
             new ChartListing {
                 Name = "Price Relative Strength (vs SPY)",
                 Uiid = "PRS",
@@ -1535,7 +1465,6 @@ public static class Metadata
                 ]
             },
 
-            // Bar transform: Median Price (HL2)
             new ChartListing {
                 Name = "Median Price (HL2)",
                 Uiid = "HL2",
@@ -1552,7 +1481,6 @@ public static class Metadata
                 ]
             },
 
-            // Bar transform: Typical Price (HLC3)
             new ChartListing {
                 Name = "Typical Price (HLC3)",
                 Uiid = "HLC3",
@@ -1569,7 +1497,6 @@ public static class Metadata
                 ]
             },
 
-            // Bar transform: Open-Close Average (OC2)
             new ChartListing {
                 Name = "Open-Close Average (OC2)",
                 Uiid = "OC2",
@@ -1586,7 +1513,6 @@ public static class Metadata
                 ]
             },
 
-            // Bar transform: Open-High-Low Average (OHL3)
             new ChartListing {
                 Name = "Open-High-Low Average (OHL3)",
                 Uiid = "OHL3",
@@ -1603,7 +1529,6 @@ public static class Metadata
                 ]
             },
 
-            // Bar transform: Average Price (OHLC4)
             new ChartListing {
                 Name = "Average Price (OHLC4)",
                 Uiid = "OHLC4",
@@ -1620,7 +1545,6 @@ public static class Metadata
                 ]
             },
 
-            // Rate of Change
             new ChartListing {
                 Uiid = "ROC",
                 LegendTemplate = "ROC([P1])",
@@ -1635,7 +1559,6 @@ public static class Metadata
                 ]
             },
 
-            // Rate of Change with Bands
             new ChartListing {
                 Uiid = "ROCWB",
                 LegendTemplate = "ROCWB([P1],[P2],[P3])",
@@ -1678,7 +1601,6 @@ public static class Metadata
                 ]
             },
 
-            // Relative Strength Index
             new ChartListing {
                 Uiid = "RSI",
                 LegendTemplate = "RSI([P1])",
@@ -1718,7 +1640,6 @@ public static class Metadata
                 ]
             },
 
-            // Rolling Pivot Points
             new ChartListing {
                 Uiid = "ROLLING-PIVOTS",
                 LegendTemplate = "ROLLING PIVOTS([P1],[P2])",
@@ -1777,7 +1698,6 @@ public static class Metadata
                 ]
             },
 
-            // Schaff Trend Cycle (STC)
             new ChartListing {
                 Uiid = "STC",
                 LegendTemplate = "STC([P1],[P2],[P3])",
@@ -1820,7 +1740,6 @@ public static class Metadata
                 ]
             },
 
-            // Simple Moving Average
             new ChartListing {
                 Uiid = "SMA",
                 LegendTemplate = "SMA([P1])",
@@ -1835,11 +1754,8 @@ public static class Metadata
                 ]
             },
 
-            // SMA Analysis — one listing per error metric. MAD (dollars),
-            // MSE (dollars²), and MAPE (fraction) have incompatible units, so
-            // charting them together flattens the smaller series into
-            // unreadable lines (#475). All three share the SMA-ANALYSIS
-            // endpoint and select a single metric from its response.
+            // One listing per error metric: MAD (dollars), MSE (dollars²), and MAPE (fraction) would flatten
+            // each other on a shared axis.
             new ChartListing {
                 Name = "SMA Error Analysis (MAD)",
                 Uiid = "SMA-MAD",
@@ -1885,7 +1801,6 @@ public static class Metadata
                 ]
             },
 
-            // Slope
             new ChartListing {
                 Uiid = "SLOPE",
                 LegendTemplate = "SLOPE([P1])",
@@ -1900,7 +1815,6 @@ public static class Metadata
                 ]
             },
 
-            // Smoothed Moving Average (SMMA)
             new ChartListing {
                 Uiid = "SMMA",
                 LegendTemplate = "SMMA([P1])",
@@ -1915,7 +1829,6 @@ public static class Metadata
                 ]
             },
 
-            // Standard Deviation (absolute)
             new ChartListing {
                 Name = "Standard Deviation (absolute)",
                 Uiid = "STDEV",
@@ -1931,7 +1844,6 @@ public static class Metadata
                 ]
             },
 
-            // Standard Deviation (z-score)
             new ChartListing {
                 Name = "Standard Deviation (Z-Score)",
                 Uiid = "STDEV-ZSCORE",
@@ -1947,7 +1859,6 @@ public static class Metadata
                 ]
             },
 
-            // Standard Deviation Channels
             new ChartListing {
                 Uiid = "STDEV-CH",
                 LegendTemplate = "STDEV-CH([P1],[P2])",
@@ -1989,7 +1900,6 @@ public static class Metadata
                 ]
             },
 
-            // STARC Bands
             new ChartListing {
                 Uiid = "STARC",
                 LegendTemplate = "STARC([P1],[P2],[P3])",
@@ -1998,7 +1908,6 @@ public static class Metadata
                 Results = MetadataHelpers.GetPriceBandResults("STARC", ChartColors.StandardOrange)
             },
 
-            // Stochastic Momentum Index
             new ChartListing {
                 Uiid = "SMI",
                 LegendTemplate = "SMI([P1],[P2],[P3],[P4])",
@@ -2044,7 +1953,6 @@ public static class Metadata
                 ]
             },
 
-            // Stochastic Oscillator
             new ChartListing {
                 Uiid = "STO",
                 LegendTemplate = "STOCH %K([P1]) %D([P2])",
@@ -2093,7 +2001,6 @@ public static class Metadata
                 ]
             },
 
-            // Stochastic RSI
             new ChartListing {
                 Uiid = "STOCHRSI",
                 LegendTemplate = "STOCH-RSI ([P1],[P2],[P3],[P4])",
@@ -2139,7 +2046,6 @@ public static class Metadata
                 ]
             },
 
-            // SuperTrend
             new ChartListing {
                 Uiid = "SUPERTREND",
                 LegendTemplate = "SUPERTREND([P1],[P2])",
@@ -2168,7 +2074,6 @@ public static class Metadata
                 ]
             },
 
-            // Tillson T3 Moving Average
             new ChartListing {
                 Uiid = "T3",
                 LegendTemplate = "T3([P1],[P2])",
@@ -2183,7 +2088,6 @@ public static class Metadata
                 ]
             },
 
-            // Triple Exponential Moving Average (TEMA)
             new ChartListing {
                 Uiid = "TEMA",
                 LegendTemplate = "TEMA([P1])",
@@ -2198,7 +2102,6 @@ public static class Metadata
                 ]
             },
 
-            // TRIX Oscillator
             new ChartListing {
                 Uiid = "TRIX",
                 LegendTemplate = "TRIX([P1])",
@@ -2223,7 +2126,6 @@ public static class Metadata
                 ]
             },
 
-            // True Range
             new ChartListing {
                 Uiid = "TR",
                 LegendTemplate = "TR",
@@ -2238,7 +2140,6 @@ public static class Metadata
                 ]
             },
 
-            // True Strength Index (TSI)
             new ChartListing {
                 Uiid = "TSI",
                 LegendTemplate = "TSI([P1],[P2],[P3])",
@@ -2284,7 +2185,6 @@ public static class Metadata
                 ]
             },
 
-            // Ulcer Index
             new ChartListing {
                 Uiid = "ULCER",
                 LegendTemplate = "ULCER([P1])",
@@ -2299,7 +2199,6 @@ public static class Metadata
                 ]
             },
 
-            // Ultimate Oscillator
             new ChartListing {
                 Uiid = "ULTIMATE",
                 LegendTemplate = "ULTIMATE([P1],[P2],[P3])",
@@ -2339,7 +2238,6 @@ public static class Metadata
                 ]
             },
 
-            // Volatility Stop
             new ChartListing {
                 Uiid = "VOL-STOP",
                 LegendTemplate = "VOL-STOP([P1],[P2])",
@@ -2363,9 +2261,7 @@ public static class Metadata
                 ]
             },
 
-            // VWAP anchored to the first visible bar, not reset per session.
-            // The modifier names the anchor so a future session variant can be
-            // "VWAP (session)" beside it (#491)
+            // The name says the anchor is the first visible bar, not each session's start.
             new ChartListing {
                 Name = "Volume Weighted Average Price (visible range)",
                 Uiid = "VWAP",
@@ -2382,7 +2278,6 @@ public static class Metadata
                 ]
             },
 
-            // Volume Weighted Moving Average (VWMA)
             new ChartListing {
                 Uiid = "VWMA",
                 LegendTemplate = "VWMA([P1])",
@@ -2397,7 +2292,6 @@ public static class Metadata
                 ]
             },
 
-            // Vortex Indicator
             new ChartListing {
                 Uiid = "VORTEX",
                 LegendTemplate = "VORTEX([P1])",
@@ -2418,7 +2312,6 @@ public static class Metadata
                 ]
             },
 
-            // Weighted Moving Average (WMA)
             new ChartListing {
                 Uiid = "WMA",
                 LegendTemplate = "WMA([P1])",
@@ -2433,7 +2326,6 @@ public static class Metadata
                 ]
             },
 
-            // Williams %R
             new ChartListing {
                 Uiid = "WILLIAMSR",
                 LegendTemplate = "Williams %R([P1])",
@@ -2473,7 +2365,6 @@ public static class Metadata
                 ]
             },
 
-            // Williams Alligator
             new ChartListing {
                 Uiid = "ALLIGATOR",
                 LegendTemplate = "ALLIGATOR([P1],[P2],[P3],[P4],[P5],[P6])",
@@ -2500,7 +2391,6 @@ public static class Metadata
                 ]
             },
 
-            // Zig Zag (close)
             new ChartListing {
                 Name = "Zig Zag (close)",
                 Uiid = "ZIGZAG-CL",
@@ -2528,7 +2418,6 @@ public static class Metadata
                 ]
             },
 
-            // Zig Zag (high/low)
             new ChartListing {
                 Name = "Zig Zag (high/low)",
                 Uiid = "ZIGZAG-HL",

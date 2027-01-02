@@ -1,7 +1,5 @@
 {
   "$schema": "vscode://schemas/settings/default",
-  // ==============================
-  // LANGUAGES
   "[css]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
     "editor.formatOnSave": false,
@@ -49,8 +47,6 @@
     "editor.defaultFormatter": "esbenp.prettier-vscode",
     "editor.formatOnSave": false
   },
-  // ==============================
-  // LINTERS
   "eslint.workingDirectories": ["client"],
   "eslint.validate": ["javascript", "typescript", "html"],
   "eslint.enable": true,
@@ -58,8 +54,6 @@
   "prettier.requireConfig": true,
   "prettier.useEditorConfig": true,
   "prettier.resolveGlobalModules": true,
-  // ==============================
-  // IDE BEHAVIOR
   "debug.internalConsoleOptions": "neverOpen",
   "dotnet.defaultSolution": "Charts.slnx",
   "problems.showCurrentInStatus": true,

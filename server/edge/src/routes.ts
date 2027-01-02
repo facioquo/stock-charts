@@ -1,26 +1,11 @@
-/**
- * Paths the Worker answers.
- *
- * Anything else is refused at the edge, so vulnerability scanners and stray
- * crawlers probing paths like `/wp-login.php` or `/.env` never
- * run the API.
- */
+/** Anything else is refused at the edge, so scanners probing paths like `/.env` never run the API. */
 
-/** The API's fixed routes, matched without regard to case as the API does. */
 const FIXED_ROUTES = new Set(["", "quotes", "indicators", "indicators/batch"]);
 
-/**
- * Indicator routes: the catalog's uppercase ids, such as `EMA` or
- * `ATR-STOP-CLOSE`. Matched by shape rather than by list so a new indicator
- * needs no change here; scanner paths are lowercase and fail it.
- */
+/** Matched by shape, so a new indicator needs no change here. Scanner paths are lowercase. */
 const INDICATOR_ROUTE = /^[A-Z][A-Z0-9-]*$/;
 
-/**
- * True when `pathname` names a route the API serves. A trailing slash is
- * allowed, and the path is percent-decoded first because the API decodes it
- * before routing.
- */
+/** Decodes the path first because the API does. */
 export function isApiRoute(pathname: string): boolean {
   let decoded: string;
 
@@ -36,20 +21,11 @@ export function isApiRoute(pathname: string): boolean {
   );
 }
 
-/**
- * Keeps crawlers off the API host. The API serves data for charts, not pages,
- * and every crawler fetch that misses the cache would cost compute time.
- */
+/** Every crawler fetch that misses the cache costs compute time. */
 export const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
 
-/**
- * The API's root health message, answered without running the API: uptime
- * monitors poll `/`. It reports that the Worker is up.
- */
+/** Answered without running the API, because uptime monitors poll `/`. */
 export const HEALTH_TEXT = "API is functioning nominally.";
 
-/**
- * The most selections one batch request may carry. Asserted against
- * `server/batch.contract.json`, which the API and both clients check too.
- */
+/** Asserted against `server/batch.contract.json`, which the API and both clients check too. */
 export const MAX_BATCH_SELECTIONS = 20;

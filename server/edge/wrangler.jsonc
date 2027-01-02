@@ -4,19 +4,15 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-08-01",
   "compatibility_flags": ["nodejs_compat"],
-  // Single canonical host: the custom domain below is the only public entry.
-  // The workers.dev alias stays off so the response cache (keyed by URL) and
-  // consumer configs never split across two hostnames.
+  // One public host, so the response cache, keyed by URL, never splits across two.
   "workers_dev": false,
-  // Custom domain on the stockindicators.dev zone (same account): deploy
-  // auto-creates the DNS record and certificate — no manual DNS step.
   "routes": [{ "pattern": "charts-api.stockindicators.dev", "custom_domain": true }],
 
   "observability": {
     "enabled": true
   },
 
-  // The .NET assemblies in dotnet/, which the runtime reads as data.
+  // The .NET assemblies, which the runtime reads as data.
   "rules": [{ "type": "Data", "globs": ["**/*.bin"], "fallthrough": true }],
 
   "migrations": [
@@ -30,14 +26,8 @@
     }
   ],
 
-  // Per-IP abuse damper for the cache-miss path only: cached serves cost
-  // nothing, but every miss costs compute time, and unique query strings
-  // bypass the cache at will. 120 misses/min is far above any real
-  // chart page (~10 on first load) and starves cache-busting scrapers.
-  // Counting is per-Cloudflare-location and eventually consistent — this is
-  // an abuse damper, not an accounting system. The Workers binding is used
-  // instead of a zone WAF rule because the zone's Free plan cannot scope
-  // rules to this hostname.
+  // An abuse damper, counted per Cloudflare location. A chart page's first load makes ~10 uncached
+  // requests. The zone's Free plan cannot scope a WAF rate rule to this hostname.
   "ratelimits": [
     {
       "name": "RATE_LIMITER",
@@ -46,10 +36,7 @@
     }
   ],
 
-  // Quote datasets written by the scheduled refresh and read back when a
-  // response is computed. Computed
-  // responses shared across locations live under `responses/` (see
-  // src/shared-cache.ts); a bucket lifecycle rule expires them.
+  // Holds the quote datasets, and shared responses under `responses/`, which a lifecycle rule expires.
   "r2_buckets": [
     {
       "binding": "QUOTES",
@@ -57,56 +44,27 @@
     }
   ],
 
-  // Shared response cache keys start with the version id, so a deploy does not
-  // read entries from the previous version.
+  // Scopes shared response cache keys to the deployed version.
   "version_metadata": {
     "binding": "CF_VERSION_METADATA"
   },
 
-  // Daily bars do not justify per-minute polling. Cron runs in UTC only, so the
-  // window is wide enough for both offsets: 13:00-23:55 UTC is 09:00-19:55 EDT
-  // (UTC-4) and 08:00-18:55 EST (UTC-5). Both cover the 16:00 ET close plus
-  // the feed delay, so the final daily bar lands in either season.
-  // Weekdays are named, not numbered: Cloudflare counts 1 = Sunday, so the
-  // common `1-5` would mean Sunday-Thursday and skip Fridays.
-  // src/schedule.spec.ts checks this for every weekday of the year.
+  // UTC. 13:00-23:55 covers the 16:00 New York close plus the feed delay in both seasons.
+  // Cloudflare counts weekdays from 1 = Sunday, so `1-5` would skip Fridays.
   "triggers": {
     "crons": ["*/5 13-23 * * MON-FRI"]
   },
 
   "vars": {
-    // Origins allowed to call the API cross-site. The Worker answers preflight
-    // and writes Access-Control-* itself.
-    //
-    // Three kinds of entry, in order below:
-    //   1. Production custom domains.
-    //   2. Pages project default domains (`<project>.pages.dev`), which serve
-    //      the production branch. Cloudflare assigns these and may append a
-    //      suffix on name collision — hence `stock-indicators-dotnet-76p`.
-    //   3. `*.` wildcards for Cloudflare Pages preview deployments. Preview
-    //      hostnames are generated per branch and per deployment
-    //      (`<branch-slug>.<project>.pages.dev`, `<hash>.<project>.pages.dev`)
-    //      and change constantly, so they can only be matched by suffix — a
-    //      literal entry would be stale by the next push. The project apex is
-    //      the stable part. Without these, every chart on a PR preview fails
-    //      its fetch on CORS (facioquo/stock-indicators-dotnet#2183).
-    //
-    // The wildcard is deliberately anchored to each project rather than a
-    // blanket `https://*.pages.dev`, which would open the API to any site
-    // hosted on Cloudflare Pages. `resolveAllowedOrigin` never matches a `*.`
-    // entry against its own bare apex, so both forms are listed.
-    //
-    // `*.facioquo.workers.dev` covers the docs site's Worker previews. The
-    // account owns that whole subdomain, so no other party can publish under it.
+    // `*.` matches preview hosts, which change with every push, but not the bare domain, so both forms
+    // are listed. Each wildcard stays within one project or account: `https://*.pages.dev` would admit
+    // any site on Cloudflare Pages.
     "ALLOWED_ORIGINS": "https://charts.stockindicators.dev,https://dotnet.stockindicators.dev,https://indy-charts.stockindicators.dev,https://stock-charts.pages.dev,https://stock-indicators-dotnet-76p.pages.dev,https://*.stock-charts.pages.dev,https://*.stock-indicators-dotnet-76p.pages.dev,https://*.facioquo.workers.dev",
-    // The deployed Worker's own origin, which the /indicators catalog's
-    // endpoint URLs start with.
+    // The `/indicators` catalog's endpoint URLs start with this.
     "PUBLIC_BASE_URL": "https://charts-api.stockindicators.dev",
     "QUOTE_SYMBOLS": "SPY,QQQ",
     "QUOTE_HISTORY_DAYS": "800"
   }
 
-  // Secrets (set once, never in CI):
-  //   pnpm --filter @stock-charts/edge exec wrangler secret put ALPACA_KEY
-  //   pnpm --filter @stock-charts/edge exec wrangler secret put ALPACA_SECRET
+  // Secrets, set once with `wrangler secret put`: ALPACA_KEY, ALPACA_SECRET
 }

@@ -5,13 +5,10 @@ import { setupIndyChartsForVue } from "@facioquo/indy-charts/vue";
 
 import "./custom.css";
 
-// Cloudflare Worker that serves the indicator API (see server/edge).
 // Keep in sync with PROD_API_URL in web/src/config/env.ts.
 const PROD_API_URL = "https://charts-api.stockindicators.dev";
 const LOCAL_API_URL = "http://localhost:8787";
-// VITE_API_URL is for local development only; production always uses the live API
-// (guards against a stray value in the build environment). Dev defaults to
-// the local Worker so `pnpm dev` works without setting VITE_API_URL.
+// Production ignores VITE_API_URL, which guards against a stray value in the build environment.
 const apiUrl = import.meta.env.DEV ? (import.meta.env.VITE_API_URL ?? LOCAL_API_URL) : PROD_API_URL;
 
 export default {

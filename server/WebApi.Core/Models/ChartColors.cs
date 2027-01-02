@@ -2,7 +2,7 @@ namespace WebApi.Models;
 
 public static class ChartColors
 {
-    // Material Design (M2) color palettes
+    // Material Design (M2) palettes
     public static readonly string StandardRed = "#DD2C00";                 // deep orange A700
     public static readonly string StandardOrange = "#EF6C00";              // orange 800
     public static readonly string StandardGreen = "#2E7D32";               // green 800

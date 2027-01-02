@@ -68,9 +68,8 @@ async function instance(ctx: ExecutionContext): Promise<Instance> {
 }
 
 /**
- * Loads a dataset that changed since this isolate last read it, and returns whether the read
- * succeeded. After a failed one the API answers from the quotes it already has, or else from its
- * bundled backup.
+ * Loads a dataset that changed since this isolate last read it. Returns false when the read failed;
+ * the API then answers from the quotes it has, or else from its bundled backup.
  */
 async function syncQuotes({ api, loaded }: Instance, env: Env, symbol: string): Promise<boolean> {
   const etag = loaded.get(symbol);
@@ -102,7 +101,6 @@ async function syncQuotes({ api, loaded }: Instance, env: Env, symbol: string): 
   return true;
 }
 
-/** Splits the API's answer into the response it describes. */
 export function toResponse(answer: string): Response {
   if (answer === "") {
     return new Response(null, { status: 404 });
@@ -119,7 +117,6 @@ export function toResponse(answer: string): Response {
   return new Response(answer.slice(end + 2), { status: Number(status), headers });
 }
 
-/** Computes the API's answer to `url`. */
 export async function compute(url: URL, env: Env, ctx: ExecutionContext): Promise<Response> {
   const ready = await instance(ctx);
   const configured = env.PUBLIC_BASE_URL?.trim() ?? "";

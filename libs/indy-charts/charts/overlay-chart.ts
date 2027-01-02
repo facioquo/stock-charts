@@ -44,11 +44,8 @@ export class OverlayChart {
   private _latestLegendSelections: IndicatorSelection[] = [];
 
   /**
-   * Underlying Chart.js instance. Exposed read-only — assigning to this field
-   * is a TypeScript error. Read access (theme tweaks, dataset inspection) is
-   * supported. **Do not call `chart.destroy()` directly** — use
-   * {@link OverlayChart.destroy} so library-level state (legend selections,
-   * volume-axis cache) is released alongside the Chart.js teardown.
+   * Underlying Chart.js instance, for reading and theme tweaks. **Do not call `chart.destroy()`**: use
+   * {@link OverlayChart.destroy}, which also releases the library's own state.
    */
   get chart(): Chart | undefined {
     return this._chart;
@@ -59,10 +56,7 @@ export class OverlayChart {
     private settings: ChartSettings
   ) {}
 
-  /**
-   * Initialize the overlay chart with quote data.
-   * Returns the full-resolution datasets for use in dynamic slicing.
-   */
+  /** Initialize the overlay chart. Returns a copy of its datasets, for slicing. */
   render(quotes: Bar[], extraBars: number = 6): ChartDataset[] {
     const palette = getFinancialPalette(this.settings.isDarkTheme ? "dark" : "light");
     applyFinancialElementTheme(palette);
@@ -81,23 +75,16 @@ export class OverlayChart {
     chartConfig.options = buildFinancialChartOptions(chartConfig.options ?? {});
     chartConfig.data = chartData;
 
-    // Re-anchor annotations after Chart.js ResizeObserver has committed the
-    // OHLC-derived scale bounds. queueMicrotask defers until after the
-    // synchronous chart.update('resize') call completes, avoiding re-entrancy.
+    // Chart.js runs onResize before it commits the new scale bounds, so the handler defers to a microtask.
     chartConfig.options.onResize = this._onResize;
 
     if (this._chart) this._chart.destroy();
     this._chart = new Chart(this.ctx, chartConfig);
 
-    // Return deep copy of datasets for dynamic slicing (structuredClone preserves NaN)
     return structuredClone(chartData.datasets);
   }
 
-  /**
-   * Build full-history datasets without creating a chart.
-   * Use when the chart was initialized with a sliced view but the full
-   * dataset is needed so setBarCount() can re-slice across the entire history.
-   */
+  /** Build full-history datasets without a chart, for re-slicing one that shows only part of the history. */
   buildFullDatasets(allQuotes: Bar[], extraBars: number = 6): ChartDataset[] {
     const palette = getFinancialPalette(this.settings.isDarkTheme ? "dark" : "light");
     const { priceData } = processQuoteData(allQuotes);
@@ -130,10 +117,8 @@ export class OverlayChart {
   }
 
   /**
-   * Re-stack the given indicator datasets in the order supplied, after the
-   * price and volume datasets. Chart.js draws the lowest (`order`, index) last,
-   * on top, so among datasets with the same `order` earlier ones draw over
-   * later ones.
+   * Re-stack the indicator datasets in the order supplied, after price and volume. Among datasets with
+   * the same `order`, Chart.js draws earlier ones over later ones.
    */
   reorderIndicatorDatasets(results: IndicatorResult[]): void {
     if (!this._chart) return;
@@ -145,12 +130,8 @@ export class OverlayChart {
   }
 
   /**
-   * Show or hide the main price candlestick dataset (index 0 — the same
-   * invariant `applySlicedData` relies on). Used when a candle-rendered
-   * overlay indicator (e.g. Heikin-Ashi) replaces the raw price candles:
-   * the transform sits at nearly the same prices, so drawing both just
-   * occludes the two series. Hidden datasets are excluded from y-scale
-   * bounds and tooltips, so the replacement series drives both.
+   * Show or hide the price candles (dataset 0), for a candle-rendered overlay that replaces them. Hidden
+   * datasets leave the y-scale bounds and tooltips too.
    */
   setPriceVisibility(visible: boolean): void {
     if (!this._chart) return;
@@ -175,11 +156,7 @@ export class OverlayChart {
     });
   };
 
-  /**
-   * Lay the legend out in a block above the plot: the block's height becomes
-   * the chart's top padding, so entries never cover candles or lines. Each
-   * entry is a series-coloured swatch plus a label in the theme text colour.
-   */
+  /** Lay the legend out above the plot, in the chart's top padding, so entries never cover candles or lines. */
   private _applyLegendAnnotations(): void {
     if (!this._chart) return;
     if (!this._chart.scales["x"] || !this._chart.scales["y"]) return;
@@ -280,10 +257,8 @@ export class OverlayChart {
   }
 
   /**
-   * Whether in-plot legend rows for these entries would cover a drawn point:
-   * a candle's high, a line point, or a bar top inside the box the rows take
-   * at the plot's top-left. Reads laid-out element pixels, so call it on the
-   * unpadded plot.
+   * Whether in-plot legend rows would cover a drawn point: a candle's high, a line point, or a bar top.
+   * Reads laid-out element pixels, so call it on the unpadded plot.
    */
   private _inlineLegendCoversData(listed: IndicatorSelection[]): boolean {
     const chart = this._chart;
@@ -373,14 +348,12 @@ export class OverlayChart {
   applySlicedData(fullMainDatasets: ChartDataset[], startIndex: number, endIndex?: number): void {
     if (!this._chart) return;
 
-    // Price dataset (candlestick - index 0)
     const fullPrice = fullMainDatasets[0];
     const currentPrice = this._chart.data.datasets[0];
     if (fullPrice && currentPrice && fullPrice.type === "candlestick") {
       currentPrice.data = [...fullPrice.data.slice(startIndex, endIndex)];
     }
 
-    // Volume dataset (bar - index 1)
     const fullVolume = fullMainDatasets[1];
     const currentVolume = this._chart.data.datasets[1];
     if (fullVolume && currentVolume && fullVolume.type === "bar") {
@@ -394,17 +367,11 @@ export class OverlayChart {
 
     this.fitVolumeAxis();
 
-    // Match OscillatorChart.applySlicedData which also uses "none" — both charts
-    // share the same setBarCount() trigger, so they must update with identical
-    // semantics to avoid one snapping while the other transitions.
+    // "none" matches OscillatorChart.applySlicedData, so the panes update together without a transition.
     this._chart.update("none");
   }
 
-  /**
-   * Size the volume axis from the bars now on screen, the way render() sizes it
-   * from its initial window, so a pan or zoom never leaves the bars clipped or
-   * flattened against a maximum measured on a different stretch of history.
-   */
+  /** Size the volume axis from the bars on screen, so a pan or zoom never clips or flattens them. */
   private fitVolumeAxis(): void {
     const volumeAxis = this._chart?.options.scales?.["volumeAxis"];
     const volume = this._chart?.data.datasets[1];
@@ -425,12 +392,7 @@ export class OverlayChart {
     this._chart.update("resize");
   }
 
-  /**
-   * Tear down this OverlayChart and its underlying Chart.js instance. Releases
-   * the cached legend selections, the volume-axis cache, and the Chart.js
-   * canvas binding. Always call this from your component's unmount hook — not
-   * `chart.destroy()`, which leaves library-level state orphaned.
-   */
+  /** Tear down the chart. Call this on unmount, not `chart.destroy()`, which leaves library state behind. */
   destroy(): void {
     if (this._chart) {
       this._chart.destroy();

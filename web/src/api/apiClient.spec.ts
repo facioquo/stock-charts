@@ -228,7 +228,7 @@ describe("ApiClient", () => {
 
   it("returns empty data (without arming backup mode) on a transient indicator-only 503", async () => {
     const api = new ApiClient();
-    // quotes + listings succeed, so backup mode is NOT armed
+    // Quotes and listings succeed, so backup mode stays off.
     vi.stubGlobal(
       "fetch",
       vi

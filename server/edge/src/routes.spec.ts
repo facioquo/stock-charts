@@ -49,8 +49,6 @@ describe("isApiRoute", () => {
   });
 
   it("accepts every indicator route the API declares", () => {
-    // The route table is the source of truth for what the API serves; any route
-    // this check refused would 404 at the edge without reaching it.
     const source = readFileSync(indicatorRoutesPath, "utf8");
     const routes = [...source.matchAll(/^\s*\["([^"]+)"\] =/gm)].map(
       (match) => `/${match.at(1) ?? ""}`

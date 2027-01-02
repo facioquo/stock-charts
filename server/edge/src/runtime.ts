@@ -2,7 +2,6 @@ import { assemblies, loadScripts, native } from "../dotnet/index.js";
 
 /** What server/WebApi.Wasm exports. Both calls run to completion before they return. */
 export interface IndicatorApi {
-  /** Takes a stored dataset. An empty or unreadable one leaves the symbol without quotes. */
   SetQuotes(symbol: string, json: string): void;
 
   /** An HTTP-style answer: status line, header lines, blank line, body. Empty for an unknown route. */
@@ -15,8 +14,7 @@ const EMPTY_WASM = new Uint8Array([0, 97, 115, 109]);
 // The loader recognises a browser by `window`.
 Object.assign(globalThis, { window: globalThis });
 
-// Workers refuse to compile WebAssembly at run time, so the loader is handed the module that was
-// compiled at deploy.
+// Workers cannot compile WebAssembly at run time, so the loader gets the module compiled at deploy.
 const instantiate = WebAssembly.instantiate.bind(WebAssembly);
 Object.assign(WebAssembly, {
   compile: () => Promise.resolve(native),

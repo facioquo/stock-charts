@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { createDefaultSelection } from "./create-default-selection";
 import type { IndicatorListing } from "../config";
 
-/** Minimal listing fixture for testing. */
 function makeListing(overrides?: {
   [K in keyof IndicatorListing]?: IndicatorListing[K] | undefined;
 }): IndicatorListing {

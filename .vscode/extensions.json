@@ -1,8 +1,4 @@
 {
-  // =============================================================================
-  // RECOMMENDED EXTENSIONS FOR STOCK CHARTS PROJECT
-  // =============================================================================
-  // Extensions help with React, .NET, Cloudflare Workers, and code quality.
   "recommendations": [
     "christian-kohler.npm-intellisense",
     "dbaeumer.vscode-eslint",

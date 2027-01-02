@@ -1,5 +1,5 @@
 // Publishes server/WebApi.Wasm and writes it to server/edge/dotnet, in the form a Worker can load.
-// Needs the .NET SDK with its wasm-tools workload: dotnet workload install wasm-tools
+// Needs the .NET SDK with its wasm-tools workload.
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -60,7 +60,6 @@ try {
     if (file === "dotnet.native.wasm") {
       fs.copyFileSync(source, path.join(outDir, file));
     } else if (file.endsWith(".wasm")) {
-      // Assemblies are data the runtime reads; only the runtime itself is a module to compile.
       fs.copyFileSync(source, path.join(outDir, `${file}.bin`));
       assemblies.push(file);
     } else if (file.endsWith(".js")) {

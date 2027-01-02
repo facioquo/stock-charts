@@ -1,28 +1,17 @@
-/*
- * Light theme. Azure primary, neutral greys, with toolbar
- * and link-hover colours drawn from the M3 azure neutral tones (see the dark
- * partial for the tone reference table).
- */
+/* Light theme. Toolbar and link-hover colors use the neutral tones listed in _theme-dark.scss. */
 
 .light-theme {
-  /* surfaces */
   --bg: #fafafa;
   --surface: #fff;
   --border: #e0e0e0;
-
-  /* text */
   --text: #1f1f1f;
   --text-muted: #5f6368;
-
-  /* brand heading: neutral-40 → neutral-10 on hover */
   --brand-h1: #5e5e62;
   --brand-h1-hover: #1a1c1e;
 
-  /* secondary toolbar heading: 6:1 on the light surface → neutral-20 on hover */
+  /* 6:1 contrast on the light surface. */
   --toolbar-h2: #5f6063;
   --toolbar-h2-hover: #2f3033;
-
-  /* scrollbar: shared neutral tones (neutral-40 / neutral-30) */
   --scrollbar: #5e5e62;
   --scrollbar-hover: #46474a;
 }

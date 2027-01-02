@@ -2,9 +2,6 @@ using Moq;
 
 namespace WebApi.Tests.Endpoints;
 
-/// <summary>
-/// The quotes, catalog, and indicator routes, as a visitor requests them.
-/// </summary>
 public class MainEndpointsTests
 {
     private readonly Mock<IQuoteService> _quoteServiceMock = new();
@@ -34,7 +31,6 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetQuotes_WithValidData_ReturnsOkResult()
     {
-        // Arrange
         Bar[] sampleQuotes = new[]
         {
             new Bar(DateTime.UtcNow, 100m, 102m, 99m, 101m, 1000000),
@@ -45,10 +41,8 @@ public class MainEndpointsTests
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("quotes");
 
-        // Assert
         Assert.Equal(200, result.Status);
         Assert.False(result.Body.IsEmpty);
     }
@@ -56,19 +50,13 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetQuotes_SetsPublicCacheWithVaryOrigin()
     {
-        // Arrange
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync([new Bar(DateTime.UtcNow, 100m, 102m, 99m, 101m, 1_000_000)]);
 
-        // Act
         ApiResponse result = await Get("quotes");
 
-        // Assert — these responses are cached `public` AND carry a per-origin
-        // Access-Control-Allow-Origin, so they MUST advertise `Vary: Origin`.
-        // Without it a shared/browser cache serves one origin's cached copy (ACAO
-        // included) to a sibling same-site origin, breaking CORS for the whole
-        // max-age window (regression guard for #517).
+        // Without `Vary: Origin`, a browser's cached copy for one site fails the CORS check on another.
         Assert.Contains("Origin", result.Headers["Vary"], StringComparison.OrdinalIgnoreCase);
 
         string cacheControl = result.Headers["Cache-Control"];
@@ -79,31 +67,25 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetQuotes_FromFailover_IsNotStored()
     {
-        // Arrange — the service hands out the failover dataset itself when
-        // stored quotes cannot be read.
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(QuoteBackup.BackupQuotes);
 
-        // Act
         ApiResponse result = await Get("quotes");
 
-        // Assert — a public entry would outlive the outage in shared caches.
+        // A public entry would outlive the outage in shared caches.
         Assert.Equal("no-store", result.Headers["Cache-Control"]);
     }
 
     [Fact]
     public async Task GetIndicator_FromFailover_IsNotStored()
     {
-        // Arrange
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(QuoteBackup.BackupQuotes);
 
-        // Act
         ApiResponse result = await Get("EMA?lookbackPeriods=20");
 
-        // Assert — still served, just never stored.
         Assert.Equal(200, result.Status);
         Assert.Equal("no-store", result.Headers["Cache-Control"]);
     }
@@ -111,8 +93,7 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetQuotes_SetsAsOfHeaderToNewestBar()
     {
-        // Arrange — out of order, so the header must name the newest bar
-        // rather than the last one listed.
+        // Out of order, so the header must name the newest bar, not the last one listed.
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync([
@@ -120,40 +101,33 @@ public class MainEndpointsTests
                 new Bar(new DateTime(2026, 10, 5, 4, 0, 0, DateTimeKind.Utc), 99m, 101m, 98m, 100m, 900_000)
             ]);
 
-        // Act
         ApiResponse result = await Get("quotes");
 
-        // Assert
         Assert.Equal("2026-10-06T04:00:00Z", result.Headers["X-Quotes-As-Of"]);
     }
 
     [Fact]
     public async Task GetQuotes_WithUnspecifiedKind_StampsAsOfAsUtc()
     {
-        // Arrange — the bundled backup dataset parses without a UTC marker.
+        // The bundled backup's dates have no UTC marker.
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync([new Bar(new DateTime(2018, 12, 31), 100m, 102m, 99m, 101m, 1_000_000)]);
 
-        // Act
         ApiResponse result = await Get("quotes");
 
-        // Assert
         Assert.Equal("2018-12-31T00:00:00Z", result.Headers["X-Quotes-As-Of"]);
     }
 
     [Fact]
     public async Task GetQuotes_WithNoBars_OmitsAsOfHeader()
     {
-        // Arrange
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        // Act
         ApiResponse result = await Get("quotes");
 
-        // Assert
         Assert.False(result.Headers.ContainsKey("X-Quotes-As-Of"));
     }
 
@@ -190,10 +164,8 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetIndicatorCatalog_ReturnsOkResultWithMetadata()
     {
-        // Act
         ApiResponse result = await Get("indicators");
 
-        // Assert
         Assert.Equal(200, result.Status);
         Assert.False(result.Body.IsEmpty);
     }
@@ -201,10 +173,8 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetIndicatorCatalog_StartsEveryEndpointWithTheBaseUrl()
     {
-        // Act
         ApiResponse result = await ApiHost.Get(_quoteServiceMock.Object, "indicators", "https://charts.stockindicators.dev");
 
-        // Assert
         Assert.Equal(200, result.Status);
         List<Models.IndicatorListing> listings = Rows<Models.IndicatorListing>(result);
         Assert.NotEmpty(listings);
@@ -214,160 +184,126 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetAdl_WithValidQuotes_ReturnsOkResult()
     {
-        // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(50);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("ADL");
 
-        // Assert
         Assert.Equal(200, result.Status);
     }
 
     [Fact]
     public async Task GetAdx_WithValidParameters_ReturnsOkResult()
     {
-        // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(50);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("ADX?lookbackPeriods=14");
 
-        // Assert
         Assert.Equal(200, result.Status);
     }
 
     [Fact]
     public async Task GetRsi_WithValidParameters_ReturnsOkResult()
     {
-        // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(50);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("RSI?lookbackPeriods=14");
 
-        // Assert
         Assert.Equal(200, result.Status);
     }
 
     [Fact]
     public async Task GetMacd_WithValidParameters_ReturnsOkResult()
     {
-        // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(50);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("MACD?fastPeriods=12&slowPeriods=26&signalPeriods=9");
 
-        // Assert
         Assert.Equal(200, result.Status);
     }
 
     [Fact]
     public async Task GetBollingerBands_WithValidParameters_ReturnsOkResult()
     {
-        // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(50);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("BB?lookbackPeriods=20&standardDeviations=2.0");
 
-        // Assert
         Assert.Equal(200, result.Status);
     }
 
     [Fact]
     public async Task GetSma_WithValidParameters_ReturnsOkResult()
     {
-        // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(50);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("SMA?lookbackPeriods=20");
 
-        // Assert
         Assert.Equal(200, result.Status);
     }
 
     [Fact]
     public async Task GetVwap_WithValidQuotes_ReturnsOkResult()
     {
-        // Arrange — generate enough quotes so TakeLast(limitLast) has a first element
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("VWAP");
 
-        // Assert — anchor is the first of the last limitLast (120) quotes, so the
-        // sliced response carries exactly 120 results, every one with a computed
-        // (non-null) VWAP. A bare status-code check would let a regression that
-        // returns fewer rows or leaks pre-anchor nulls pass silently.
+        // The line must begin at the first visible candle, with no nulls before it.
         Assert.Equal(200, result.Status);
         List<VwapResult> vwap = Rows<VwapResult>(result);
         Assert.Equal(120, vwap.Count);
         Assert.All(vwap, static r => Assert.NotNull(r.Vwap));
-        // Anchor contract: the line must begin at the first candle of the visible
-        // window. A regression that anchors at the dataset origin (the prior bug
-        // that stretched the shared x-axis and crushed every chart) would surface
-        // here as a mismatched first timestamp.
         Assert.Equal(sampleQuotes.TakeLast(120).First().Timestamp, vwap[0].Timestamp);
     }
 
     [Fact]
     public async Task GetVwap_WithFewerThanLimitLastQuotes_ReturnsOkResult()
     {
-        // Arrange — fewer quotes than the limitLast window; all should be visible
         List<Bar> sampleQuotes = GenerateSampleQuotes(50);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("VWAP");
 
-        // Assert — fewer quotes than the window means the anchor falls on the
-        // first quote, so all 50 rows are visible and every VWAP is computed.
+        // With fewer quotes than the window, the anchor is the first quote.
         Assert.Equal(200, result.Status);
         List<VwapResult> vwap = Rows<VwapResult>(result);
         Assert.Equal(50, vwap.Count);
         Assert.All(vwap, static r => Assert.NotNull(r.Vwap));
-        // With fewer quotes than the window, the anchor falls on the very first quote.
         Assert.Equal(sampleQuotes[0].Timestamp, vwap[0].Timestamp);
     }
 
     [Fact]
     public async Task GetVwap_WithEmptyQuotes_ReturnsOkEmptyResult()
     {
-        // Arrange
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        // Act — should not throw despite empty collection
         ApiResponse result = await Get("VWAP");
 
-        // Assert — empty input is guarded before First(), yielding an empty 200.
         Assert.Equal(200, result.Status);
         List<VwapResult> vwap = Rows<VwapResult>(result);
         Assert.Empty(vwap);
@@ -376,18 +312,14 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetHl2_ComputesMedianPrice_ReturnsOkResult()
     {
-        // Arrange — HL2 = (high + low) / 2. With the sample generator
-        // (high = base + 2, low = base - 2) the median collapses to base.
+        // HL2 = (high + low) / 2, which the sample generator's symmetric bars make equal to the base price.
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("HL2");
 
-        // Assert — the visible window carries the limitLast slice, every value
-        // computed from the expected (high + low) / 2 formula.
         Assert.Equal(200, result.Status);
         List<TimeValue> values = Rows<TimeValue>(result);
         Assert.Equal(120, values.Count);
@@ -398,16 +330,14 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetHlc3_ComputesTypicalPrice_ReturnsOkResult()
     {
-        // Arrange — HLC3 = (high + low + close) / 3.
+        // HLC3 = (high + low + close) / 3
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("HLC3");
 
-        // Assert
         Assert.Equal(200, result.Status);
         List<TimeValue> values = Rows<TimeValue>(result);
         Assert.Equal(120, values.Count);
@@ -418,16 +348,14 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetOc2_ComputesOpenCloseAverage_ReturnsOkResult()
     {
-        // Arrange — OC2 = (open + close) / 2.
+        // OC2 = (open + close) / 2
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("OC2");
 
-        // Assert
         Assert.Equal(200, result.Status);
         List<TimeValue> values = Rows<TimeValue>(result);
         Assert.Equal(120, values.Count);
@@ -438,16 +366,14 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetOhl3_ComputesOpenHighLowAverage_ReturnsOkResult()
     {
-        // Arrange — OHL3 = (open + high + low) / 3.
+        // OHL3 = (open + high + low) / 3
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("OHL3");
 
-        // Assert
         Assert.Equal(200, result.Status);
         List<TimeValue> values = Rows<TimeValue>(result);
         Assert.Equal(120, values.Count);
@@ -458,16 +384,14 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetOhlc4_ComputesAveragePrice_ReturnsOkResult()
     {
-        // Arrange — OHLC4 = (open + high + low + close) / 4.
+        // OHLC4 = (open + high + low + close) / 4
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("OHLC4");
 
-        // Assert
         Assert.Equal(200, result.Status);
         List<TimeValue> values = Rows<TimeValue>(result);
         Assert.Equal(120, values.Count);
@@ -478,18 +402,14 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetGator_WithValidQuotes_ReturnsOkResult()
     {
-        // Arrange — Gator derives from the Alligator, which needs ~121 periods
-        // of warmup, so generate well beyond that.
+        // Gator derives from the Alligator, which needs ~121 periods of warmup.
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("GATOR");
 
-        // Assert — the catalog exposes upper/lower histograms; confirm the
-        // endpoint returns the GatorResult series for the visible window.
         Assert.Equal(200, result.Status);
         List<GatorResult> gator = Rows<GatorResult>(result);
         Assert.Equal(120, gator.Count);
@@ -498,16 +418,13 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetPivotPoints_WithValidQuotes_ReturnsOkResult()
     {
-        // Arrange — monthly pivot points need at least two windows of warmup.
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("PIVOT-POINTS");
 
-        // Assert
         Assert.Equal(200, result.Status);
         List<PivotPointsResult> pivots = Rows<PivotPointsResult>(result);
         Assert.Equal(120, pivots.Count);
@@ -516,16 +433,13 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetPivots_WithValidParameters_ReturnsOkResult()
     {
-        // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act — leftSpan, rightSpan, maxTrendPeriods
         ApiResponse result = await Get("PIVOTS?leftSpan=2&rightSpan=2&maxTrendPeriods=20");
 
-        // Assert
         Assert.Equal(200, result.Status);
         List<PivotsResult> pivots = Rows<PivotsResult>(result);
         Assert.Equal(120, pivots.Count);
@@ -534,33 +448,27 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetPivots_WithInvalidParameters_ReturnsBadRequest()
     {
-        // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act — maxTrendPeriods must exceed leftSpan; the library throws and the
-        // Get<T> helper surfaces it as a 400 rather than a 500.
+        // maxTrendPeriods must exceed leftSpan.
         ApiResponse result = await Get("PIVOTS?leftSpan=2&rightSpan=2&maxTrendPeriods=1");
 
-        // Assert
         Assert.Equal(400, result.Status);
     }
 
     [Fact]
     public async Task GetRollingPivots_WithValidParameters_ReturnsOkResult()
     {
-        // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act — windowPeriods, offsetPeriods
         ApiResponse result = await Get("ROLLING-PIVOTS?windowPeriods=11&offsetPeriods=9");
 
-        // Assert
         Assert.Equal(200, result.Status);
         List<RollingPivotsResult> pivots = Rows<RollingPivotsResult>(result);
         Assert.Equal(120, pivots.Count);
@@ -569,18 +477,14 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetHeikinAshi_WithValidQuotes_ReturnsOkResult()
     {
-        // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("HEIKIN-ASHI");
 
-        // Assert — rows stay 1:1 with the visible quote window (the client's
-        // index-based window slicing depends on it), and every row carries the
-        // full OHLC set the candle renderer reads.
+        // The client slices by index, so rows must stay 1:1 with the visible quotes.
         Assert.Equal(200, result.Status);
         List<HeikinAshiResult> ha = Rows<HeikinAshiResult>(result);
         Assert.Equal(120, ha.Count);
@@ -595,10 +499,6 @@ public class MainEndpointsTests
     [Fact]
     public void HeikinAshiListing_RendersAsCandleOverlay()
     {
-        // The candle line type reads open/high/low/close from each row. The
-        // overlay chart type puts the transform on the price chart, where the
-        // client hides the raw price candles while it is displayed — the
-        // transform replaces them rather than coexisting (#498).
         Models.IndicatorListing listing = Metadata
             .IndicatorListing("https://localhost")
             .Single(static l => l.Uiid == "HEIKIN-ASHI");
@@ -612,18 +512,13 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetSmaAnalysis_WithValidParameters_ReturnsOkResult()
     {
-        // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act
         ApiResponse result = await Get("SMA-ANALYSIS?lookbackPeriods=14");
 
-        // Assert — the response carries all four metrics (sma, mad, mse, mape)
-        // for the visible window; the catalog splits them into per-metric
-        // listings client-side, so the endpoint itself stays whole.
         Assert.Equal(200, result.Status);
         List<SmaAnalysisResult> analysis = Rows<SmaAnalysisResult>(result);
         Assert.Equal(120, analysis.Count);
@@ -637,17 +532,13 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetSmaAnalysis_WithInvalidParameters_ReturnsBadRequest()
     {
-        // Arrange
         List<Bar> sampleQuotes = GenerateSampleQuotes(150);
         _quoteServiceMock
             .Setup(static q => q.GetQuotes(It.IsAny<CancellationToken>()))
             .ReturnsAsync(sampleQuotes);
 
-        // Act — lookbackPeriods below the library minimum surfaces as 400 via
-        // the Get<T> helper, not a 500.
         ApiResponse result = await Get("SMA-ANALYSIS?lookbackPeriods=0");
 
-        // Assert
         Assert.Equal(400, result.Status);
     }
 
@@ -657,10 +548,7 @@ public class MainEndpointsTests
     [InlineData("SMA-MSE", "mse")]
     public void SmaAnalysisListings_ExposeOneMetricEach(string uiid, string dataName)
     {
-        // The metrics have incompatible units (dollars, fraction, dollars²), so
-        // each listing must chart exactly one metric on its own pane (#475). A
-        // regression that recombines them would revive the unreadable shared
-        // y-axis this split exists to prevent.
+        // The metrics have incompatible units, so each listing charts one on its own pane.
         Models.IndicatorListing listing = Metadata
             .IndicatorListing("https://localhost")
             .Single(l => l.Uiid == uiid);
@@ -674,14 +562,12 @@ public class MainEndpointsTests
     [Fact]
     public void PivotPointsListing_MarksAllLevelsSegmented()
     {
-        // monthly Pivot Points are piecewise-constant level lines: the client
-        // renders one horizontal segment per month, so every result opts in.
+        // Monthly pivots are flat within a month, so the client draws a segment per month.
         Models.IndicatorListing listing = Metadata
             .IndicatorListing("https://localhost")
             .Single(static l => l.Uiid == "PIVOT-POINTS");
 
-        // assert the count first so Assert.All cannot pass vacuously on an
-        // empty result set (7 levels: R3-R1, PP, S1-S3).
+        // Assert.All passes on an empty list.
         Assert.Equal(7, listing.Results.Count);
         Assert.All(listing.Results, static r => {
             Assert.True(r.Segmented);
@@ -692,14 +578,10 @@ public class MainEndpointsTests
     [Fact]
     public void RollingPivotsListing_LeavesLevelsContinuous()
     {
-        // rolling pivots recompute every bar (no flat windows), so they render
-        // as ordinary continuous lines and must not be segmented.
         Models.IndicatorListing listing = Metadata
             .IndicatorListing("https://localhost")
             .Single(static l => l.Uiid == "ROLLING-PIVOTS");
 
-        // assert the count first so Assert.All cannot pass vacuously on an
-        // empty result set (7 levels: R3-R1, PP, S1-S3).
         Assert.Equal(7, listing.Results.Count);
         Assert.All(listing.Results, static r => Assert.False(r.Segmented));
     }
@@ -711,7 +593,6 @@ public class MainEndpointsTests
             .IndicatorListing("https://localhost")
             .Single(static l => l.Uiid == "STDEV-CH");
 
-        // upper, centerline, lower
         Assert.Equal(3, listing.Results.Count);
         Assert.All(listing.Results, static r => {
             Assert.True(r.Segmented);
@@ -719,33 +600,23 @@ public class MainEndpointsTests
         });
     }
 
-    // Benchmark-comparison endpoints (BETA, CORRELATION, PRS) read a second
-    // series for the market benchmark. These tests pin that behaviour, because
-    // when the benchmark resolves to the same bars as the evaluated security
-    // the maths still succeeds — it just returns a degenerate constant, which
-    // no status code or exception reveals.
-
     [Theory]
     [InlineData("CORRELATION")]
     [InlineData("PRS")]
     [InlineData("BETA")]
     public async Task BenchmarkIndicators_RequestTheBenchmarkSeries(string indicator)
     {
-        // Arrange — both series share one start date; the indicators require
-        // timestamp-aligned inputs.
+        // The indicators require matching timestamps.
         SetupBenchmarkQuotes(
             GenerateSampleQuotes(60, BenchmarkStart),
             GenerateSampleQuotes(60, BenchmarkStart));
 
-        // Act
         ApiResponse result = indicator switch {
             "CORRELATION" => await Get("CORRELATION?lookbackPeriods=20"),
             "PRS" => await Get("PRS?lookbackPeriods=20"),
             _ => await Get("BETA?lookbackPeriods=20&type=Standard")
         };
 
-        // Assert — the benchmark series is fetched by symbol, not inferred from
-        // the default feed.
         Assert.Equal(200, result.Status);
         _quoteServiceMock.Verify(
             static q => q.GetQuotes("SPY", It.IsAny<CancellationToken>()),
@@ -755,18 +626,14 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetCorrelation_WithDistinctBenchmark_DoesNotReturnPerfectCorrelation()
     {
-        // Arrange — two genuinely different price paths. Correlating a series
-        // with itself yields exactly 1.0 at every point; that is what a
-        // symbol-agnostic benchmark silently produces, so this asserts the two
-        // series stay distinct all the way into the calculation.
+        // A series correlated with itself is exactly 1.0, which is what reusing the default feed as the
+        // benchmark would return without any error.
         SetupBenchmarkQuotes(
             GenerateSampleQuotes(60, BenchmarkStart),
             GenerateDivergentQuotes(60, BenchmarkStart));
 
-        // Act
         ApiResponse result = await Get("CORRELATION?lookbackPeriods=20");
 
-        // Assert
         Assert.Equal(200, result.Status);
         IEnumerable<CorrResult> results
             = Rows<CorrResult>(result);
@@ -784,17 +651,13 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetPrs_WithDistinctBenchmark_DoesNotReturnConstantZero()
     {
-        // Arrange — a security identical to its benchmark has zero relative
-        // strength at every point, which is what a symbol-agnostic benchmark
-        // silently produces.
+        // Identical series have zero relative strength at every point.
         SetupBenchmarkQuotes(
             GenerateSampleQuotes(60, BenchmarkStart),
             GenerateDivergentQuotes(60, BenchmarkStart));
 
-        // Act
         ApiResponse result = await Get("PRS?lookbackPeriods=20");
 
-        // Assert
         Assert.Equal(200, result.Status);
         IEnumerable<PrsResult> results
             = Rows<PrsResult>(result);
@@ -811,15 +674,13 @@ public class MainEndpointsTests
     [Fact]
     public async Task GetBeta_WithDistinctBenchmark_DoesNotReturnConstantOne()
     {
-        // Arrange — beta against itself is exactly 1.0 throughout.
+        // Beta against itself is exactly 1.0.
         SetupBenchmarkQuotes(
             GenerateSampleQuotes(60, BenchmarkStart),
             GenerateDivergentQuotes(60, BenchmarkStart));
 
-        // Act
         ApiResponse result = await Get("BETA?lookbackPeriods=20&type=Standard");
 
-        // Assert
         Assert.Equal(200, result.Status);
         IEnumerable<BetaResult> results
             = Rows<BetaResult>(result);
@@ -833,9 +694,6 @@ public class MainEndpointsTests
         Assert.Contains(betas, static b => Math.Abs(b - 1d) > 1e-9);
     }
 
-    // When storage is unreachable the benchmark symbol has no failover dataset,
-    // so these endpoints report the benchmark missing rather than computing a
-    // comparison against nothing.
     [Theory]
     [InlineData("CORRELATION")]
     [InlineData("PRS")]
@@ -843,46 +701,37 @@ public class MainEndpointsTests
     public async Task BenchmarkIndicators_WithNoBenchmarkQuotes_ReturnServiceUnavailable(
         string indicator)
     {
-        // Arrange
         SetupBenchmarkQuotes(GenerateSampleQuotes(60, BenchmarkStart), []);
 
-        // Act
         ApiResponse result = indicator switch {
             "CORRELATION" => await Get("CORRELATION?lookbackPeriods=20"),
             "PRS" => await Get("PRS?lookbackPeriods=20"),
             _ => await Get("BETA?lookbackPeriods=20&type=Standard")
         };
 
-        // Assert — 503, because both chart clients treat 5xx as transient and
-        // fall back to their stale cache, where a 4xx surfaces as an error.
+        // 503 rather than 400: the data is missing, and the request is not malformed.
         Assert.Equal(503, result.Status);
     }
 
-    // The shared helper translates the library's ArgumentOutOfRangeException
-    // (InvalidBarsException derives from it) into a 400 rather than a 500.
     [Theory]
     [InlineData("CORRELATION")]
     [InlineData("PRS")]
     [InlineData("BETA")]
     public async Task BenchmarkIndicators_WithInvalidLookback_ReturnBadRequest(string indicator)
     {
-        // Arrange
         SetupBenchmarkQuotes(
             GenerateSampleQuotes(60, BenchmarkStart),
             GenerateDivergentQuotes(60, BenchmarkStart));
 
-        // Act
         ApiResponse result = indicator switch {
             "CORRELATION" => await Get("CORRELATION?lookbackPeriods=0"),
             "PRS" => await Get("PRS?lookbackPeriods=0"),
             _ => await Get("BETA?lookbackPeriods=0&type=Standard")
         };
 
-        // Assert
         Assert.Equal(400, result.Status);
     }
 
-    // Wires the default feed and the "SPY" benchmark feed to separate datasets.
     private void SetupBenchmarkQuotes(IReadOnlyList<Bar> evaluated, IReadOnlyList<Bar> benchmark)
     {
         _quoteServiceMock
@@ -894,12 +743,10 @@ public class MainEndpointsTests
             .ReturnsAsync(benchmark);
     }
 
-    // Fixed so the evaluated and benchmark series carry identical timestamps;
-    // the comparison indicators reject misaligned inputs.
+    // Fixed, because the comparison indicators reject misaligned timestamps.
     private static readonly DateTime BenchmarkStart = new(2024, 1, 2, 0, 0, 0, DateTimeKind.Utc);
 
-    // A price path that rises and falls against GenerateSampleQuotes' steady
-    // climb, so the two series are not perfectly correlated.
+    // Rises and falls, so it does not correlate perfectly with GenerateSampleQuotes' steady climb.
     private static List<Bar> GenerateDivergentQuotes(int count, DateTime startDate)
     {
         List<Bar> quotes = new(count);
@@ -920,9 +767,6 @@ public class MainEndpointsTests
         return quotes;
     }
 
-    /// <summary>
-    /// Helper to generate sample quote data for tests.
-    /// </summary>
     private static List<Bar> GenerateSampleQuotes(int count)
         => GenerateSampleQuotes(count, DateTime.UtcNow.AddDays(-count));
 

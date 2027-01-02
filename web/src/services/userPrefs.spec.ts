@@ -9,10 +9,6 @@ import {
   loadSettings
 } from "./userPrefs";
 
-/**
- * Vitest tests for the module-level preference store: default/cached
- * settings, theme class application, and localStorage caching.
- */
 describe("userPrefs", () => {
   beforeEach(() => {
     localStorage.clear();

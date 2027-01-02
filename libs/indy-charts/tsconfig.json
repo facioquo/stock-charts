@@ -10,9 +10,7 @@
     "allowSyntheticDefaultImports": true,
     "noImplicitReturns": true,
     "noEmit": true,
-    // Specs and tooling configs read the file system and `import.meta.dirname`.
-    // tsconfig.build.json sets `types: []`, so none of this reaches the
-    // shipped library.
+    // Specs and tooling configs need Node.js types; tsconfig.build.json keeps them out of the library.
     "types": ["node"]
   },
   "include": ["**/*.ts"],

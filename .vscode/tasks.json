@@ -11,9 +11,6 @@
     "cwd": "${workspaceFolder}"
   },
   "tasks": [
-    // ===================================
-    // SETUP
-    // ===================================
     {
       "label": "Setup: Developer tools",
       "detail": "Restore .NET tools, then install ShellCheck, actionlint, and Playwright's Chromium",
@@ -28,9 +25,6 @@
       "type": "shell",
       "command": "dotnet workload install wasm-tools"
     },
-    // ===================================
-    // INSTALL/UPDATE DEPENDENCIES
-    // ===================================
     {
       "label": "Initialize: Pull, rebuild, and verify",
       "detail": "Pull latest, clean, rebuild, apply lint fixes, and run tests",
@@ -107,9 +101,6 @@
       "dependsOn": ["Update: Node packages", "Update: .NET packages"],
       "dependsOrder": "sequence"
     },
-    // ===================================
-    // BUILD
-    // ===================================
     {
       "label": "Build: All projects (incremental)",
       "detail": "Incremental build of Libraries, Website, and Backend .NET",
@@ -174,9 +165,6 @@
       "group": "build",
       "problemMatcher": "$msCompile"
     },
-    // ===================================
-    // GENERATE
-    // ===================================
     {
       "label": "Generate: Offline snapshot",
       "detail": "Write web/public/data/chart-api from the local API (starts the edge Worker first)",
@@ -184,9 +172,6 @@
       "command": "pnpm run generate:offline-snapshot -- --apiBase=http://localhost:8787",
       "dependsOn": "Run: Edge worker"
     },
-    // ===================================
-    // LINT & TEST
-    // ===================================
     {
       "label": "Lint: All (verify)",
       "detail": "Run every check: ESLint, Prettier, markdownlint, stylelint, dotnet format, ShellCheck, and the typecheck",
@@ -357,9 +342,6 @@
         "panel": "dedicated"
       }
     },
-    // ===================================
-    // VERIFY
-    // ===================================
     {
       "label": "Verify: All",
       "detail": "Run the completion gate: build, lint, type check, and every test",
@@ -370,9 +352,6 @@
         "isDefault": true
       }
     },
-    // ===================================
-    // CODE REVIEW
-    // ===================================
     {
       "label": "Review: CodeRabbit (agent mode prompts)",
       "detail": "Run CodeRabbit AI code reviewer with structured JSON output for AI agent integration",
@@ -429,9 +408,6 @@
         ]
       }
     },
-    // ===================================
-    // RUN/SERVE APPS
-    // ===================================
     {
       "label": "Run: Full development stack",
       "detail": "Start the edge Worker with the API, and the Website dev server",
@@ -572,9 +548,6 @@
         "reveal": "always"
       }
     },
-    // ===================================
-    // CLEANUP
-    // ===================================
     {
       "label": "Clean: All (hard reset)",
       "detail": "Hard reset: composite of all clean tasks (deep clean)",

@@ -18,10 +18,8 @@ export type {
 } from "./types";
 
 /**
- * Register indy-charts in a Vue 3 app (works in VitePress, Nuxt, or any Vue app).
- *
- * Call once in your app entry point (e.g. `.vitepress/theme/index.ts` or
- * `main.ts`) before any `<StockIndicatorChart>` component is mounted.
+ * Registers indy-charts in a Vue 3 app. Call it in the app entry point, such as
+ * `.vitepress/theme/index.ts` or `main.ts`, before a `<StockIndicatorChart>` mounts.
  */
 export function setupIndyChartsForVue(app: App, options: IndyChartsVueOptions): void {
   app.provide(indyChartsVueOptionsKey, options);

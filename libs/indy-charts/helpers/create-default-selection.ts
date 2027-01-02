@@ -17,12 +17,7 @@ function listedOrEmpty<T>(items: readonly T[] | undefined): readonly T[] {
   return items ?? [];
 }
 
-/**
- * Generate a unique ID for a chart selection.
- *
- * Uses `crypto.randomUUID()` when available, otherwise falls back to a
- * timestamp-based counter. An optional {@link prefix} is prepended.
- */
+/** `crypto.randomUUID()` exists only in secure contexts, hence the fallback. */
 function nextId(prefix: string): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return `${prefix}${crypto.randomUUID()}`;
@@ -33,14 +28,10 @@ function nextId(prefix: string): string {
 }
 
 /**
- * Create an `IndicatorSelection` from an `IndicatorListing` with default
- * parameter values and empty result datasets.
+ * Create an `IndicatorSelection` with the listing's default parameters and empty result datasets.
  *
- * @param listing - The indicator listing that defines available params and results.
- * @param paramOverrides - Optional record mapping `paramName` to a numeric
- *   value that overrides the listing default.
- * @param idPrefix - Optional prefix for the generated unique ID (default `"chart"`).
- * @returns A fully initialized `IndicatorSelection` ready for API data population.
+ * @param paramOverrides - Values by `paramName` that replace the listing's defaults.
+ * @param idPrefix - Prefix for the generated id (default `"chart"`).
  */
 export function createDefaultSelection(
   listing: IndicatorListing,
@@ -56,7 +47,6 @@ export function createDefaultSelection(
     results: []
   };
 
-  // Hydrate default parameters from the listing, applying any overrides.
   listedOrEmpty(listing.parameters).forEach((config: IndicatorParamConfig) => {
     const param: IndicatorParam = {
       paramName: config.paramName,
@@ -69,7 +59,6 @@ export function createDefaultSelection(
     selection.params.push(param);
   });
 
-  // Hydrate result placeholders with default colors, labels, and empty datasets.
   listedOrEmpty(listing.results).forEach((config: IndicatorResultConfig) => {
     const result: IndicatorResult = {
       label: config.tooltipTemplate,
@@ -78,10 +67,7 @@ export function createDefaultSelection(
       displayName: config.displayName,
       lineType: config.lineType,
       lineWidth: typeof config.lineWidth === "number" ? config.lineWidth : 2,
-      // Z-order: lower draws on top, higher draws behind (price candles are
-      // 75/76), so e.g. Order.BehindPrice (80) renders the series behind the
-      // candles. Falls back to the listing's order, which is the z-order for the
-      // whole indicator; a result may override it with its own `order`.
+      // Lower draws on top; the price candles are 75 and volume 76, so Order.BehindPrice (80) sits behind both.
       order: config.order ?? listing.order,
       dataset: { type: "line", data: [] }
     };

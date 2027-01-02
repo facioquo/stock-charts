@@ -1,32 +1,11 @@
 name: Screenshots
 
-# Before and after screenshots of the React site's scenes, written into a pull
-# request's description ("Pull request screenshots" in @facioquo/design-system's
-# llms.txt). The after scenes come from the pull request, and the before scenes
-# from its base commit, so nothing runs on main.
-#
-# It never gates a merge: screenshots inform a review. The scenes come from
-# tests/playwright/pr-screenshots.spec.ts.
-#
-# Opt-in: nothing captures until someone asks. When a pull request that
-# touches a path the scenes render from opens ready, is pushed to, is
-# reopened or is marked ready, `offer` adds a "Trigger screenshots" box to
-# its description unless the description already has one. Ticking the box is
-# the ask: plan, capture and publish run for the pull request as it stands,
-# and publish unticks the box and says how it went, so a tick after a later
-# push captures that push.
-#
-# Who can start a capture: only the author and people with write access can
-# edit a description, an edit by a bot skips every job, and a pull request
-# from a fork is never captured. A tick is an ordinary pull_request run, so
-# the pull request's code runs in its own context and cache scope.
+# Before and after screenshots of the React site, written into a pull request's description. It never
+# gates a merge. `offer` adds a "Trigger screenshots" box; ticking it captures the pull request as it
+# stands. Only the author and people with write access can edit a description, and forks never run.
 on:
   pull_request:
-    # `edited` is the tick. GitHub filters it by these paths too, so only a
-    # pull request that changes what the scenes render starts a run when its
-    # description changes, and every job skips unless the box went from
-    # unticked to ticked. GITHUB_TOKEN edits start no workflow, so offer,
-    # publish and the untick trigger nothing.
+    # `edited` is the tick. GITHUB_TOKEN edits start no workflow, so the jobs below trigger nothing.
     types: [opened, synchronize, reopened, ready_for_review, edited]
     paths:
       - "web/**"
@@ -42,9 +21,8 @@ on:
       - "!libs/**/*.spec.ts"
       - "!**/*.md"
 
-# A tick supersedes the pull request's capture in flight. Any other event
-# gets a group of its own, so it never cancels one. The tick condition is
-# plan's `if:`, repeated.
+# A tick supersedes the pull request's capture in flight; any other event gets a group of its own.
+# The condition repeats plan's `if:`.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}-${{ github.event.action == 'edited' && github.event.pull_request.head.repo.full_name == github.repository && github.event.sender.type == 'User' && contains(github.event.pull_request.body, '- [x] Trigger screenshots') && contains(github.event.changes.body.from, '- [ ] Trigger screenshots') && 'capture' || github.run_id }}
   cancel-in-progress: true
@@ -53,20 +31,12 @@ permissions:
   contents: read
 
 env:
-  # The PR screenshot tool (`facioquo-pr-screenshots` in @facioquo/design-system),
-  # installed by every job that runs it. One value, because plan computes the
-  # keys that publish records, and two versions must never disagree about
-  # them.
+  # One value for every job: publish records the keys plan computes, so their versions must match.
   SCREENSHOT_TOOL_VERSION: 0.50.0
 
 jobs:
-  # The trigger box. Skipped for an edit, a description that already has
-  # an unticked box, a draft, which gets it when marked ready, and a fork,
-  # whose token cannot edit the description. A box found ticked is reset:
-  # GitHub starts no run while a pull request conflicts with its base, so
-  # a tick then would stay ticked and block every later one. Queued, never
-  # cancelled, per pull request, so two events close together check the
-  # description in turn.
+  # Resets a box found ticked: GitHub starts no run while a pull request conflicts with its base, so
+  # that tick would block every later one. Queued, so two events check the description in turn.
   offer:
     runs-on: ubuntu-slim
     timeout-minutes: 5
@@ -77,12 +47,9 @@ jobs:
     permissions:
       contents: read
       packages: read
-      # Adding the box to the description.
       pull-requests: write
 
     steps:
-      # No checkout, so no package.json to read the pins from: Node.js LTS
-      # and the latest pnpm, which only install the screenshot tool.
       - name: Setup pnpm and Node.js
         uses: pnpm/setup@v3
         with:
@@ -103,19 +70,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: '"$RUNNER_TEMP/tool/node_modules/.bin/facioquo-pr-screenshots" offer'
 
-  # Decides what this tick needs before anything is built. A commit's content
-  # key hashes every file the scenes render from, so a base whose key an
-  # earlier pull request already stored is not captured again, however far
-  # main moved through unrelated merges; and when neither key differs from the
-  # ones the description records, the description already shows this commit:
-  # no capture and no publish.
-  #
-  # Every step continues on error and is time-boxed, since continue-on-error
-  # absorbs a failure but not a hang. A plan that fails leaves its outputs
-  # empty, so nothing is captured, publish unticks the box saying the tick
-  # failed, and the last step warns.
+  # Skips a side whose content key is already stored, and the whole capture when the description is
+  # current. Every step has a time limit because continue-on-error absorbs a failure but not a hang.
+  # A plan that fails captures nothing, and publish unticks the box and says so.
   plan:
-    # A tick on the description's box, the concurrency condition above.
+    # Repeats the concurrency condition above.
     if: ${{ github.event.action == 'edited' && github.event.pull_request.head.repo.full_name == github.repository && github.event.sender.type == 'User' && contains(github.event.pull_request.body, '- [x] Trigger screenshots') && contains(github.event.changes.body.from, '- [ ] Trigger screenshots') }}
     runs-on: ubuntu-slim
     # Above the sum of its steps' limits.
@@ -123,7 +82,6 @@ jobs:
     permissions:
       contents: read
       packages: read
-      # Reading the live description, where the last publish recorded its keys.
       pull-requests: read
     outputs:
       sha: ${{ steps.plan.outputs.sha }}
@@ -136,8 +94,6 @@ jobs:
       fork: ${{ steps.plan.outputs.fork }}
 
     steps:
-      # No checkout, so no package.json to read the pins from: Node.js LTS
-      # and the latest pnpm, which only install the screenshot tool.
       - name: Setup pnpm and Node.js
         continue-on-error: true
         timeout-minutes: 2
@@ -147,8 +103,7 @@ jobs:
           runtime: node@lts
           install: false
 
-      # The same pinned tool as the other jobs, installed the same way: in an
-      # empty directory, with install scripts and peers off.
+      # Installed in an empty directory, with install scripts and peers off.
       - name: Install the screenshot tool
         continue-on-error: true
         timeout-minutes: 2
@@ -159,11 +114,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/tool"
           pnpm add --dir "$RUNNER_TEMP/tool" --ignore-scripts --config.auto-install-peers=false "@facioquo/design-system@$SCREENSHOT_TOOL_VERSION"
 
-      # What the scenes render from: the React site with its bundled snapshot,
-      # the chart libraries it builds, the capture spec and its config, the
-      # workspace manifests, and this file; less unit specs and Markdown,
-      # which no scene renders. Quoted, so the shell never expands a glob.
-      # Keep this list and the trigger's `paths:` the same.
+      # What the scenes render from. Keep this list and the trigger's `paths:` the same. Quoted, so the
+      # shell never expands a glob.
       - name: Plan PR screenshots
         id: plan
         continue-on-error: true
@@ -181,21 +133,14 @@ jobs:
         if: steps.plan.outputs.key == ''
         run: echo "::warning title=PR screenshot plan failed::No content keys, so nothing is captured; see the plan steps above"
 
-  # The after side captures the pull request, merged with its base; the
-  # before side captures its base commit with that commit's own code. The
-  # before side is left out of the matrix when plan found the base's scenes
-  # already stored, and the job is skipped when the description is already
-  # current, or unless plan found the pull request is not from a fork. A plan
-  # that failed says nothing about forks, so it captures nothing: the fork
-  # check fails closed.
+  # `before` captures the base commit with that commit's own code. A failed plan says nothing about
+  # forks, so it captures nothing.
   capture:
     needs: plan
     if: ${{ !cancelled() && needs.plan.outputs.fork == 'false' && needs.plan.outputs.current != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # Each side independent: a base that fails to build must not cancel the
-    # pull request's own capture, and its setup steps continue on error so it
-    # leaves no red check.
+    # A base that fails to build must not cancel the pull request's own capture.
     strategy:
       fail-fast: false
       matrix:
@@ -210,8 +155,7 @@ jobs:
           ref: ${{ matrix.side == 'before' && needs.plan.outputs.base-sha || needs.plan.outputs.sha }}
           persist-credentials: false
 
-      # pnpm and Node.js come from `packageManager` and `devEngines.runtime`
-      # in the checked-out package.json, so each side uses its own pins.
+      # Each side uses the pins in its own package.json.
       - name: Setup pnpm and Node.js
         id: setup-pnpm
         continue-on-error: ${{ matrix.side == 'before' }}
@@ -234,21 +178,17 @@ jobs:
           pnpm --filter @facioquo/chartjs-chart-financial run build
           pnpm --filter @facioquo/indy-charts run build
 
-      # Headless capture uses only the headless shell.
       - name: Install Playwright Chromium
         id: install-playwright-chromium
         continue-on-error: ${{ matrix.side == 'before' }}
         run: pnpm --filter @stock-charts/playwright-tests exec playwright install --with-deps --only-shell chromium
 
-      # A base that did not set up is not captured: its scenes
-      # would show the failure rather than the base.
+      # Its scenes would show the failure, not the base.
       - name: Warn when the base did not set up
         if: ${{ matrix.side == 'before' && contains(steps.*.outcome, 'failure') }}
         run: echo "::warning title=PR screenshots::The base commit did not set up, so its scenes were not captured"
 
-      # Never a failure: a capture problem leaves the description saying this
-      # capture has no screenshots. Playwright's global timeout stops it at a
-      # limit, keeping the scenes it took; the step's own is the backstop.
+      # Never fails the job: the description then says the capture has no screenshots.
       - name: Capture PR screenshots
         id: capture-screenshots
         if: ${{ success() && !contains(steps.*.outcome, 'failure') }}
@@ -260,8 +200,7 @@ jobs:
           CI: true
           PR_SCREENSHOTS: ${{ runner.temp }}/pr-screenshots
 
-      # Whatever the capture took, even when it ran out of time: scenes.txt
-      # names the rest, which the description lists as not captured.
+      # Uploads what an unfinished capture took; scenes.txt names the rest.
       - name: Upload PR screenshots
         id: upload-pr-screenshots
         if: ${{ !cancelled() && steps.capture-screenshots.outcome != 'skipped' }}
@@ -275,11 +214,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # A job of its own so the write token never sits beside the site's install
-  # and build. With no after artifact, publish writes that this capture has no
-  # screenshots; with no before artifact, it reads the base's stored scenes.
-  # Publishing is skipped with capture, but the job still unticks the box
-  # and says how the tick ended, so the next tick can run.
+  # A separate job, so the write token never sits beside the site's install and build. Runs even when
+  # the capture is skipped, to untick the box.
   publish:
     runs-on: ubuntu-slim
     needs: [plan, capture]
@@ -307,7 +243,6 @@ jobs:
           name: pr-screenshots-before
           path: ${{ runner.temp }}/pr-screenshots/before
 
-      # No checkout here either: Node.js LTS and the latest pnpm.
       - name: Setup pnpm and Node.js
         continue-on-error: true
         timeout-minutes: 2
@@ -317,8 +252,7 @@ jobs:
           runtime: node@lts
           install: false
 
-      # Installed in a step of its own with install scripts off, so no
-      # dependency runs code while installing beside the write token.
+      # Install scripts are off, so no dependency runs code beside the write token.
       - name: Install the screenshot tool
         id: tool
         continue-on-error: true
@@ -330,9 +264,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/tool"
           pnpm add --dir "$RUNNER_TEMP/tool" --ignore-scripts --config.auto-install-peers=false "@facioquo/design-system@$SCREENSHOT_TOOL_VERSION"
 
-      # Plan's keys: the base's scenes are stored and read by content key, and
-      # both keys are recorded in the description for the next plan. Plan's
-      # commits label the scenes, so a push during the capture cannot.
+      # Plan's commits label the scenes, so a push during the capture cannot mislabel them.
       - name: Publish PR screenshots
         id: publish
         if: ${{ needs.capture.result != 'skipped' }}
@@ -353,9 +285,8 @@ jobs:
           PR_SCREENSHOTS_RESULT: ${{ needs.plan.outputs.fork == 'true' && 'fork' || needs.plan.outputs.current == 'true' && 'current' || steps.publish.outcome == 'success' && 'published' || 'failed' }}
         run: '"$RUNNER_TEMP/tool/node_modules/.bin/facioquo-pr-screenshots" offer'
 
-      # Without the tool the box would stay ticked, and only a change from
-      # unticked to ticked starts a capture, so no later tick could run.
-      # GITHUB_TOKEN's edit starts no workflow of its own.
+      # Only a change from unticked to ticked starts a capture, so a box left ticked would block every
+      # later one.
       - name: Untick the trigger without the tool
         if: ${{ !cancelled() && steps.untick.outcome != 'success' }}
         env:

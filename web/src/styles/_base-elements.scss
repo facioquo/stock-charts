@@ -1,9 +1,3 @@
-/*
- * Base, theme-agnostic element + utility styles.
- * Plain CSS that reads the custom properties defined by the theme partials.
- */
-
-/* LAYOUT */
 html,
 body {
   min-height: 100vh;
@@ -15,8 +9,6 @@ body {
   color: var(--text);
 }
 
-/* app shell: header / main / footer share the centred column (was `main,
-   header, footer` in app.component.scss) */
 header,
 main,
 footer {
@@ -28,13 +20,11 @@ footer {
 }
 
 main {
-  /* ensures a scrollbar without `overflow-y: scroll`, which would double up
-     when a dialog opens */
+  /* Shows a scrollbar without `overflow-y: scroll`, which would double up when a dialog opens. */
   min-height: 100vh;
 }
 
-/* Primer's BaseStyles sets its typeface and text color on the app root for the
-   controls; the site's own text keeps the site's. */
+/* Primer's BaseStyles sets its own typeface and text color on the app root. */
 header,
 .api-error-content :is(h2, p, ul),
 .container :is(h1, h2, p) {
@@ -42,13 +32,11 @@ header,
   color: var(--text);
 }
 
-/* TYPOGRAPHY */
 h1,
 h2 {
   font-weight: 600;
 }
 
-/* ALIGNMENT + UTILITIES */
 .center {
   text-align: center;
 }
@@ -73,8 +61,7 @@ h2 {
   text-align: center;
 }
 
-/* SCROLLBAR (faithful port of picker/_scrollbar-theme.scss; colours come from
-   the active theme's neutral tones). Only on wider viewports. */
+/* Wider viewports only. */
 @media screen and (width >= 800px) {
   ::-webkit-scrollbar {
     width: 10px;

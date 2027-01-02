@@ -1,4 +1,3 @@
-// Re-exports from @facioquo/chartjs-chart-financial to avoid code duplication.
 export {
   applyFinancialElementTheme,
   buildFinancialChartOptions

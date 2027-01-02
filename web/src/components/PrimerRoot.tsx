@@ -4,11 +4,7 @@ import { ThemeProvider } from "@primer/react/next";
 
 import { getSettings, subscribeToTheme } from "../services/userPrefs";
 
-/**
- * Primer's theme for every control, set once at the app root. Its color mode
- * follows the site's dark theme switch rather than the OS, so controls and the
- * site-themed page always agree.
- */
+/** Primer's theme for every control. Its color mode follows the site's theme switch, not the OS. */
 export function PrimerRoot({ children }: { children: ReactNode }): React.JSX.Element {
   const isDarkTheme = useSyncExternalStore(subscribeToTheme, () => getSettings().isDarkTheme);
   return (

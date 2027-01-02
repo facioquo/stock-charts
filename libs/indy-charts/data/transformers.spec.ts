@@ -10,10 +10,6 @@ import {
 } from "./transformers";
 import type { IndicatorDataRow, IndicatorListing, IndicatorResult, Bar } from "../config/types";
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 function makeQuote(dateStr: string, close = 100, volume = 1000): Bar {
   return {
     timestamp: new Date(dateStr),
@@ -116,10 +112,6 @@ function makeSlopeSegmentedListing(dataName: string): IndicatorListing {
   });
 }
 
-// ---------------------------------------------------------------------------
-// processQuoteData
-// ---------------------------------------------------------------------------
-
 describe("processQuoteData", () => {
   it("converts quotes to FinancialDataPoint array", () => {
     const quotes = [makeQuote("2024-01-02")];
@@ -145,7 +137,6 @@ describe("processQuoteData", () => {
     const quotes = [makeQuote("2024-01-01", 100, 1000), makeQuote("2024-01-02", 100, 3000)];
     const { volumeAxisSize } = processQuoteData(quotes);
 
-    // avg = (1000+3000)/2 = 2000, 20 × 2000 = 40000
     expect(volumeAxisSize).toBe(40000);
   });
 
@@ -177,10 +168,6 @@ describe("processQuoteData", () => {
     expect(Number.isFinite(volumeAxisSize)).toBe(true);
   });
 });
-
-// ---------------------------------------------------------------------------
-// buildDataPoints
-// ---------------------------------------------------------------------------
 
 describe("buildDataPoints", () => {
   it("maps numeric values to ScatterDataPoint y-axis", () => {
@@ -276,8 +263,6 @@ describe("buildDataPoints", () => {
     expect(pointRotation[0]).toBe(0);
   });
 
-  // Candlestick pattern tests
-
   it("applies candle point config for candlestick-pattern category", () => {
     const candle = makeQuote("2024-01-01", 100);
     const data: IndicatorDataRow[] = [{ timestamp: "2024-01-01", candle, signal: 42, match: 100 }];
@@ -309,8 +294,7 @@ describe("buildDataPoints", () => {
   it("falls back to neutral candle config when match is not a number", () => {
     const candle = makeQuote("2024-01-01", 100);
     const data: IndicatorDataRow[] = [
-      // Non-numeric `match` (string here, but also covers null/undefined/missing)
-      // should coerce to 0 → neutral default config.
+      // Anything but a number coerces to 0, the neutral default.
       { timestamp: "2024-01-01", candle, signal: 42, match: "bullish" }
     ];
     const result = makeResult({ dataName: "signal" });
@@ -321,8 +305,6 @@ describe("buildDataPoints", () => {
     expect(pointColor[0]).toBe("#9E9E9E"); // COLORS.GRAY (default match=0)
     expect(pointRotation[0]).toBe(0);
   });
-
-  // Expanding/contracting histogram tests (e.g. Gator Oscillator)
 
   it("colors expanding histogram bars green and contracting bars red", () => {
     const data: IndicatorDataRow[] = [
@@ -413,10 +395,8 @@ describe("buildDataPoints", () => {
     );
   });
 
-  // Segmented level lines (e.g. monthly Pivot Points): the value is flat within
-  // a window and steps at each boundary. The first point of every new window is
-  // replaced with NaN so Chart.js breaks the line, rendering one horizontal
-  // segment per window. Replacing (not inserting) keeps the data index-aligned.
+  // The first point of each new window becomes NaN, so Chart.js breaks the line there. Replacing it, not
+  // inserting one, keeps the data index-aligned.
   it("breaks segmented level lines at each window boundary", () => {
     // two flat windows (10, then 20) — boundary at the first 20.
     const data: IndicatorDataRow[] = [
@@ -553,10 +533,6 @@ describe("buildDataPoints", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// addExtraBars
-// ---------------------------------------------------------------------------
-
 describe("addExtraBars", () => {
   it("appends the requested number of extra bars", () => {
     const dataPoints: ScatterDataPoint[] = [
@@ -569,19 +545,15 @@ describe("addExtraBars", () => {
   });
 
   it("skips weekends (Saturday and Sunday)", () => {
-    // 2024-01-05 is a Friday
     const dataPoints: ScatterDataPoint[] = [
       { x: new Date("2024-01-05T00:00:00Z").valueOf(), y: 100 }
     ];
 
     addExtraBars(dataPoints, 3);
 
-    // Extra bars should be Mon 2024-01-08, Tue 2024-01-09, Wed 2024-01-10
     const extraDates = dataPoints.slice(1).map((dp) => new Date(dp.x as number));
 
     extraDates.forEach((d) => {
-      // addExtraBars uses UTC day arithmetic so the cadence is deterministic
-      // across client timezones — assert with getUTCDay() to match.
       const day = d.getUTCDay();
       expect(day).not.toBe(0); // not Sunday (UTC)
       expect(day).not.toBe(6); // not Saturday (UTC)
@@ -628,7 +600,6 @@ describe("addExtraBars", () => {
   });
 
   it("advances from Friday to Monday correctly", () => {
-    // 2024-01-05 is a Friday
     const dataPoints: ScatterDataPoint[] = [
       { x: new Date("2024-01-05T12:00:00Z").valueOf(), y: 100 }
     ];
@@ -636,14 +607,9 @@ describe("addExtraBars", () => {
     addExtraBars(dataPoints, 1);
 
     const nextDate = new Date(dataPoints[1]?.x as number);
-    // Should be Monday (day 1) in UTC — addExtraBars advances via setUTCDate.
     expect(nextDate.getUTCDay()).toBe(1);
   });
 });
-
-// ---------------------------------------------------------------------------
-// getCandlePointConfiguration
-// ---------------------------------------------------------------------------
 
 describe("getCandlePointConfiguration", () => {
   const candle = makeQuote("2024-01-01", 100);
@@ -695,10 +661,6 @@ describe("getCandlePointConfiguration", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// buildFinancialDataPoints
-// ---------------------------------------------------------------------------
-
 describe("buildFinancialDataPoints", () => {
   const result = makeResult({ dataName: "close", lineType: "candle" });
 
@@ -715,8 +677,7 @@ describe("buildFinancialDataPoints", () => {
   });
 
   it("keeps 1:1 row alignment, mapping missing OHLC fields to NaN", () => {
-    // Window slicing is index-based, so warmup rows must become NaN
-    // placeholders (drawn as gaps) rather than being dropped.
+    // Window slicing is index-based, so warmup rows become NaN placeholders instead of being dropped.
     const rows: IndicatorDataRow[] = [
       { timestamp: "2024-01-02" },
       { timestamp: "2024-01-03", open: 101, high: 104, low: 99, close: 103 }
@@ -733,8 +694,7 @@ describe("buildFinancialDataPoints", () => {
   });
 
   it("treats explicit null OHLC as a gap, the same as a missing field", () => {
-    // The .NET API emits null (not a missing key, and never NaN) for warmup and
-    // unavailable periods, so nulls arrive here in normal operation.
+    // The .NET API emits null, never NaN, for warmup and unavailable periods.
     const rows: IndicatorDataRow[] = [
       { timestamp: "2024-01-02", open: null, high: null, low: null, close: null },
       { timestamp: "2024-01-03", open: 101, high: 104, low: 99, close: 103 }
@@ -748,9 +708,7 @@ describe("buildFinancialDataPoints", () => {
   });
 
   it("keeps every slot when a single bar in a long series is unusable", () => {
-    // One bad bar leaves a hole in place; it must not drop the slot and shift
-    // every later bar left. Positions come from each row's own timestamp, so
-    // the surrounding bars stay exactly where they were.
+    // One bad bar leaves a hole in place; it must not shift every later bar left.
     const rows: IndicatorDataRow[] = Array.from({ length: 300 }, (_, i) => ({
       timestamp: new Date(Date.UTC(2024, 0, 1) + i * 86_400_000).toISOString(),
       open: 100 + i,
@@ -767,7 +725,6 @@ describe("buildFinancialDataPoints", () => {
     expect(points).toHaveLength(300);
     expect(points[150]?.l).toBeNaN();
     expect(points.filter((p) => Number.isNaN(p.l))).toHaveLength(1);
-    // Neighbours keep their own values, and every slot keeps its own x.
     expect(points[149]?.l).toBe(99 + 149);
     expect(points[151]?.l).toBe(99 + 151);
     expect(points.map((p) => p.x)).toEqual(
@@ -790,10 +747,6 @@ describe("buildFinancialDataPoints", () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// addExtraFinancialBars
-// ---------------------------------------------------------------------------
-
 describe("addExtraFinancialBars", () => {
   it("pads with all-NaN OHLC points on future business days", () => {
     const points = [{ x: new Date("2024-06-14T00:00:00Z").valueOf(), o: 1, h: 2, l: 0, c: 1 }]; // Friday
@@ -813,8 +766,7 @@ describe("addExtraFinancialBars", () => {
   });
 
   it("produces the same padded x values as addExtraBars for shared axes", () => {
-    // Candle and line datasets on the same chart must stay x-aligned, so the
-    // two padding paths must walk identical business-day cadences.
+    // Candle and line datasets on one chart must stay x-aligned.
     const start = new Date("2024-06-13T00:00:00Z").valueOf();
     const linePoints: ScatterDataPoint[] = [{ x: start, y: 5 }];
     const candlePoints = [{ x: start, o: 1, h: 2, l: 0, c: 1 }];

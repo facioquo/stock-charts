@@ -86,17 +86,9 @@ interface Ruler {
 }
 
 /**
- * The "no data to contribute" range for {@link FinancialController.getMinMax}.
- *
- * Chart.js seeds `Scale.getMinMax` with these same values and folds every
- * dataset in with `Math.min`/`Math.max`, so an inverted range is a no-op:
- * sibling datasets keep their own bounds instead of being widened. Returning a
- * concrete span here — 0-1, say — would instead be a claim that the series
- * holds values in that range, which reads as real data on a price axis and
- * drags any co-plotted series' floor down with it.
- *
- * When nothing at all is on the scale, Chart.js applies its own empty-scale
- * default; that is the framework's call to make, not this controller's.
+ * The "no data to contribute" range for {@link FinancialController.getMinMax}. Chart.js folds dataset
+ * ranges with `Math.min`/`Math.max`, so an inverted range is a no-op, while a concrete span would
+ * widen the bounds of co-plotted series.
  */
 const EMPTY_RANGE = { min: Number.POSITIVE_INFINITY, max: Number.NEGATIVE_INFINITY };
 
@@ -167,7 +159,6 @@ export class FinancialController extends BarController {
     const axis = controller._cachedMeta.iScale.axis;
 
     if (scale === controller._cachedMeta.iScale) {
-      // Fewer than two bars cannot describe a span, so claim no range at all.
       return parsed.length < 2
         ? EMPTY_RANGE
         : { min: parsed[0]?.[axis] ?? 0, max: parsed[parsed.length - 1]?.[axis] ?? 0 };
@@ -176,17 +167,8 @@ export class FinancialController extends BarController {
     let min = Number.POSITIVE_INFINITY;
     let max = Number.NEGATIVE_INFINITY;
 
-    // Skip non-finite bars. A single NaN low or high would otherwise poison
-    // the whole reduction — `Math.min(x, NaN)` is NaN — leaving the value
-    // scale with no usable bounds, so Chart.js clamped every candle
-    // off-canvas. Callers legitimately pad OHLC series with all-NaN bars to
-    // keep them x-aligned with line/bar series that carry the same trailing
-    // padding (see indy-charts `addExtraFinancialBars`), and gaps in real data
-    // parse the same way.
-    //
-    // Both ends must be finite for a bar to count. A half-damaged bar draws no
-    // high-low wick, so letting its good end stretch the axis would reserve
-    // room for something that never appears.
+    // Skip a bar unless both ends are finite: `Math.min(x, NaN)` is NaN, which leaves the scale without
+    // bounds, and a bar with one bad end draws no wick. Callers pad OHLC series with all-NaN bars.
     for (const point of parsed) {
       if (!Number.isFinite(point.l) || !Number.isFinite(point.h)) {
         continue;
@@ -196,8 +178,6 @@ export class FinancialController extends BarController {
       max = Math.max(max, point.h);
     }
 
-    // Nothing finite leaves min/max as EMPTY_RANGE, which is exactly right:
-    // damaged or absent bars are simply not drawn and contribute no bounds.
     return { min, max };
   }
 
@@ -249,7 +229,6 @@ export class FinancialController extends BarController {
     const base = vScale.getBasePixel();
     const iPixels = controller._calculateBarIndexPixels(index, ruler, options);
 
-    // Defensive check for data access
     const data = controller.chart.data.datasets[controller.index]?.data[index];
     if (
       !data ||
@@ -258,7 +237,6 @@ export class FinancialController extends BarController {
       typeof data.l !== "number" ||
       typeof data.c !== "number"
     ) {
-      // Return safe defaults if data is missing or invalid
       return {
         base,
         x: iPixels.center,

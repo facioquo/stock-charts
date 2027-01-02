@@ -40,22 +40,17 @@ if (!(canvas instanceof HTMLCanvasElement)) {
 const chart = new OverlayChart(canvas, {
   isDarkTheme: false,
   showTooltips: true,
-  showRightAxisLabels: true // Optional: set to false to hide right-axis tick labels
+  showRightAxisLabels: true
 });
 chart.render(quotes.slice(-250));
 
-// In your component's unmount / cleanup hook:
-chart.destroy(); // NOT chart.chart?.destroy() — see "Teardown contract" below
+// On unmount:
+chart.destroy(); // not chart.chart?.destroy(): see "Teardown contract"
 ```
 
 ### Teardown contract
 
-`OverlayChart`, `OscillatorChart`, and `ChartManager` all expose a `destroy()`
-method that releases the wrapper's cached state (legend selections, threshold
-datasets, full quote/dataset history on `ChartManager`) **and** tears down
-the underlying Chart.js instance. Always call the wrapper's `destroy()` —
-never reach into `chart.chart?.destroy()`, which only tears down Chart.js
-and leaks the wrapper's cached state.
+`OverlayChart`, `OscillatorChart`, and `ChartManager` all expose a `destroy()` method that releases the wrapper's cached state (legend selections, threshold datasets, full quote/dataset history on `ChartManager`) **and** tears down the underlying Chart.js instance. Never call `chart.chart?.destroy()`, which leaks that state.
 
 ### Chart settings
 
@@ -92,7 +87,7 @@ const manager = new ChartManager({
   settings: {
     isDarkTheme: false,
     showTooltips: true,
-    showRightAxisLabels: true // Optional: set to false to hide right-axis tick labels
+    showRightAxisLabels: true
   }
 });
 manager.initializeOverlay(priceCanvas, quotes, 250);

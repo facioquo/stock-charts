@@ -5,14 +5,11 @@ import { isStale, refreshQuotes } from "./quotes";
 import { HEALTH_TEXT, isApiRoute, MAX_BATCH_SELECTIONS, ROBOTS_TXT } from "./routes";
 import { readShared, sharedKey, writeShared } from "./shared-cache";
 
-/** Surfaced on responses so cache behaviour is observable in the browser. */
 const CACHE_STATUS = "x-edge-cache";
 
 /**
- * Selections a request asks the API to compute: one per `s` query key,
- * else one. Counted by key, whatever the path, and case-insensitively, because
- * the API binds query keys without regard to case and decodes the path; no
- * indicator route takes a parameter named `s`.
+ * Counted without regard to case because the API binds query keys that way. No indicator takes a
+ * parameter named `s`.
  */
 function selectionCount(url: URL): number {
   let count = 0;
@@ -24,15 +21,11 @@ function selectionCount(url: URL): number {
   return Math.max(count, 1);
 }
 
-/** The newest bar's timestamp, set by the API on `/quotes` responses. */
 const QUOTES_AS_OF = "x-quotes-as-of";
 
 /**
- * Logs a `/quotes` response whose dataset has stopped advancing. This is the
- * check that still fires when the scheduled refresh never runs at all, which
- * the refresh's own check cannot see. Runs on computed responses and shared
- * cache hits, never on per-location hits, so each location logs at most once
- * per cache window.
+ * Catches a scheduled refresh that never runs, which the refresh's own check cannot. Skips
+ * per-location cache hits, so each location logs at most once per cache window.
  */
 function reportStaleQuotes(response: Response): void {
   const asOf = response.headers.get(QUOTES_AS_OF);
@@ -50,11 +43,7 @@ function reportStaleQuotes(response: Response): void {
   }
 }
 
-/**
- * Only responses the API explicitly marks as shared-cacheable are stored. The
- * API sets `Cache-Control: public, max-age=...` on quote and indicator
- * responses; anything else (errors, the health check) goes straight through.
- */
+/** The API marks what may be shared; errors go straight through. */
 function isCacheable(response: Response): boolean {
   if (response.status !== 200) {
     return false;
@@ -68,7 +57,6 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const allowedOrigin = resolveAllowedOrigin(request.headers.get("Origin"), env.ALLOWED_ORIGINS);
 
-    // Preflight is answered here, without running the API.
     if (request.method === "OPTIONS") {
       return preflightResponse(allowedOrigin);
     }
@@ -96,35 +84,28 @@ export default {
       return health;
     }
 
-    // Refused before the cache and the rate limiter: a path the API does not
-    // serve would only reach its 404 by running the API.
+    // Refused before the rate limiter and the API.
     if (!isApiRoute(pathname)) {
       const unknown = new Response("Not found", { status: 404 });
       applyCors(unknown.headers, allowedOrigin);
       return unknown;
     }
 
-    // Cache key is the URL alone — deliberately not the Origin. Entries are
-    // stored with all CORS headers stripped, and the correct
-    // Access-Control-Allow-Origin is written per request on the way out, so one
-    // entry serves every allowed origin without cross-origin poisoning.
+    // Keyed by URL, not by Origin: entries are stored without CORS headers, which are added per request.
     const cache = caches.default;
     const cacheKey = new Request(request.url, { method: "GET" });
 
     const hit = await cache.match(cacheKey);
 
     if (hit !== undefined) {
-      // The cache entry was written from a GET response and always carries a
-      // body. A HEAD request must not echo it back.
+      // The entry came from a GET; a HEAD must not echo its body.
       const response = new Response(request.method === "HEAD" ? null : hit.body, hit);
       response.headers.set(CACHE_STATUS, "HIT");
       applyCors(response.headers, allowedOrigin);
       return response;
     }
 
-    // The shared R2 tier serves every location from one compute, and keeps
-    // serving it while the quotes are unchanged. A failed read is not fatal:
-    // the request is computed as it would be on a miss.
+    // A failed read is not fatal: the request is computed as on a miss.
     const sharedCacheKey = await sharedKey(url, env.CF_VERSION_METADATA.id);
     const now = Date.now();
     let shared: Response | undefined;
@@ -136,9 +117,8 @@ export default {
     }
 
     if (shared !== undefined) {
-      // Checked here too: while the quotes stop changing, shared entries stay
-      // valid and the API is never asked, so a stalled refresh would
-      // otherwise go unreported.
+      // Shared entries stay valid while the quotes stop changing, so a stalled refresh would otherwise go
+      // unreported.
       reportStaleQuotes(shared);
       let body = shared.body;
 
@@ -149,8 +129,6 @@ export default {
 
       const response = new Response(body, shared);
 
-      // The location keeps a copy for the time the entry has left, which
-      // readShared has already written into its max-age.
       if (request.method === "GET") {
         ctx.waitUntil(cache.put(cacheKey, response.clone()));
       }
@@ -160,12 +138,7 @@ export default {
       return response;
     }
 
-    // Rate-limit only the cache-miss path: cached serves are effectively free,
-    // but every miss below costs compute time, and unique query strings can
-    // bypass the cache at will. Legitimate chart loads make ~10 uncached
-    // requests; sustained cache-busting gets a 429.
-    // A batch spends one token per selection, so it costs what the same
-    // selections cost as separate requests.
+    // Cached answers are free; only misses count. A batch spends one token per selection.
     const selections = selectionCount(url);
 
     if (selections > MAX_BATCH_SELECTIONS) {
@@ -178,8 +151,7 @@ export default {
     }
 
     const clientIp = request.headers.get("cf-connecting-ip") ?? "unknown";
-    // One binding call per selection: the Workers limiter has no weighted or peek
-    // form, so a batch that outruns the remaining tokens spends them and still gets a 429.
+    // The Workers limiter has no weighted form, so a refused batch still spends the remaining tokens.
     let withinLimit = true;
 
     for (let spent = 0; withinLimit && spent < selections; spent++) {
@@ -200,8 +172,7 @@ export default {
     try {
       computed = await compute(url, env, ctx);
     } catch (error) {
-      // Without CORS headers here, an API that failed to start surfaces in the
-      // browser as an opaque CORS error rather than the actual fault.
+      // Without CORS headers, a browser reports this as an opaque CORS error.
       console.error("API request failed", error);
       const failed = new Response("Upstream API unavailable", { status: 502 });
       applyCors(failed.headers, allowedOrigin);
@@ -212,8 +183,7 @@ export default {
     stripCors(response.headers);
     reportStaleQuotes(response);
 
-    // GET only. A HEAD response has no body, and storing it under the
-    // body-less GET key would starve every subsequent GET of its payload.
+    // A HEAD response has no body, and storing it would starve every later GET.
     if (request.method === "GET" && isCacheable(response)) {
       ctx.waitUntil(
         Promise.all([
@@ -230,8 +200,7 @@ export default {
     return response;
   },
 
-  // Awaited rather than fire-and-forget so a failed refresh is reported as a
-  // failed cron invocation instead of disappearing into a detached promise.
+  // Awaited, so a failed refresh shows as a failed cron run.
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
     await refreshQuotes(env);
   }

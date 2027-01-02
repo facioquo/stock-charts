@@ -15,13 +15,7 @@ import {
   type StoredBar
 } from "./quotes";
 
-/**
- * The same fixture `server/WebApi.Tests/Services/QuoteDatasetContractTests.cs`
- * deserializes. Asserting against it from both sides is what stops the R2
- * dataset contract from drifting: the API parses with case-sensitive options,
- * so a camelCase regression here would produce default-valued bars rather than
- * an error.
- */
+/** WebApi.Tests reads the same fixture, so the two sides of the R2 dataset format cannot drift. */
 const contractPath = resolve(
   dirname(fileURLToPath(import.meta.url)),
   "../../quote-dataset.contract.json"
@@ -84,7 +78,7 @@ describe("missedWeekdays", () => {
   });
 
   it("counts the weekdays a stalled dataset has missed", () => {
-    // The 2026-10-06 bar seen on 2026-10-14: Oct 7, 8, 9, 12 and 13.
+    // Oct 7, 8, 9, 12 and 13.
     expect(missedWeekdays("2026-10-06T04:00:00Z", wednesdayMidday)).toBe(5);
   });
 
@@ -151,10 +145,9 @@ describe("refreshQuotes", () => {
   // Wednesday 2026-10-14, mid-session.
   const now = new Date("2026-10-14T15:00:00Z");
 
-  /** An R2 stub backed by a Map, so what a run writes is what it reads back. */
   function makeEnv(overrides?: { [K in keyof Env]?: Env[K] | undefined }) {
     const stored = new Map<string, string>();
-    // Kept apart from `env` so tests can assert on the mocks directly.
+    // Kept apart from `env` so tests can assert on the mocks.
     const quotes = {
       put: vi.fn((key: string, body: string) => {
         stored.set(key, body);
@@ -172,7 +165,6 @@ describe("refreshQuotes", () => {
         );
       })
     };
-    // The R2 stub covers only get and put; the full R2Bucket type cannot be built here.
     const env = {
       ALPACA_KEY: "key",
       ALPACA_SECRET: "secret",

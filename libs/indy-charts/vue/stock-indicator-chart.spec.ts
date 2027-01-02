@@ -8,10 +8,7 @@ import { StockIndicatorChart } from "./stock-indicator-chart";
 import { chartSettingsFromOptions } from "./types";
 import type { IndyChartsVueOptions } from "./types";
 
-// ChartManager and setupIndyCharts create real Chart.js instances bound to a
-// canvas, which the node test renderer can't provide. Mock them so the
-// composition logic (panel routing, manager wiring) is exercised in isolation.
-// No other test in this file constructs a ChartManager or calls setupIndyCharts.
+// ChartManager and setupIndyCharts need a canvas, which the node test renderer can't provide.
 const managerSpies = vi.hoisted(() => ({ instances: [] as MockChartManager[] }));
 
 interface MockChartManager {
@@ -111,9 +108,7 @@ const renderer = createRenderer<TestNode, TestElement>({
     return createTestText(text);
   },
   setText(node, text) {
-    // The renderer signature types this as any host node, but Vue only calls it
-    // on nodes from createText. Narrowing keeps the assignment honest; an
-    // element reaching here would mean that contract changed.
+    // Typed as any host node, but Vue calls it only on nodes from createText.
     if (node.kind !== "text") {
       throw new Error(`setText called on a ${node.kind} node`);
     }
@@ -191,8 +186,7 @@ describe("StockIndicatorChart", () => {
 
     app.mount(root);
 
-    // Synchronously on mount — before any tick or data — the sized frame and
-    // its overlaid status are already in place.
+    // Synchronously on mount, before any data, the sized frame and its status are in place.
     const layout = findByTestId(root, "stock-indicator-chart-rsi-layout");
     expect(layout).toBeDefined();
     expect(findByTestId(root, "stock-indicator-chart-rsi-overlay-frame")).toBeDefined();
@@ -203,8 +197,7 @@ describe("StockIndicatorChart", () => {
     const loading = findByTestId(root, "stock-indicator-chart-rsi-loading");
     expect(loading).toBeDefined();
     expect(loading?.props["role"]).toBe("status");
-    // The status sits inside the frame stack on an absolutely positioned layer,
-    // so it takes no flow space.
+    // The status layer is absolutely positioned, so it takes no flow space.
     const layer = loading?.parent;
     expect(layer?.parent).toBe(layout);
     expect(layer?.props["style"]).toMatchObject({ position: "absolute", inset: "0" });
@@ -231,7 +224,7 @@ describe("StockIndicatorChart", () => {
   it('tags author-facing errors with data-error-kind="author"', async () => {
     const root = createTestElement("root");
     const app = renderer.createApp(StockIndicatorChart, { indicator: "rsi" });
-    // Intentionally omit provide() — triggers MISSING_SETUP_ERROR_MESSAGE, which is author-facing.
+    // No provide(), which triggers MISSING_SETUP_ERROR_MESSAGE.
 
     app.mount(root);
     await nextTick();
@@ -250,8 +243,7 @@ describe("StockIndicatorChart", () => {
     );
     const root = createTestElement("root");
     const app = renderer.createApp(StockIndicatorChart, { indicator: "rsi" });
-    // Disable retries so the error surfaces immediately — retry behaviour is
-    // covered by the ApiClient unit tests in client.spec.ts.
+    // No retries, so the error surfaces at once.
     app.provide(indyChartsVueOptionsKey, {
       ...defaultOptions,
       api: { ...defaultOptions.api, retry: false }
@@ -558,7 +550,6 @@ describe("StockIndicatorChart composition (with prop)", () => {
       expect(findByTestId(root, "stock-indicator-chart-bb-combo-oscillator-canvas")).toBeDefined();
     });
 
-    // No error state — the chart reached the ready phase.
     expect(findByTestId(root, "stock-indicator-chart-bb-combo-error")).toBeUndefined();
 
     // Exactly one ChartManager backs both panels.

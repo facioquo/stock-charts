@@ -11,7 +11,7 @@ import { env } from "../config/env";
 /** Where the committed snapshot is served; `pnpm run generate:offline-snapshot` writes it. */
 export const SNAPSHOT_URL = "/data/chart-api";
 
-/** Error carrying an HTTP-ish status; `0` denotes a network/transport failure. */
+/** `status` is the HTTP status, or `0` for a network failure. */
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -41,10 +41,8 @@ interface BatchItem {
 }
 
 /**
- * Human-readable message for an API failure. Prefers the server-provided
- * response body (e.g. an indicator parameter validation message) and falls back
- * to the error message. Used by the indicator picker to surface validation
- * errors returned by the .NET Web API.
+ * Human-readable message for an API failure. Prefers the response body, which carries the API's
+ * parameter validation messages.
  */
 export function describeApiError(error: unknown): string {
   if (error instanceof ApiError) return error.body ?? error.message;
@@ -59,16 +57,12 @@ export const BATCH_SIZE = 20;
 export const BATCH_REFUSED: ReadonlySet<number> = new Set([400, 404, 405, 413, 414]);
 
 /**
- * Fetch-based client for the .NET Web API. When the API cannot answer, quotes,
- * listings, and indicator rows come from the snapshot served at {@link SNAPSHOT_URL}
- * and `isBackupActive` turns on, so the page can say it is showing saved data.
- * The flag follows the candles: it turns on only when quotes fall back, and stays on
- * until {@link resetBackup}. One page load never mixes snapshot candles with live
- * indicator rows, or live candles with snapshot rows, and nothing re-probes the API
- * in between. A catalog served from the snapshot beside live quotes leaves it off.
+ * Client for the .NET API. When the API cannot answer, quotes, listings, and rows come from the snapshot
+ * at {@link SNAPSHOT_URL}. Once quotes fall back, `isBackupActive` stays on until {@link resetBackup}, so one
+ * page load never mixes snapshot candles with live rows, or live candles with snapshot rows.
  *
- * A transient failure of one indicator while quotes and listings are live returns
- * `[]`, which renders as gaps against the live candles.
+ * Beside live quotes, an indicator that fails on the network or with a 502, 503, or 504 returns `[]`,
+ * which draws as gaps. Any other error is thrown.
  */
 export class ApiClient {
   private backupActive = false;
@@ -85,7 +79,6 @@ export class ApiClient {
     }
   });
 
-  /** Whether the API has fallen back to the offline snapshot. */
   get isBackupActive(): boolean {
     return this.backupActive;
   }
@@ -113,8 +106,7 @@ export class ApiClient {
     });
     const url = this.buildApiUrl(listing.endpoint, params);
 
-    // Quotes came from the snapshot, so rows must too: live rows would
-    // carry current dates against snapshot candles, even if the API has since recovered.
+    // Live rows carry current dates, which would not match snapshot candles.
     if (this.backupActive) {
       const rows = await fetchOfflineSnapshot({
         snapshotBaseUrl: SNAPSHOT_URL,
@@ -132,8 +124,7 @@ export class ApiClient {
       if (!this.isTransientBackendUnavailable(error)) {
         throw error;
       }
-      // Quotes and listings are live, so the candles are at live timestamps;
-      // an empty array renders as gaps beside the other live datasets.
+      // Snapshot rows would not match live candles, so draw gaps instead.
       console.warn("Backend API unavailable, using empty data for indicator", {
         uiid: selection.uiid,
         status: error instanceof ApiError ? error.status : 0
@@ -143,14 +134,9 @@ export class ApiClient {
   }
 
   /**
-   * Rows for several selections from one `GET /indicators/batch` call (at most
-   * 20 per call), as one promise per request in request order. On success every
-   * promise settles together, once the batch answers. Items are matched to requests
-   * by the `selection` each echoes, so a reordered response cannot hand a chart
-   * another indicator's rows; a server that echoes nothing is read positionally.
-   * A selection the batch cannot answer (an older backend without the route, a
-   * failed item, or an unreadable response) is fetched on its own through
-   * {@link getSelectionData}, so the result matches calling that method per selection.
+   * Rows for several selections from `GET /indicators/batch`, as one promise per request in request order.
+   * The selections one batch request answers settle together. Any other is fetched on its own through
+   * {@link getSelectionData}, and settles later.
    */
   getSelectionsData(requests: readonly SelectionRequest[]): Array<Promise<unknown[]>> {
     if (requests.length < 2 || this.backupActive || !this.batchSupported) {
@@ -172,8 +158,6 @@ export class ApiClient {
     });
   }
 
-  // HELPERS
-
   /** The `s` value naming one request: its route relative to the API base, then its query. */
   private selectionKey({ selection, listing }: SelectionRequest): string {
     const params = new URLSearchParams();
@@ -189,9 +173,8 @@ export class ApiClient {
   }
 
   /**
-   * One slot per request, in request order; `undefined` marks a request the batch
-   * did not answer, and an `undefined` result means the batch could not be used.
-   * Callers fall back per selection for either.
+   * One slot per request, in request order. An `undefined` slot, or an `undefined` result for the whole
+   * batch, sends the caller to per-selection requests.
    */
   private async fetchBatch(
     requests: readonly SelectionRequest[]
@@ -208,9 +191,8 @@ export class ApiClient {
       const body = await this.getJson<unknown>(batchUrl.toString());
       if (!Array.isArray(body) || body.length !== requests.length) return undefined;
       const items = body as BatchItem[];
-      // Echoed selections win over position: the order a response arrives in is not
-      // guaranteed, the selection it answers is. A response that echoes nothing is
-      // read in request order; one that echoes only some items answers just those.
+      // Match by echoed selection, since response order is not guaranteed. A response that echoes nothing is
+      // read in request order.
       if (!items.some((item) => typeof item.selection === "string")) return items;
       const bySelection = new Map<string, BatchItem>();
       items.forEach((item) => {
@@ -219,8 +201,7 @@ export class ApiClient {
       });
       return keys.map((key) => bySelection.get(key.toLowerCase()));
     } catch (error) {
-      // 404/405: the backend predates the route. 400/413/414: it refuses a request this
-      // size. Either way a retry would fail the same, so stop asking this session.
+      // A retry would fail the same, so stop asking for this session.
       if (error instanceof ApiError && BATCH_REFUSED.has(error.status)) {
         this.batchSupported = false;
       }
@@ -233,7 +214,6 @@ export class ApiClient {
     try {
       response = await fetch(url, { headers: { Accept: "application/json" } });
     } catch (cause) {
-      // Network/transport failure — model as status 0.
       throw new ApiError(cause instanceof Error ? cause.message : "Network error", 0, url);
     }
     if (!response.ok) {
@@ -241,7 +221,7 @@ export class ApiClient {
       try {
         body = (await response.text()).trim() || undefined;
       } catch {
-        // Body may be unreadable (already consumed, or test stub without text()).
+        // The body may already be consumed.
         body = undefined;
       }
       throw new ApiError(`Request failed: ${String(response.status)}`, response.status, url, body);
@@ -266,5 +246,4 @@ export class ApiClient {
   }
 }
 
-/** Shared singleton. */
 export const apiClient = new ApiClient();

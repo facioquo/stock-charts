@@ -1,10 +1,5 @@
 import { Outlet } from "react-router";
 
-/**
- * Root shell — header toolbar + routed outlet. Ports `AppComponent`. Saved user
- * preferences (theme/tooltips) are applied in `main.tsx` before the first render
- * so the chart controller captures the persisted theme at construction.
- */
 export function App(): React.JSX.Element {
   return (
     <>

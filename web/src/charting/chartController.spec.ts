@@ -5,16 +5,9 @@ import type { ChartManager, IndicatorListing, IndicatorSelection } from "@facioq
 
 import type { ApiClient } from "../api/apiClient";
 
-/**
- * Vitest smoke tests for ChartController. `ChartManager` is mocked (the
- * framework-agnostic core lives in `@facioquo/indy-charts` and has its own
- * tests) to verify the controller orchestration:
- * initialization, indicator add/remove lifecycle (incl. oscillator DOM),
- * theme propagation, and resize/bar-count recomputation.
- */
+/** `ChartManager` has its own tests, so it is mocked here. */
 
-// Minimal stateful ChartManager double. Arrow-function fields close over the
-// instance, so `selections` is per-controller (fresh each `new ChartController`).
+// Arrow-function fields close over the instance, so each controller gets its own `selections`.
 vi.mock("@facioquo/indy-charts", () => {
   interface SelLike {
     ucid: string;
@@ -70,7 +63,6 @@ interface MockManager {
   destroy: MockFn;
 }
 
-/** Access the controller's private ChartManager double for assertions. */
 function manager(controller: ChartController): MockManager {
   return (controller as unknown as { chartManager: MockManager }).chartManager;
 }
@@ -124,8 +116,7 @@ describe("ChartController", () => {
   beforeEach(() => {
     localStorage.clear();
     document.body.innerHTML = "";
-    // jsdom canvases return null for getContext; stub a truthy 2d context so the
-    // overlay/oscillator code paths proceed.
+    // jsdom's getContext returns null.
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
       {} as unknown as CanvasRenderingContext2D
     );
@@ -150,8 +141,7 @@ describe("ChartController", () => {
     const listener = vi.fn();
     const unsubscribe = controller.subscribe(listener);
 
-    // No #chartOverlay canvas in the DOM → loadCharts cannot acquire a context
-    // and flips loading off, which fires the listener.
+    // Without a #chartOverlay canvas, loadCharts turns loading off, which fires the listener.
     await controller.loadCharts();
 
     expect(listener).toHaveBeenCalled();
@@ -174,7 +164,7 @@ describe("ChartController", () => {
         volume: 100
       }
     ];
-    // Listings that don't match any default uiid → no async selection hydration.
+    // No listing matches a default uiid, so nothing is restored.
     const listings = [makeListing("FOO", "overlay")];
     const api = makeApi({
       getQuotes: vi.fn().mockResolvedValue(quotes),
@@ -519,7 +509,6 @@ describe("ChartController", () => {
         (s) => s.uiid
       );
 
-    // A user add lands while the restore is still waiting on its fetches.
     const added = makeSelection("ADDED", "overlay");
     const addedRequest = controller.addSelection(added, makeListing("ADDED", "overlay"));
     releases.at(-1)?.();
@@ -672,7 +661,7 @@ describe("ChartController", () => {
     const getSelectionData = vi
       .fn()
       .mockResolvedValue([{}]) as unknown as ApiClient["getSelectionData"];
-    // Restoring A, B, SLOW: the second draw throws.
+    // The second draw of A, B, SLOW throws.
     const controller = await (async () => {
       const overlay = document.createElement("canvas");
       overlay.id = "chartOverlay";

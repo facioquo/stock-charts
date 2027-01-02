@@ -7,9 +7,7 @@ import { type ChartSettings } from "./types";
 
 const settings: ChartSettings = { isDarkTheme: false, showTooltips: true };
 
-// Return type inferred rather than restated: Chart.js declares a wider callback
-// return than it looks (string[] and number[] included), and a hand-written
-// alias silently drifts from it.
+// The return type is inferred: Chart.js declares a wider one than it looks, arrays included.
 function yTickCallback() {
   const options = baseOscillatorOptions(settings);
   const y = options.scales?.["y"];
@@ -17,9 +15,7 @@ function yTickCallback() {
   if (typeof raw !== "function") {
     throw new Error("y-axis tick callback is not configured");
   }
-  // Chart.js declares the callback with `this: Scale`; the oscillator assigns an
-  // arrow function, so there is no receiver. Widening it away here beats
-  // fabricating a Scale at all thirteen call sites.
+  // Chart.js declares `this: Scale`, but the oscillator assigns an arrow function.
   const callback: OmitThisParameter<typeof raw> = raw;
   return callback;
 }
@@ -35,11 +31,10 @@ describe("baseOscillatorOptions", () => {
   });
 
   describe("y-axis tick callback", () => {
-    it("keeps boundary labels on short panes with few gridlines (issue #495)", () => {
+    it("keeps boundary labels on short panes with few gridlines", () => {
       const callback = yTickCallback();
       const values = ticks(3);
 
-      // first and last labels must remain visible so the axis range is readable
       expect(callback(0, 0, values)).not.toBeNull();
       expect(callback(2, 2, values)).not.toBeNull();
       expect(callback(1, 1, values)).not.toBeNull();
@@ -51,7 +46,6 @@ describe("baseOscillatorOptions", () => {
 
       expect(callback(0, 0, values)).toBeNull();
       expect(callback(3, 3, values)).toBeNull();
-      // exactly two interior labels remain
       expect(callback(1, 1, values)).not.toBeNull();
       expect(callback(2, 2, values)).not.toBeNull();
     });
@@ -62,7 +56,6 @@ describe("baseOscillatorOptions", () => {
 
       expect(callback(0, 0, values)).toBeNull();
       expect(callback(5, 5, values)).toBeNull();
-      // interior labels remain
       expect(callback(2, 2, values)).not.toBeNull();
     });
 

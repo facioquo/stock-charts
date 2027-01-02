@@ -1,9 +1,6 @@
 name: "Publish @facioquo/indy-charts"
 
-# Changesets-driven releases; see .changeset/README.md for the full flow.
-# A merged changeset opens the "Version Packages" PR; merging that publishes.
-# Both paths trigger it: changesets arrive under .changeset/, and the version
-# commit lands under libs/indy-charts/.
+# A merged changeset opens the "Version Packages" PR, and merging that publishes. See .changeset/README.md.
 on:
   push:
     branches:
@@ -13,8 +10,7 @@ on:
       - "libs/indy-charts/**"
   workflow_dispatch: {}
 
-# Not cancel-in-progress: a cancelled publish could leave the registry and the
-# repository disagreeing about what shipped.
+# A cancelled publish could leave the registry and the repository disagreeing about what shipped.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
@@ -30,7 +26,6 @@ jobs:
     environment: pkg.github.com
 
     permissions:
-      # write: push the version branch, open the Version Packages PR, publish.
       contents: write
       pull-requests: write
       packages: write
@@ -41,11 +36,8 @@ jobs:
         with:
           fetch-depth: 0 # changesets diffs against the base branch
 
-      # No cache: a store restored into a job holding `packages: write` is a
-      # path from any branch that can write the cache into a release.
-      # pnpm and Node.js come from `packageManager` and `devEngines.runtime`.
-      # `pnpm_config__auth` carries the @facioquo scope's token, read from the
-      # environment, so no .npmrc holds it.
+      # No cache: a store restored beside `packages: write` is a path from any branch into a release.
+      # `pnpm_config__auth` carries the registry token, so no .npmrc holds it.
       - name: Setup pnpm, Node.js, and dependencies
         uses: pnpm/setup@v3
         env:
@@ -61,12 +53,8 @@ jobs:
           pnpm --filter @facioquo/indy-charts run build
           pnpm --filter @facioquo/indy-charts run test
 
-      # v2 is required by @changesets/cli v3, and renames every input v1 used.
-      # The token goes to `github-token`; v2 dropped the GITHUB_TOKEN env var.
-      # `pnpm exec`, never a package.json script: pnpm 12 drops
-      # `pnpm_config__auth` from a script's environment, so `changeset publish`
-      # run through the root `changeset` script would reach the registry with
-      # no token.
+      # `pnpm exec`, never a package.json script: pnpm 12 drops `pnpm_config__auth` from a script's
+      # environment, so the publish would run with no token.
       - name: Open the version pull request, or publish
         uses: changesets/action@v2.2.0
         with:

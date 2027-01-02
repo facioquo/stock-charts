@@ -53,7 +53,7 @@ stock-charts/
 ├── tests/
 │   ├── playwright/           # End-to-end tests against web + VitePress
 │   └── vitepress/            # Docs site (Cloudflare Worker) + indy-charts integration host
-├── docs/                     # Documentation
+├── docs/                     # Contributing guidelines
 ├── scripts/                  # TypeScript utility scripts run by tsx, and setup and clean shell scripts
 └── .github/
     └── workflows/            # CI/CD configs
@@ -88,8 +88,9 @@ pnpm run lint:workflows       # actionlint over the GitHub workflows
 pnpm run typecheck            # Typecheck the root tooling and every workspace, spec files included
 
 # Testing
-pnpm run test                 # Run all tests (frontend + backend)
-pnpm run test:all             # Explicit all tests command
+pnpm run test                 # Unit tests of the scripts and every pnpm package, the edge Worker included
+pnpm run test:all             # Website, library, .NET, and browser tests; not the edge Worker's
+pnpm --filter @stock-charts/edge run test          # Edge Worker tests only
 pnpm --filter @stock-charts/web run test           # Frontend tests only
 pnpm run test:dotnet          # Backend tests only
 dotnet test --project server/WebApi.Tests/WebApi.Tests.csproj  # .NET tests directly
@@ -129,146 +130,47 @@ pnpm --filter @stock-charts/web run <command>      # Run command in web workspac
 
 ### Frontend (TypeScript/React)
 
-**Good example:**
-
-```tsx
-// ✅ Hooks-based state, strict types, explicit error handling
-import { useState, useEffect } from "react";
-
-interface ChartProps {
-  symbol: string;
-}
-
-export function ChartComponent({ symbol }: ChartProps) {
-  const [data, setData] = useState<OhlcData[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    if (!symbol) return;
-    let cancelled = false;
-    setIsLoading(true);
-    api
-      .getQuotes(symbol)
-      .then(response => {
-        if (!cancelled) setData(response);
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [symbol]);
-
-  return isLoading ? <p>Loading…</p> : <canvas id="chartOverlay" data-bars={data.length} />;
-}
-```
-
-**Bad example:**
-
-```tsx
-// ❌ No types, vague names, no cleanup, no error handling
-export function Chart({ s }) {
-  const [data, setData] = useState();
-
-  useEffect(() => {
-    api.get("/data/" + s).then(r => setData(r));
-  }, []);
-
-  return <pre>{data}</pre>;
-}
-```
+- Function components with hooks and typed props.
+- Effects that fetch or subscribe return a cleanup, so no state is set after unmount.
+- Every request handles its loading and failure states.
 
 ### Backend (C#/.NET)
 
-**Good example:**
+- Record types for data that crosses an API boundary, not `object` or an anonymous type.
+- Async methods take a `CancellationToken` and pass it on.
+- Public methods validate their arguments before any work.
 
-```csharp
-// ✅ Record types for DTOs, async/await, explicit error handling
-public record ChartDataRequest(string Symbol, DateTime StartDate, DateTime EndDate);
-
-public class ChartService
-{
-    private readonly IQuoteService _quoteService;
-
-    public async Task<IEnumerable<OhlcData>> GetChartDataAsync(
-        ChartDataRequest request,
-        CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-
-        if (string.IsNullOrWhiteSpace(request.Symbol))
-            throw new ArgumentException("Symbol is required", nameof(request));
-
-        var quotes = await _quoteService.GetQuotesAsync(
-            request.Symbol,
-            request.StartDate,
-            request.EndDate,
-            ct);
-
-        return quotes.Select(q => new OhlcData(q.Timestamp, q.Open, q.High, q.Low, q.Close));
-    }
-}
-```
-
-**Bad example:**
-
-```csharp
-// ❌ No DTOs, poor naming, no cancellation support, no validation
-public class Service
-{
-    public async Task<object> Get(string s, DateTime d1, DateTime d2)
-    {
-        var data = await _svc.GetData(s, d1, d2);
-        return data.Select(x => new { x.Timestamp, x.Open, x.High, x.Low, x.Close });
-    }
-}
-```
-
-## Technology conventions
-
-- **React v19**: hooks-based state, functional components, strict mode
-- **Primer React**: every control in the React demo is a stock `@primer/react` component, with `@primer/octicons-react` icons and `@primer/primitives` tokens
-- **Vite v8**: dev server and production bundler for the React frontend
-- **pnpm packages**: pnpm workspace dependency management
-- **NuGet**: centralized NuGet package management
-- **Markdown**: sentence case, AGENTS.md as canonical source
-
-## Project structure
+## Architecture
 
 ### Frontend architecture
 
-- **React v19 + Vite v8**: Functional components, hooks-based state, hot module replacement (HMR) dev server
-- **Primer React**: `PrimerRoot` wraps the app in Primer's `ThemeProvider` and `BaseStyles`, following the site's dark/light switch.
+- **React v19 + Vite v8**: strict mode, function components, and a hot-reloading dev server
+- **Primer React**: every control except the indicator rows and color swatches is a stock `@primer/react` component, with `@primer/octicons-react` icons and `@primer/primitives` tokens. `PrimerRoot` wraps the app in Primer's `ThemeProvider` and `BaseStyles`, following the site's dark/light switch.
   - Controls take Primer's colors as shipped. The site theme (`--bg`, `--text`, …) colors only the page, the title block, the site's own text, and the charts.
   - Only public Primer packages are used, so anyone can contribute.
-- **TypeScript 7**: Strict mode enabled, comprehensive type safety
-  - `tsc` comes from `@typescript/native`, an alias of `typescript@7`. The `typescript` name is the `@typescript/typescript6` alias, because typescript-eslint still imports the TypeScript 6 API; drop that alias once typescript-eslint supports TypeScript 7.
+- **TypeScript 7**: `tsc` comes from `@typescript/native`, an alias of `typescript@7`. The `typescript` name is the `@typescript/typescript6` alias, because typescript-eslint still imports the TypeScript 6 API; drop that alias once typescript-eslint supports TypeScript 7.
 - **Chart.js v4+**: Financial chart types in `libs/chartjs-financial/`; bundled into `@facioquo/indy-charts` dist
 - **React Router v8**: Client-side routing; import from `react-router`, and `RouterProvider` from `react-router/dom`
 - **Offline snapshot**: `web/public/data/chart-api/` holds every catalog indicator at its default parameters, plus the demo's opening selections. `ApiClient` reads it when the API is unreachable, so a visitor with no cache still gets charts.
   - Regenerate it after the catalog, `DEFAULT_INDICATORS`, or the `@facioquo/indy-charts` version changes.
-- **pnpm workspaces**: Unified dependency management across root and all workspace packages
 - **Docs site deploys** (`tests/vitepress`): `deploy-docs-site.yml` deploys the `indy-charts-docs` Worker when the site or a library it bundles changes. Its `paths` filter lists what counts.
 
 Client-side project dependencies are strictly in this direction only: web → indy-charts → chartjs-financial
 
 ### Backend architecture
 
-- **C# / .NET 11**: Latest language features, record types for DTOs
-- **Web API**: REST endpoints for chart data. `server/WebApi.Core` answers every route; `server/WebApi.Wasm` compiles it for the Worker
-  - `IndicatorRoutes.cs` is the route table. A lambda's parameter names are the route's query parameters, so adding a route is one entry there
-  - The library's `IndicatorJsonContext` serializes bars and results. A response type of this repository's own needs a `JsonSerializable` entry in `ApiJson.cs`, because the trimmed WebAssembly build has no reflection-based serialization
-- **FacioQuo.Stock.Indicators**: NuGet library used in `server/WebApi.Core/Services/` to compute every indicator the API serves
+- **Web API**: REST endpoints for chart data. `server/WebApi.Core` answers every route; `server/WebApi.Wasm` compiles it for the Worker.
+  - `IndicatorRoutes.cs` is the route table. A lambda's parameter names are the route's query parameters, so adding a route is one entry there.
+  - The library's `IndicatorJsonContext` serializes bars and results. A response type of this repository's own needs a `JsonSerializable` entry in `ApiJson.cs`, because the trimmed WebAssembly build has no reflection-based serialization.
+- **FacioQuo.Stock.Indicators**: the NuGet library that computes every indicator the API serves, called from `server/WebApi.Core/Services/`
 - **Indicator catalog**: `Service.Metadata.cs` holds one `ChartListing` per indicator with presentation only: templates, colors, line styles, and thresholds. `LibraryCatalog` extends the library's `Catalog` listing with it. Everything else comes from the library, so the demo offers what the library accepts.
   - A `ChartListing` overrides a library value only where the demo differs from it. Examples are a variant of a listing charted several ways, or a fixed comparison symbol.
   - A result the library does not list needs its own display name.
   - A route or parameter named differently from the library needs an entry in its alias maps. A numeric library parameter an endpoint does not take goes in `NotServed`. A library listing the demo does not chart goes in `NotOffered`.
   - `LibraryCatalogTests` fails when a served parameter list differs from its endpoint's signature. It fails when a library listing is neither charted nor marked not offered. It fails when a chart value repeats the library's, or a threshold differs from the library's levels for its pane.
-- **Cloudflare Worker** (`server/edge/`): serves the API. Answers CORS preflight, serves cached responses, and computes misses with the WebAssembly build. Also owns the `scheduled` cron that refreshes quote datasets from Alpaca into R2
+- **Cloudflare Worker** (`server/edge/`): answers CORS preflight, serves cached responses, and computes misses with the WebAssembly build. Its `scheduled` cron refreshes quote datasets from Alpaca into R2.
 - **R2**: stores one quote dataset per symbol, keyed by symbol and bar interval. The Worker reads them through its R2 binding
-- **Directory.Packages.props**: Centralized NuGet version management
-- **Directory.Build.props**: Centralized MSBuild settings — target framework, language version, and analyzer switches, so no `.csproj` restates them
+- **Shared .NET settings**: `Directory.Packages.props` holds NuGet versions. `Directory.Build.props` holds the target framework, language version, and analyzer switches, so no `.csproj` restates them.
 
 #### Backend testing
 
@@ -282,9 +184,9 @@ Client-side project dependencies are strictly in this direction only: web → in
 
 #### Caching
 
-Layered and built-in (no extra packages), so doc-site traffic doesn't redundantly recompute indicators:
+Each layer saves work on a repeat request:
 
-1. **Worker response cache** (`server/edge/src/index.ts`) — the outermost tier, local to each Cloudflare location. A hit costs no compute time.
+1. **Worker response cache** (`server/edge/src/index.ts`) — checked first in the Worker, and local to each Cloudflare location. A hit costs no compute time.
 2. **Shared response cache** (`server/edge/src/shared-cache.ts`) — computed responses in R2 under `responses/`, shared by every location and served while the quote datasets are unchanged. Keys are scoped to the deployed Worker version.
 3. **In-memory quotes** — the Worker keeps each dataset parsed, and reads it again only when R2 holds a changed one (`server/edge/src/compute.ts`).
 4. **`Cache-Control: public, max-age=...`** — lets browsers and the CDN serve repeats.
@@ -293,20 +195,15 @@ Responses computed from the bundled failover quotes are `no-store`. No edge or b
 
 Every tier takes its lifetime from `max-age`, which `cacheDuration` in `server/WebApi.Core/Services/ChartsApi.cs` sets.
 
-Worker cache entries are keyed by URL alone. All CORS headers are stripped before
-storage. The correct `Access-Control-Allow-Origin` is written per request on the
-way out. One entry therefore serves every allowed origin safely.
+Worker cache entries are keyed by URL alone. All CORS headers are stripped before storage. The correct `Access-Control-Allow-Origin` is written per request on the way out. One entry therefore serves every allowed origin safely.
 
 #### Quote dataset contract
 
-`server/edge/src/quotes.ts` writes **PascalCase** JSON. The API deserializes with default,
-case-sensitive `JsonSerializerOptions`, so camelCase would silently produce default-valued bars.
-`server/quote-dataset.contract.json` is asserted from both sides — in `server/edge/src/quotes.spec.ts`
-and `server/WebApi.Tests/Services/QuoteDatasetContractTests.cs`.
+`server/edge/src/quotes.ts` writes **PascalCase** JSON. The API deserializes with default, case-sensitive `JsonSerializerOptions`, so camelCase would silently produce default-valued bars. `server/quote-dataset.contract.json` is asserted from both sides — in `server/edge/src/quotes.spec.ts` and `server/WebApi.Tests/Services/QuoteDatasetContractTests.cs`.
 
 #### Published interface contract
 
-`libs/indy-charts/backing-api.yml` specifies the HTTP interface `createApiClient` expects, for consumers hosting their own data source. It ships in the package, so it is a public contract rather than internal documentation.
+`libs/indy-charts/backing-api.yml` specifies the HTTP interface `createApiClient` expects, for consumers hosting their own data source. It ships in the package, so it is a public contract.
 
 These change the contract. Update `backing-api.yml` in the same pull request, and add a changeset:
 
@@ -324,7 +221,7 @@ Neither compares against a live server. Verify a wire-shape change against a rea
 
 `libs/indy-charts/llms.md` is the pattern book for the package, covering the charting API and hosting the backing API. The build copies it to `dist/llms.txt`, the name agents look for under an installed package. Author the markdown; the built file is generated.
 
-It leads with the mistake a caller makes rather than the API surface, and states the footguns types cannot: the teardown contract, which status codes the client retries, where a chart renders.
+Lead with the mistake a caller makes, and state what the types cannot: the teardown contract, which status codes the client retries, where a chart renders.
 
 `info.version` in the contract is a placeholder; the build overwrites it from `package.json`. Do not wire it to a test that compares the two, or every release pull request fails.
 
@@ -332,34 +229,27 @@ It leads with the mistake a caller makes rather than the API surface, and states
 
 Financial chart types (`candlestick`, `ohlc`, `volume`) are maintained in `libs/chartjs-financial/` and bundled into `@facioquo/indy-charts`:
 
-- **Location**: `libs/chartjs-financial/`
-- **Registration**: `setupIndyCharts()` is called once from `web/src/main.tsx` (or `setupIndyChartsForVue()` from the Vue/VitePress adapter). `registerFinancialCharts()` is a public export of `@facioquo/chartjs-chart-financial` but indy-charts callers do not invoke it directly — `setupIndyCharts` handles registration internally.
+- **Registration**: call `setupIndyCharts()` once, as `web/src/main.tsx` does. In Vue or VitePress, `setupIndyChartsForVue()` registers only `<StockIndicatorChart>`, which calls `setupIndyCharts()` when it loads, so call it yourself before building a chart by hand.
 - **Data shape**: OHLC points as `{ x: timestamp, o, h, l, c }`
-- **Theming**: `getFinancialPalette()` and `applyFinancialElementTheme()`
-- **Factories**: `buildCandlestickDataset()`, `buildVolumeDataset()`, `buildFinancialChartOptions()`
-- **Performance**: For 5k-10k candles, disable animations, use non-intersecting tooltip mode
+- **Performance**: for 5k-10k candles, disable animations and use non-intersecting tooltip mode
 - **Attribution**: Derived from [chartjs/chartjs-chart-financial](https://github.com/chartjs/chartjs-chart-financial)
 
 ## Boundaries
 
 ### ✅ Always do
 
-- Run full code completion checklist before marking work complete
-- Apply fixes: `pnpm run lint:fix`
-- Lint with zero warnings: `pnpm run lint`
-- Build the workspaces: `pnpm run build`
-- Build the .NET solution: `dotnet build Charts.slnx`
-- Typecheck with zero errors: `pnpm run typecheck`
-- Run and pass all tests: `pnpm run test:all`
-- Use TypeScript strict mode and React hooks for reactive state
-- Implement async/await patterns for I/O operations
+- Before marking work complete, pass these with zero warnings:
+  - `pnpm run lint:fix`
+  - `pnpm run lint`
+  - `pnpm run build`
+  - `dotnet build Charts.slnx`
+  - `pnpm run typecheck`
+  - `pnpm run test:all`
+  - `pnpm --filter @stock-charts/edge run test`
 - Write unit tests for business logic
 - Update documentation when changing project structure
-- Use descriptive variable and method names
-- Keep functions small and focused
-- Handle errors explicitly with try/catch or Result types
-- Validate inputs before processing
-- Use centralized package management (pnpm workspaces, Directory.Packages.props)
+- Handle errors explicitly, and validate inputs before processing
+- Keep package versions in their central files (pnpm workspaces, Directory.Packages.props)
 
 ### ⚠️ Ask first
 
@@ -367,7 +257,6 @@ Financial chart types (`candlestick`, `ohlc`, `volume`) are maintained in `libs/
 - Modifying workspace configuration (package.json, vite.config.ts, Charts.slnx)
 - Changing CI/CD workflows (.github/workflows/)
 - Modifying build configurations (tsconfig.json, .csproj files)
-- Database schema changes or migrations
 - Changing environment configurations
 - Adding new API endpoints or Worker handlers
 - Breaking `libs/indy-charts/backing-api.yml` — removing a field, narrowing a type, or changing a status code the client acts on, each of which breaks a consumer's own data source
@@ -377,58 +266,27 @@ Financial chart types (`candlestick`, `ohlc`, `volume`) are maintained in `libs/
 
 ### 🚫 Never do
 
-- Suppress TypeScript or ESLint errors without addressing root cause
-- Use `@ts-ignore`, `any` types, or disable strict mode
+- Suppress a TypeScript or ESLint finding
+- Suppress a Roslynator or .NET analyzer warning without justification
+- Use `any` types or disable strict mode
 - Skip or ignore failing tests
-- Commit without running format and lint checks
-- Suppress Roslynator or .NET analyzer warnings without justification
 - Remove error handling to "simplify" code
 - Commit secrets, API keys, or credentials
 - Delete test coverage or reduce test scenarios
-- Skip code completion checklist steps
 - Mix frontend and backend code in same directory
 - Use CommonJS `require()` in frontend (use ES6 imports)
 - Hardcode environment-specific values (use environment configs)
 
-## Development workflow
-
-One-time setup:
+## One-time setup
 
 1. **Setup**: VS Code task "Setup: Developer tools", which runs `pnpm install` first
 2. **WebAssembly tools**: VS Code task "Setup: .NET WebAssembly tools"
 3. **Credentials** (optional): Alpaca API credentials drive the scheduled quote refresh
    - Production: `wrangler secret put ALPACA_KEY` / `ALPACA_SECRET` (see [server/edge/README.md](server/edge/README.md))
    - Charts render without credentials from the bundled backup dataset
-   - No exceptions thrown when credentials are missing
-   - The backup covers the default symbol only, so the three endpoints that compare against a second security — beta, correlation, and price relative strength — return 503 until that security's quotes are stored in R2
+   - The backup covers the default symbol only, so the three endpoints that compare against a second security (beta, correlation, and price relative strength) return 503 until that security's quotes are stored in R2
 
-Typical lifecycle:
-
-1. **Develop**: Start the services you need (the edge Worker and the React dev server)
-2. **Iterate**: Make changes, run tests, check linting
-3. **Complete**: Execute full code completion checklist before commit
-4. **Commit**: Ensure all quality gates pass (format, lint, build, test)
-
-## VS Code integration
-
-- **Tasks**: `Ctrl+Shift+P` → "Tasks: Run Task" for common operations
-- **Formatting**: Auto-format on save (Prettier for code, JSON, and YAML; dotnet format for .NET)
-- **Extensions**: ESLint, Prettier, C# Dev Kit
-- **Debugging**: "Attach to .NET process" works on the `WebApi.Tests` host. The API in the Worker has no .NET debugger.
-- **Problem panel**: Navigate errors and warnings efficiently
-
-## Context for AI assistance
-
-When working on this codebase:
-
-- **Purpose**: This is a demonstration/showcase project for FacioQuo.Stock.Indicators library
-- **Workspace commands**: Run from root, use `pnpm --filter` for workspace-specific operations
-- **Solution structure**: Use `Charts.slnx` for all .NET operations
-- **Type safety**: Prioritize TypeScript strict mode, React hooks, C# nullable reference types
-- **Financial accuracy**: Consider precision and performance for financial calculations
-- **Responsive design**: Ensure charts render correctly across device sizes
-- **Performance**: Optimize Chart.js rendering (disable animations for large datasets)
-- **Quality**: Zero tolerance for suppressed errors, skipped tests, or incomplete implementations
+To debug, "Attach to .NET process" works on the `WebApi.Tests` host. The API in the Worker has no .NET debugger.
 
 ## Pull request conventions
 

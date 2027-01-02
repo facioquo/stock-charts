@@ -1,25 +1,8 @@
 # @facioquo/chartjs-chart-financial
 
-Financial charting extension for Chart.js. Provides candlestick, OHLC, and volume chart types.
+Candlestick, OHLC, and volume chart types for Chart.js, based on [chartjs/chartjs-chart-financial](https://github.com/chartjs/chartjs-chart-financial).
 
-This is a modernized Chart.js financial plugin based on the original [chartjs/chartjs-chart-financial](https://github.com/chartjs/chartjs-chart-financial) project.
-
-## Features
-
-- **Candlestick charts**: Classic Japanese candlestick visualization
-- **OHLC charts**: Open-High-Low-Close bar charts
-- **Volume charts**: Trading volume bars with color coding
-- **TypeScript support**: Full type definitions included
-- **Theme support**: Light and dark theme color palettes
-- **Chart.js v4.5+**: Built for the latest Chart.js version
-
-## Installation
-
-```bash
-npm install @facioquo/chartjs-chart-financial chart.js
-```
-
-> If you are using [`@facioquo/indy-charts`](../indy-charts), this package is bundled — you do not need to install it separately or call `registerFinancialCharts()`. `setupIndyCharts()` handles registration.
+This package is private to the workspace. [`@facioquo/indy-charts`](../indy-charts) bundles it, and its `setupIndyCharts()` registers these chart types, so its users need nothing from here.
 
 ## Quick start
 
@@ -27,11 +10,9 @@ npm install @facioquo/chartjs-chart-financial chart.js
 import { Chart, registerables } from "chart.js";
 import { registerFinancialCharts } from "@facioquo/chartjs-chart-financial";
 
-// Register Chart.js and financial chart types
 Chart.register(...registerables);
 registerFinancialCharts();
 
-// Create a candlestick chart
 export const chart = new Chart(ctx, {
   type: "candlestick",
   data: {
@@ -41,7 +22,6 @@ export const chart = new Chart(ctx, {
         data: [
           { x: "2024-01-01", o: 100, h: 110, l: 95, c: 105 },
           { x: "2024-01-02", o: 105, h: 115, l: 103, c: 112 }
-          // ... more data points
         ]
       }
     ]
@@ -51,35 +31,8 @@ export const chart = new Chart(ctx, {
 
 ## Chart types
 
-### Candlestick
-
-```typescript
-export const chart = new Chart(ctx, {
-  type: "candlestick",
-  data: {
-    datasets: [
-      /* ... */
-    ]
-  }
-});
-```
-
-### OHLC
-
-```typescript
-export const chart = new Chart(ctx, {
-  type: "ohlc",
-  data: {
-    datasets: [
-      /* ... */
-    ]
-  }
-});
-```
-
-### Volume
-
-Use the `buildVolumeDataset()` helper to create properly configured volume datasets.
+- **`candlestick`** and **`ohlc`** take the same `{ x, o, h, l, c }` points.
+- **Volume** is a bar dataset: build it with `buildVolumeDataset()`.
 
 ## API reference
 
@@ -105,8 +58,6 @@ Use the `buildVolumeDataset()` helper to create properly configured volume datas
 
 ## Types
 
-Full TypeScript definitions are included:
-
 - `FinancialDataPoint`: OHLC data structure
 - `FinancialDatasetOptions`: Dataset configuration options
 - `FinancialPalette`: Color palette definition
@@ -115,7 +66,3 @@ Full TypeScript definitions are included:
 ## License
 
 Apache-2.0 License - see LICENSE file for details. NOTICE holds the MIT license of the upstream project this code derives from.
-
-## Credits
-
-Based on the original [chartjs/chartjs-chart-financial](https://github.com/chartjs/chartjs-chart-financial) project by the Chart.js team.

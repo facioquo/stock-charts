@@ -1,9 +1,9 @@
 # @facioquo/indy-charts
 
-> Quick-reference idiomatic syntax for `@facioquo/indy-charts` — framework-agnostic
-> financial charts on Chart.js, with an optional Vue 3 adapter and an optional
-> backing HTTP API you can host yourself.
+> Framework-agnostic financial charts on Chart.js, with an optional Vue 3 adapter and an optional backing HTTP API you can host yourself.
+>
 > Chart.js reference: <https://www.chartjs.org/docs/latest/>
+>
 > Backing API contract: `backing-api.yml`, shipped in this package.
 
 Two things ship here: the charts, and the shape of the server they can read from. Use the first without the second unless you want indicators computed for you.
@@ -159,7 +159,7 @@ Behind a proxy, emit your public origin. A server that echoes the address it saw
 
 Return **503** for anything a retry could fix, and **429** to ask for a slower one. The client retries both with exponential back-off, honours `Retry-After`, and falls back to its last good response. Every other 4xx is final and surfaces to the user.
 
-That distinction is the one thing most worth getting right when implementing this interface: a source that is briefly unavailable and reports it as, say, a 404 turns a recoverable gap into a broken chart.
+Get this distinction right: a source that is briefly unavailable and reports it as, say, a 404 turns a recoverable gap into a broken chart.
 
 ### Serving your own
 

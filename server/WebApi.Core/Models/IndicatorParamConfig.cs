@@ -1,9 +1,5 @@
 namespace WebApi.Models;
 
-/// <summary>
-/// A parameter as the API serves it. <see cref="Services.LibraryCatalog"/> builds each one from
-/// the library catalog.
-/// </summary>
 [Serializable]
 public record IndicatorParamConfig
 {

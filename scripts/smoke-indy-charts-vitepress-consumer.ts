@@ -18,8 +18,7 @@ function locatePnpmCli(): string {
 }
 
 function runPnpm(args: string[], cwd = workspaceRoot): void {
-  // pnpm may be a native binary (e.g. @pnpm/exe) rather than a JS wrapper.
-  // Run it directly in that case; otherwise invoke it via Node.js.
+  // pnpm may be a native binary, such as @pnpm/exe, rather than a JS wrapper.
   const isJsWrapper =
     pnpmCli.endsWith(".js") || pnpmCli.endsWith(".cjs") || pnpmCli.endsWith(".mjs");
   const cmd = isJsWrapper ? process.execPath : pnpmCli;

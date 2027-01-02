@@ -8,7 +8,7 @@ A demo showcasing the [FacioQuo.Stock.Indicators](https://www.nuget.org/packages
 
 ## Author's note
 
-This repo and charting tool is primarily intended to demonstrate the [Stock Indicators for .NET](https://dotnet.stockindicators.dev) library. **It is not meant to be a fully featured charting system** and may not be an architectural model that works for your use case. If you need a mature charting tool, please explore all of your [charting and visualization options](https://github.com/facioquo/stock-indicators-dotnet/discussions/430).
+This repository demonstrates the [Stock Indicators for .NET](https://dotnet.stockindicators.dev) library. **It is not meant to be a fully featured charting system** and may not be an architectural model that works for your use case. If you need a mature charting tool, please explore all of your [charting and visualization options](https://github.com/facioquo/stock-indicators-dotnet/discussions/430).
 
 ## Quick start
 
@@ -26,60 +26,34 @@ This repo and charting tool is primarily intended to demonstrate the [Stock Indi
 - [Visual Studio Code](https://code.visualstudio.com/) (recommended) or [Visual Studio](http://visualstudio.com)
 - .NET WebAssembly tools (`dotnet workload install wasm-tools`)
 
-After installing the prerequisites above, run `pnpm install` from the repository root.
-
 ### Setup and run
 
 ```bash
-# Clone and install
 git clone https://github.com/facioquo/stock-charts.git
 cd stock-charts
 pnpm install
 
-# Start development environment
-# Option 1: Use VS Code
-# Ctrl+Shift+P → "Tasks: Run Task" → "Run: Full development stack"
-
-# Option 2: Manual start in separate terminals
 pnpm run edge:dev  # Terminal 1: API in its Cloudflare Worker
-pnpm start  # Terminal 2: React dev server (Vite)
+pnpm start         # Terminal 2: React dev server (Vite)
 ```
+
+In VS Code, the task "Run: Full development stack" starts both.
 
 **Access:** Website at <http://localhost:4200>, API at <http://localhost:8787>
 
-No storage emulator or cloud credentials are needed: until quotes are stored in its local R2 bucket
-the API serves a bundled backup dataset, so charts render on a fresh clone. That dataset covers the default symbol
-only, so the three endpoints that compare against a second security — beta, correlation, and price
-relative strength — report 503 until that security's quotes are stored too.
+No storage emulator or cloud credentials are needed: the API serves a bundled backup dataset until quotes are stored in its local R2 bucket. That dataset covers the default symbol only, so the three endpoints that compare against a second security (beta, correlation, and price relative strength) return 503.
 
-The API runs locally as it is deployed: compiled to WebAssembly, inside the Worker that owns caching
-and CORS. See [server/edge/README.md](server/edge/README.md).
+The API runs locally as it is deployed: compiled to WebAssembly, inside a Cloudflare Worker. See [server/edge/README.md](server/edge/README.md).
 
 ## Financial charts
 
-Financial chart support (`candlestick`, `ohlc`, `volume`) is integrated as typed, modular Chart.js workspace packages under `libs/chartjs-financial` and `libs/indy-charts`.
+The `candlestick`, `ohlc`, and `volume` chart types live in `libs/chartjs-financial`, and [`libs/indy-charts`](libs/indy-charts/README.md) builds the demo's charts on them.
 
-- Register once at startup with `setupIndyCharts()` (already called from `web/src/main.tsx`).
-- Use OHLC data points in `{ x, o, h, l, c }` shape where `x` is a timestamp.
-- Theme candle/volume colors via `getFinancialPalette()` + `applyFinancialElementTheme()`.
-- Use factories (`buildCandlestickDataset`, `buildVolumeDataset`, `buildFinancialChartOptions`) for consistent typed chart config.
-- For large datasets (5k-10k candles), prefer `animation: false`, keep tooltip interaction non-intersecting, and avoid unnecessary redraws.
+The chart types are derived from [chartjs-chart-financial](https://github.com/chartjs/chartjs-chart-financial) and keep its license attribution in their source headers. The upstream license text is in [NOTICE](libs/chartjs-financial/NOTICE), and `notices.spec.ts` keeps the copies shipped with the package and both sites in step with it.
 
-This integration is derived from [chartjs-chart-financial](https://github.com/chartjs/chartjs-chart-financial) and keeps upstream license attribution in source headers. The upstream license text is in [NOTICE](libs/chartjs-financial/NOTICE), and `notices.spec.ts` keeps the copies shipped with the package and both sites in step with it.
+## Contributing
 
-## AI agents
-
-For AI coding agents (GitHub Copilot, Claude, etc.), see [AGENTS.md](AGENTS.md) for comprehensive project context including:
-
-- Primary and secondary directives
-- Repository structure with permissions
-- Commands and code style patterns
-- Technology conventions and boundaries
-- Development workflow
-
-## Development and contributing
-
-For detailed development setup, testing, linting, formatting, and contribution workflow, see the [contributing guidelines](docs/CONTRIBUTING.md).
+See the [contributing guidelines](docs/CONTRIBUTING.md). [AGENTS.md](AGENTS.md) holds the project's structure, commands, and conventions for AI coding agents.
 
 ## License
 

@@ -1,10 +1,5 @@
-/*
- * Global styles for the React demo. Theme partials plus page-level styles. The site
- * theme is expressed as CSS custom properties (`--bg`, `--surface`, `--text`, …) toggled
- * by the `.dark-theme` / `.light-theme` body class (see `services/userPrefs.ts`). It
- * colors the page, the title block, and the site's own content; every control is a
- * Primer component in Primer's matching light or dark theme (see `PrimerRoot`).
- */
+/* Page-level styles. The `.dark-theme` / `.light-theme` body class sets the custom properties that color
+   the site's own content; Primer colors its controls (see `PrimerRoot`). */
 
 @use "theme-dark"; // default theme
 @use "theme-light";
@@ -14,7 +9,6 @@
   --toolbar-height: 56px;
 }
 
-/* HEADER / TOOLBAR — faithful port of `.main-toolbar` in app.component.scss */
 .main-toolbar {
   display: flex;
   align-items: center;
@@ -79,8 +73,7 @@
   display: block;
 }
 
-/* LOADING — centered overlay inside the reserved chart aspect-ratio box, so the
-   spinner occupies the space the chart will and nothing shifts once it renders. */
+/* Overlays the reserved chart box, so nothing shifts once the chart renders. */
 .chart-loading {
   position: absolute;
   inset: 0;
@@ -106,25 +99,18 @@
   color: var(--text-muted);
 }
 
-/* CHART CONTAINERS — faithful port of chart.component.scss, including the
-   landscape / full-screen breakpoints. Width is managed by `main`. Each
-   container keeps its responsive variants nested so all breakpoints for one
-   element live together. */
 .chart-overlay-container {
   position: relative; /* positioning context for the loading overlay */
   aspect-ratio: 2.5;
 
-  /* tablet-lg */
   @media (width <= 880px) {
     aspect-ratio: 2;
   }
 
-  /* mobile */
   @media (width <= 600px) {
     aspect-ratio: 5/4;
   }
 
-  /* landscape, full screen */
   @media (height <= 400px) and (orientation: landscape) {
     aspect-ratio: unset;
     height: 100vh;
@@ -135,31 +121,26 @@
   aspect-ratio: 10;
   margin-top: 8px;
 
-  /* tablet-lg */
   @media (width <= 880px) {
     aspect-ratio: 8;
   }
 
-  /* tablet-lg, landscape */
   @media (width <= 880px) and (orientation: landscape) {
     aspect-ratio: unset;
     height: 25vh;
   }
 
-  /* mobile, landscape */
   @media (height <= 600px) and (orientation: landscape) {
     aspect-ratio: unset;
     height: 33.33vh;
   }
 
-  /* mobile */
   @media (height <= 400px) {
     aspect-ratio: unset;
     height: 50vh;
   }
 }
 
-/* API ERROR */
 .api-error-container {
   display: flex;
   justify-content: center;
@@ -196,7 +177,6 @@
   }
 }
 
-/* 404 — faithful port of 404.component.scss */
 .container {
   display: flex;
   flex-direction: column;
