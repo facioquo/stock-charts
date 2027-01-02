@@ -158,7 +158,7 @@ jobs:
 
   test-edge-worker:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -175,6 +175,27 @@ jobs:
 
       - name: Run edge worker unit tests
         run: pnpm --filter @stock-charts/edge run test
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.x"
+          dotnet-quality: "ga"
+
+      - name: Install the .NET WebAssembly tools
+        run: dotnet workload install wasm-tools
+
+      - name: Build the API for the Worker
+        run: pnpm run edge:build-api
+
+      # WebApi.Wasm is outside Charts.slnx, so test-backend does not check it.
+      - name: Check .NET code formatting
+        run: >
+          dotnet format server/WebApi.Wasm/WebApi.Wasm.csproj
+          --severity hidden --verify-no-changes --no-restore
+
+      - name: Check the Worker answers as the API does
+        run: pnpm run edge:check-api
 
   test-web:
     runs-on: ubuntu-latest

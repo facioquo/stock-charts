@@ -2,7 +2,10 @@ import type { ApiContainer } from "./container";
 
 /** Bindings, vars, and secrets declared in wrangler.jsonc. */
 export interface Env {
-  /** Durable Object namespace backing the .NET indicator API container. */
+  /** Where a cache miss is computed: in this Worker unless set to `container`. */
+  API_HOST?: string;
+
+  /** Durable Object namespace backing the API container, used when `API_HOST` is `container`. */
   API: DurableObjectNamespace<ApiContainer>;
 
   /** Quote datasets written by the scheduled refresh. */
@@ -11,7 +14,7 @@ export interface Env {
   /** The deployed Worker version; its id scopes the shared response cache. */
   CF_VERSION_METADATA: WorkerVersionMetadata;
 
-  /** Per-IP rate limiter guarding the cache-miss (container-waking) path. */
+  /** Per-IP rate limiter guarding the cache-miss path. */
   RATE_LIMITER: RateLimit;
 
   /** Comma-separated CORS allow list. Entries may use a `*.` subdomain wildcard. */
@@ -27,9 +30,8 @@ export interface Env {
   ALPACA_FEED?: string;
 
   /**
-   * Public origin the API is served at. Forwarded to the container so the
-   * indicator catalog emits reachable absolute URLs — the container itself only
-   * ever sees its own internal address.
+   * Public origin the API is served at, which the indicator catalog's endpoint
+   * URLs start with.
    */
   PUBLIC_BASE_URL?: string;
 

@@ -1,9 +1,9 @@
 /**
- * Paths the Worker answers itself or forwards to the API container.
+ * Paths the Worker answers.
  *
  * Anything else is refused at the edge, so vulnerability scanners and stray
- * crawlers probing paths like `/wp-login.php` or `/.env` never wake the
- * billable container.
+ * crawlers probing paths like `/wp-login.php` or `/.env` never
+ * run the API.
  */
 
 /** The API's fixed routes, matched without regard to case as ASP.NET does. */
@@ -38,13 +38,18 @@ export function isApiRoute(pathname: string): boolean {
 
 /**
  * Keeps crawlers off the API host. The API serves data for charts, not pages,
- * and every crawler fetch that misses the cache would wake the container.
+ * and every crawler fetch that misses the cache would cost compute time.
  */
 export const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
 
 /**
- * The API's root health message, answered at the edge. Uptime monitors poll
- * `/`, and every poll that reached the container would wake it for its whole
- * idle window. This reports that the Worker is up, not the container.
+ * The API's root health message, answered without running the API: uptime
+ * monitors poll `/`. It reports that the Worker is up.
  */
 export const HEALTH_TEXT = "API is functioning nominally.";
+
+/**
+ * The most selections one batch request may carry. Asserted against
+ * `server/batch.contract.json`, which the API and both clients check too.
+ */
+export const MAX_BATCH_SELECTIONS = 20;

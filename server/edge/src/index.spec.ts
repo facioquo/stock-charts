@@ -5,27 +5,27 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import type { Env } from "./env";
+import { MAX_BATCH_SELECTIONS } from "./routes";
 
-const { fetchMock, getContainerMock } = vi.hoisted(() => {
-  const fetchMock = vi.fn();
-  const getContainerMock = vi.fn(() => ({ fetch: fetchMock }));
-  return { fetchMock, getContainerMock };
-});
+const { computeMock, containerFetchMock } = vi.hoisted(() => ({
+  computeMock: vi.fn(),
+  containerFetchMock: vi.fn()
+}));
 
-// index.ts imports container.ts, which extends the real Container class — itself
-// dependent on the Workers-only `cloudflare:workers` module. Stubbing both named
-// exports lets the worker's fetch handler load and run under plain Node so this
-// file can mock the container hop instead of needing a real container or
-// `wrangler dev`.
+// compute.ts loads the .NET runtime, which only a Worker can run.
+vi.mock("./compute", () => ({ compute: computeMock }));
+
+// container.ts extends the real Container class, itself dependent on the Workers-only
+// `cloudflare:workers` module.
 vi.mock("@cloudflare/containers", () => ({
   // Mirrors the one base-class field ApiContainer assigns in its constructor.
   Container: class {
     envVars: Record<string, string> = {};
   },
-  getContainer: getContainerMock
+  getContainer: () => ({ fetch: containerFetchMock })
 }));
 
-const { default: worker, MAX_BATCH_SELECTIONS } = await import("./index");
+const { default: worker } = await import("./index");
 
 const ALLOWED_ORIGIN = "https://charts.stockindicators.dev";
 
@@ -117,14 +117,14 @@ describe("worker.fetch", () => {
     cacheMatch = vi.fn().mockResolvedValue(undefined);
     cachePut = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal("caches", { default: { match: cacheMatch, put: cachePut } });
-    fetchMock.mockReset();
+    computeMock.mockReset();
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
   });
 
-  it("answers an OPTIONS preflight without touching the cache or the container", async () => {
+  it("answers an OPTIONS preflight without touching the cache or the API", async () => {
     const request = new Request("https://api.example/quotes", {
       method: "OPTIONS",
       headers: { Origin: ALLOWED_ORIGIN }
@@ -135,7 +135,7 @@ describe("worker.fetch", () => {
     expect(response.status).toBe(204);
     expect(response.headers.get("access-control-allow-origin")).toBe(ALLOWED_ORIGIN);
     expect(cacheMatch).not.toHaveBeenCalled();
-    expect(getContainerMock).not.toHaveBeenCalled();
+    expect(computeMock).not.toHaveBeenCalled();
   });
 
   it("rejects methods other than GET/HEAD/OPTIONS", async () => {
@@ -144,10 +144,10 @@ describe("worker.fetch", () => {
     const response = await worker.fetch(request, makeEnv(), makeCtx());
 
     expect(response.status).toBe(405);
-    expect(getContainerMock).not.toHaveBeenCalled();
+    expect(computeMock).not.toHaveBeenCalled();
   });
 
-  it("serves robots.txt at the edge without waking the container", async () => {
+  it("serves robots.txt at the edge without running the API", async () => {
     const response = await worker.fetch(
       new Request("https://api.example/robots.txt"),
       makeEnv(),
@@ -157,10 +157,10 @@ describe("worker.fetch", () => {
     expect(response.status).toBe(200);
     expect(await response.text()).toContain("Disallow: /");
     expect(cacheMatch).not.toHaveBeenCalled();
-    expect(getContainerMock).not.toHaveBeenCalled();
+    expect(computeMock).not.toHaveBeenCalled();
   });
 
-  it("answers the root health check at the edge without waking the container", async () => {
+  it("answers the root health check at the edge without running the API", async () => {
     const response = await worker.fetch(
       new Request("https://api.example/", { headers: { Origin: ALLOWED_ORIGIN } }),
       makeEnv(),
@@ -171,7 +171,7 @@ describe("worker.fetch", () => {
     expect(await response.text()).toBe("API is functioning nominally.");
     expect(response.headers.get("access-control-allow-origin")).toBe(ALLOWED_ORIGIN);
     expect(cacheMatch).not.toHaveBeenCalled();
-    expect(getContainerMock).not.toHaveBeenCalled();
+    expect(computeMock).not.toHaveBeenCalled();
   });
 
   it("answers a HEAD health check without a body", async () => {
@@ -183,10 +183,10 @@ describe("worker.fetch", () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toBeNull();
-    expect(getContainerMock).not.toHaveBeenCalled();
+    expect(computeMock).not.toHaveBeenCalled();
   });
 
-  it("refuses a path the API does not serve before the cache, limiter, or container", async () => {
+  it("refuses a path the API does not serve before the cache, limiter, or API", async () => {
     const env = makeEnv();
     const response = await worker.fetch(
       new Request("https://api.example/wp-login.php", { headers: { Origin: ALLOWED_ORIGIN } }),
@@ -198,10 +198,10 @@ describe("worker.fetch", () => {
     expect(response.headers.get("access-control-allow-origin")).toBe(ALLOWED_ORIGIN);
     expect(cacheMatch).not.toHaveBeenCalled();
     expect(env.RATE_LIMITER.limit).not.toHaveBeenCalled();
-    expect(getContainerMock).not.toHaveBeenCalled();
+    expect(computeMock).not.toHaveBeenCalled();
   });
 
-  it("returns 429 with CORS on a rate-limited cache miss, without waking the container", async () => {
+  it("returns 429 with CORS on a rate-limited cache miss, without running the API", async () => {
     const request = new Request("https://api.example/EMA?lookbackPeriods=99", {
       headers: { Origin: ALLOWED_ORIGIN, "cf-connecting-ip": "203.0.113.7" }
     });
@@ -214,14 +214,14 @@ describe("worker.fetch", () => {
     // CORS must still be applied so browsers surface the 429 rather than an
     // opaque CORS failure.
     expect(response.headers.get("access-control-allow-origin")).toBe(ALLOWED_ORIGIN);
-    expect(getContainerMock).not.toHaveBeenCalled();
+    expect(computeMock).not.toHaveBeenCalled();
     expect(env.RATE_LIMITER.limit.mock.calls[0]?.[0]).toEqual({
       key: "203.0.113.7"
     });
   });
 
   it("does not consult the rate limiter on a cache hit", async () => {
-    // Cached serves are effectively free — only the container-waking miss path
+    // Cached serves are effectively free — only the computed miss path
     // is limited, so bursts of legitimate cached traffic are never throttled.
     cacheMatch.mockResolvedValue(
       new Response("cached body", {
@@ -258,7 +258,7 @@ describe("worker.fetch", () => {
     expect(response.headers.get("x-edge-cache")).toBe("HIT");
     expect(response.headers.get("access-control-allow-origin")).toBe(ALLOWED_ORIGIN);
     expect(await response.text()).toBe("cached body");
-    expect(getContainerMock).not.toHaveBeenCalled();
+    expect(computeMock).not.toHaveBeenCalled();
   });
 
   it("omits the body on a HEAD cache hit", async () => {
@@ -277,8 +277,8 @@ describe("worker.fetch", () => {
     expect(await response.text()).toBe("");
   });
 
-  it("forwards a cache miss to the container and stores a cacheable response", async () => {
-    fetchMock.mockResolvedValue(
+  it("computes a cache miss and stores a cacheable response", async () => {
+    computeMock.mockResolvedValue(
       new Response("fresh body", {
         status: 200,
         headers: { "cache-control": "public, max-age=60" }
@@ -292,7 +292,7 @@ describe("worker.fetch", () => {
 
     const response = await worker.fetch(request, makeEnv(), ctx);
 
-    expect(getContainerMock).toHaveBeenCalledTimes(1);
+    expect(computeMock).toHaveBeenCalledTimes(1);
     expect(response.headers.get("x-edge-cache")).toBe("MISS");
     expect(response.headers.get("access-control-allow-origin")).toBe(ALLOWED_ORIGIN);
     expect(await response.text()).toBe("fresh body");
@@ -301,7 +301,7 @@ describe("worker.fetch", () => {
   });
 
   it("does not cache a HEAD response even when the API marks it cacheable", async () => {
-    fetchMock.mockResolvedValue(
+    computeMock.mockResolvedValue(
       new Response(null, {
         status: 200,
         headers: { "cache-control": "public, max-age=60" }
@@ -318,7 +318,7 @@ describe("worker.fetch", () => {
   });
 
   it("does not cache a non-cacheable upstream response", async () => {
-    fetchMock.mockResolvedValue(new Response("not cacheable", { status: 200 }));
+    computeMock.mockResolvedValue(new Response("not cacheable", { status: 200 }));
 
     const ctx = makeCtx();
     const request = new Request("https://api.example/quotes");
@@ -331,7 +331,7 @@ describe("worker.fetch", () => {
 
   it("logs a cache miss that serves a stalled quote dataset", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    fetchMock.mockResolvedValue(
+    computeMock.mockResolvedValue(
       new Response("[]", {
         status: 200,
         headers: { "cache-control": "public, max-age=60", "x-quotes-as-of": "2018-12-31T00:00:00Z" }
@@ -351,7 +351,7 @@ describe("worker.fetch", () => {
 
   it("stays quiet when the quote dataset is current", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    fetchMock.mockResolvedValue(
+    computeMock.mockResolvedValue(
       new Response("[]", {
         status: 200,
         headers: {
@@ -369,7 +369,7 @@ describe("worker.fetch", () => {
 
   it("does not log a stale as-of header on a non-200 response", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    fetchMock.mockResolvedValue(
+    computeMock.mockResolvedValue(
       new Response("oops", { status: 500, headers: { "x-quotes-as-of": "2018-12-31T00:00:00Z" } })
     );
 
@@ -381,7 +381,7 @@ describe("worker.fetch", () => {
 
   it("does not log a response without an as-of header", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    fetchMock.mockResolvedValue(
+    computeMock.mockResolvedValue(
       new Response("[]", { status: 200, headers: { "cache-control": "public, max-age=60" } })
     );
 
@@ -393,7 +393,7 @@ describe("worker.fetch", () => {
 
   it("logs an unreadable as-of header and still serves the response", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    fetchMock.mockResolvedValue(
+    computeMock.mockResolvedValue(
       new Response("[]", {
         status: 200,
         headers: { "cache-control": "public, max-age=60", "x-quotes-as-of": "not a date" }
@@ -419,7 +419,7 @@ describe("worker.fetch", () => {
         .join("&")}`;
 
     it("caches a complete batch under its full URL, so each selection list is its own entry", async () => {
-      fetchMock.mockImplementation(() =>
+      computeMock.mockImplementation(() =>
         Promise.resolve(
           new Response("[]", { status: 200, headers: { "cache-control": "public, max-age=60" } })
         )
@@ -435,14 +435,14 @@ describe("worker.fetch", () => {
       expect(keys).toEqual([first, second]);
     });
 
-    it("serves a repeated batch from the cache without waking the container", async () => {
+    it("serves a repeated batch from the cache without running the API", async () => {
       const url = batchUrl("ADX?lookbackPeriods=14");
       cacheMatch.mockResolvedValue(new Response("[]", { status: 200 }));
 
       const response = await worker.fetch(new Request(url), makeEnv(), makeCtx());
 
       expect(response.headers.get("x-edge-cache")).toBe("HIT");
-      expect(getContainerMock).not.toHaveBeenCalled();
+      expect(computeMock).not.toHaveBeenCalled();
     });
 
     it("spends no rate-limit tokens on a cache hit", async () => {
@@ -455,7 +455,7 @@ describe("worker.fetch", () => {
     });
 
     it("does not cache a partial (207) batch", async () => {
-      fetchMock.mockResolvedValue(
+      computeMock.mockResolvedValue(
         new Response("[]", { status: 207, headers: { "cache-control": "public, max-age=60" } })
       );
       const ctx = makeCtx();
@@ -471,7 +471,7 @@ describe("worker.fetch", () => {
     });
 
     it("spends one rate-limit token per selection on a cache miss", async () => {
-      fetchMock.mockResolvedValue(new Response("[]", { status: 200 }));
+      computeMock.mockResolvedValue(new Response("[]", { status: 200 }));
       const env = makeEnv();
 
       await worker.fetch(
@@ -483,7 +483,7 @@ describe("worker.fetch", () => {
       expect(env.RATE_LIMITER.limit).toHaveBeenCalledTimes(3);
     });
 
-    it("answers 429 as soon as the limiter refuses, without waking the container", async () => {
+    it("answers 429 as soon as the limiter refuses, without running the API", async () => {
       const env = makeEnv({ limitSuccess: false });
 
       const response = await worker.fetch(
@@ -494,14 +494,14 @@ describe("worker.fetch", () => {
 
       expect(response.status).toBe(429);
       expect(env.RATE_LIMITER.limit).toHaveBeenCalledTimes(1);
-      expect(getContainerMock).not.toHaveBeenCalled();
+      expect(computeMock).not.toHaveBeenCalled();
     });
 
     it.each([
       ["an upper-case key", "https://api.example/indicators/batch?"],
       ["an encoded path", "https://api.example/indicators/%62atch?"]
     ])("counts every selection of a batch sent with %s", async (name, prefix) => {
-      fetchMock.mockResolvedValue(new Response("[]", { status: 200 }));
+      computeMock.mockResolvedValue(new Response("[]", { status: 200 }));
       const env = makeEnv();
       const key = name === "an upper-case key" ? "S" : "s";
 
@@ -525,7 +525,7 @@ describe("worker.fetch", () => {
     });
 
     it("accepts a batch of exactly the cap and spends one token per selection", async () => {
-      fetchMock.mockResolvedValue(new Response("[]", { status: 200 }));
+      computeMock.mockResolvedValue(new Response("[]", { status: 200 }));
       const env = makeEnv();
 
       const response = await worker.fetch(
@@ -538,8 +538,8 @@ describe("worker.fetch", () => {
       expect(env.RATE_LIMITER.limit).toHaveBeenCalledTimes(MAX_BATCH_SELECTIONS);
     });
 
-    it("charges a repeated selection once per key, though the container computes it once", async () => {
-      fetchMock.mockResolvedValue(new Response("[]", { status: 200 }));
+    it("charges a repeated selection once per key, though the API computes it once", async () => {
+      computeMock.mockResolvedValue(new Response("[]", { status: 200 }));
       const env = makeEnv();
 
       await worker.fetch(new Request(batchUrl("ADL", "ADL", "ADL")), env, makeCtx());
@@ -548,7 +548,7 @@ describe("worker.fetch", () => {
     });
 
     it("charges one token for indexed selection keys, which the API does not read", async () => {
-      fetchMock.mockResolvedValue(new Response("[]", { status: 400 }));
+      computeMock.mockResolvedValue(new Response("[]", { status: 400 }));
       const env = makeEnv();
 
       await worker.fetch(
@@ -571,7 +571,7 @@ describe("worker.fetch", () => {
       expect(MAX_BATCH_SELECTIONS).toBe(contract.maxSelections);
     });
 
-    it("refuses a batch over the cap before spending tokens or waking the container", async () => {
+    it("refuses a batch over the cap before spending tokens or running the API", async () => {
       const env = makeEnv();
 
       const response = await worker.fetch(
@@ -582,12 +582,40 @@ describe("worker.fetch", () => {
 
       expect(response.status).toBe(400);
       expect(env.RATE_LIMITER.limit).not.toHaveBeenCalled();
-      expect(getContainerMock).not.toHaveBeenCalled();
+      expect(computeMock).not.toHaveBeenCalled();
     });
   });
 
-  it("returns a 502 with CORS headers when the container fetch rejects", async () => {
-    fetchMock.mockRejectedValue(new Error("container unreachable"));
+  it("asks the container instead when API_HOST says so", async () => {
+    containerFetchMock.mockResolvedValue(new Response("from the container", { status: 200 }));
+
+    const response = await worker.fetch(
+      new Request("https://api.example/quotes", { headers: { "accept-encoding": "br" } }),
+      { ...makeEnv(), API_HOST: "container" },
+      makeCtx()
+    );
+
+    expect(await response.text()).toBe("from the container");
+    const [forwarded] = containerFetchMock.mock.calls[0] as [Request];
+    expect(forwarded.headers.has("accept-encoding")).toBe(false);
+    expect(computeMock).not.toHaveBeenCalled();
+  });
+
+  it("answers a HEAD request without a body", async () => {
+    computeMock.mockResolvedValue(new Response("rows", { status: 200 }));
+
+    const response = await worker.fetch(
+      new Request("https://api.example/quotes", { method: "HEAD" }),
+      makeEnv(),
+      makeCtx()
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("");
+  });
+
+  it("returns a 502 with CORS headers when the API fails to run", async () => {
+    computeMock.mockRejectedValue(new Error("runtime failed"));
 
     const request = new Request("https://api.example/quotes", {
       headers: { Origin: ALLOWED_ORIGIN }
@@ -614,8 +642,7 @@ describe("worker.fetch shared cache", () => {
     vi.stubGlobal("caches", {
       default: { match: vi.fn().mockResolvedValue(undefined), put: cachePut }
     });
-    fetchMock.mockReset();
-    getContainerMock.mockClear();
+    computeMock.mockReset();
   });
 
   afterEach(() => {
@@ -650,7 +677,7 @@ describe("worker.fetch shared cache", () => {
     await Promise.all(ctx.waitUntil.mock.calls.map(([promise]) => promise));
   }
 
-  it("serves a current entry to any location without waking the container", async () => {
+  it("serves a current entry to any location without running the API", async () => {
     // Computed after the close settled; the quotes have not changed since.
     const quotes = await bucketWith(5 * 60 * MINUTE, 6 * 60 * MINUTE);
     const ctx = makeCtx();
@@ -665,7 +692,7 @@ describe("worker.fetch shared cache", () => {
     expect(response.headers.get("vary")).toBe("Origin");
     expect(response.headers.get("access-control-allow-origin")).toBe(ALLOWED_ORIGIN);
     expect(await response.text()).toBe("shared body");
-    expect(getContainerMock).not.toHaveBeenCalled();
+    expect(computeMock).not.toHaveBeenCalled();
     // The location keeps its own copy for the max-age window.
     expect(cachePut).toHaveBeenCalledTimes(1);
   });
@@ -696,7 +723,7 @@ describe("worker.fetch shared cache", () => {
   });
 
   it("recomputes an entry the newest quote change may not have reached", async () => {
-    fetchMock.mockResolvedValue(
+    computeMock.mockResolvedValue(
       new Response("fresh body", {
         status: 200,
         headers: { "cache-control": "public, max-age=900" }
@@ -707,12 +734,12 @@ describe("worker.fetch shared cache", () => {
 
     const response = await worker.fetch(new Request(url), makeEnv({ quotes }), makeCtx());
 
-    expect(getContainerMock).toHaveBeenCalledTimes(1);
+    expect(computeMock).toHaveBeenCalledTimes(1);
     expect(await response.text()).toBe("fresh body");
   });
 
   it("stores a computed response for every location to share", async () => {
-    fetchMock.mockResolvedValue(
+    computeMock.mockResolvedValue(
       new Response("fresh body", {
         status: 200,
         headers: {
@@ -746,7 +773,7 @@ describe("worker.fetch shared cache", () => {
   });
 
   it("serves another location from what one location computed", async () => {
-    fetchMock.mockResolvedValue(
+    computeMock.mockResolvedValue(
       new Response("fresh body", {
         status: 200,
         headers: { "cache-control": "public, max-age=900" }
@@ -768,11 +795,11 @@ describe("worker.fetch shared cache", () => {
     expect(second.headers.get("x-edge-cache")).toBe("SHARED");
     expect(second.headers.get("cache-control")).toBe("public, max-age=600");
     expect(await second.text()).toBe("fresh body");
-    expect(getContainerMock).toHaveBeenCalledTimes(1);
+    expect(computeMock).toHaveBeenCalledTimes(1);
   });
 
   it("does not serve an entry stored by another deployed version", async () => {
-    fetchMock.mockResolvedValue(new Response("fresh body", { status: 200 }));
+    computeMock.mockResolvedValue(new Response("fresh body", { status: 200 }));
     const quotes = await bucketWith(5 * 60 * MINUTE, 6 * 60 * MINUTE);
 
     const response = await worker.fetch(
@@ -782,7 +809,7 @@ describe("worker.fetch shared cache", () => {
     );
 
     expect(response.headers.get("x-edge-cache")).toBe("MISS");
-    expect(getContainerMock).toHaveBeenCalledTimes(1);
+    expect(computeMock).toHaveBeenCalledTimes(1);
   });
 
   it("answers a HEAD request from the shared tier without a body or a local copy", async () => {
@@ -797,11 +824,11 @@ describe("worker.fetch shared cache", () => {
     expect(response.headers.get("x-edge-cache")).toBe("SHARED");
     expect(response.body).toBeNull();
     expect(cachePut).not.toHaveBeenCalled();
-    expect(getContainerMock).not.toHaveBeenCalled();
+    expect(computeMock).not.toHaveBeenCalled();
   });
 
-  it("does not store a HEAD response from the container", async () => {
-    fetchMock.mockResolvedValue(
+  it("does not store a HEAD response from the API", async () => {
+    computeMock.mockResolvedValue(
       new Response(null, { status: 200, headers: { "cache-control": "public, max-age=900" } })
     );
     const quotes = makeBucket();
@@ -814,7 +841,7 @@ describe("worker.fetch shared cache", () => {
   });
 
   it("does not store a response the API marks no-store, such as one from failover quotes", async () => {
-    fetchMock.mockResolvedValue(
+    computeMock.mockResolvedValue(
       new Response("backup body", { status: 200, headers: { "cache-control": "no-store" } })
     );
     const quotes = makeBucket();
@@ -830,7 +857,7 @@ describe("worker.fetch shared cache", () => {
 
   it("still serves the response when the shared write fails", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    fetchMock.mockResolvedValue(
+    computeMock.mockResolvedValue(
       new Response("fresh body", {
         status: 200,
         headers: { "cache-control": "public, max-age=900" }
@@ -849,27 +876,27 @@ describe("worker.fetch shared cache", () => {
     logged.mockRestore();
   });
 
-  it("falls through to the container when the shared read fails", async () => {
+  it("falls through to the API when the shared read fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    fetchMock.mockResolvedValue(new Response("fresh body", { status: 200 }));
+    computeMock.mockResolvedValue(new Response("fresh body", { status: 200 }));
     const quotes = makeBucket();
     quotes.get.mockRejectedValue(new Error("R2 down"));
 
     const response = await worker.fetch(new Request(url), makeEnv({ quotes }), makeCtx());
 
     expect(response.status).toBe(200);
-    expect(getContainerMock).toHaveBeenCalledTimes(1);
+    expect(computeMock).toHaveBeenCalledTimes(1);
   });
 
-  it("falls through to the container when the dataset check fails", async () => {
+  it("falls through to the API when the dataset check fails", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    fetchMock.mockResolvedValue(new Response("fresh body", { status: 200 }));
+    computeMock.mockResolvedValue(new Response("fresh body", { status: 200 }));
     const quotes = await bucketWith(5 * 60 * MINUTE, 6 * 60 * MINUTE);
     quotes.head.mockRejectedValue(new Error("R2 down"));
 
     const response = await worker.fetch(new Request(url), makeEnv({ quotes }), makeCtx());
 
     expect(response.headers.get("x-edge-cache")).toBe("MISS");
-    expect(getContainerMock).toHaveBeenCalledTimes(1);
+    expect(computeMock).toHaveBeenCalledTimes(1);
   });
 });

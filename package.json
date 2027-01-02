@@ -30,6 +30,8 @@
     "deps:check": "ncu --deep --peer",
     "deps:update": "ncu --deep --peer --target semver --upgrade && pnpm install",
     "dev": "pnpm --filter @stock-charts/web run dev",
+    "edge:build-api": "tsx scripts/build-edge-api.ts",
+    "edge:check-api": "tsx scripts/check-edge-api.ts",
     "edge:deploy": "pnpm --filter @stock-charts/edge run deploy",
     "edge:dev": "pnpm --filter @stock-charts/edge run dev",
     "generate:offline-snapshot": "pnpm --filter @facioquo/indy-charts run build && tsx scripts/generate-offline-snapshot.ts",

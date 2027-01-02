@@ -1,13 +1,13 @@
 {
   "name": "@stock-charts/edge",
-  "description": "Cloudflare Worker fronting the indicator API container and refreshing quote datasets",
+  "description": "Cloudflare Worker serving the indicator API and refreshing quote datasets",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "tsc --noEmit",
     "clean": "rm -rf .wrangler node_modules/.vite",
-    "deploy": "wrangler deploy",
-    "dev": "wrangler dev",
+    "deploy": "pnpm -w run edge:build-api && wrangler deploy",
+    "dev": "pnpm -w run edge:build-api && wrangler dev",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"

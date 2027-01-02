@@ -453,7 +453,7 @@
     },
     {
       "label": "Run: Edge worker",
-      "detail": "Start the Cloudflare Worker and API container locally (requires Docker; on Windows, run pnpm run edge:dev from WSL — wrangler has no local container support there)",
+      "detail": "Build the API as WebAssembly and start it in the Cloudflare Worker locally (requires the .NET wasm-tools workload)",
       "type": "shell",
       "command": "pnpm run edge:dev",
       "isBackground": true,

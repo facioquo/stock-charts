@@ -33,6 +33,8 @@ web/public/data/
 server/WebApi.Core/
 server/WebApi/
 server/WebApi.Tests/
+server/WebApi.Wasm/
+server/edge/dotnet/
 server/*.json
 
 # Written by `dotnet tool`

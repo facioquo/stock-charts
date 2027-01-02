@@ -43,10 +43,11 @@ stock-charts/
 │   ├── WebApi.Core/          # Indicator routes, batch, and catalog, with no web framework
 │   │   ├── Models/           # Data models
 │   │   └── Services/         # Route table, calculations, and responses
-│   ├── WebApi/               # HTTP host for WebApi.Core
+│   ├── WebApi/               # HTTP host for WebApi.Core, for local development
+│   ├── WebApi.Wasm/          # WebAssembly build of WebApi.Core, run by the edge Worker; not in Charts.slnx
 │   ├── WebApi.Tests/         # xUnit tests for the Web API
-│   ├── edge/                 # Cloudflare Worker: caching/CORS front door + quote refresh cron
-│   ├── Dockerfile            # Container image for the Web API
+│   ├── edge/                 # Cloudflare Worker: serves the API with caching and CORS + quote refresh cron
+│   ├── Dockerfile            # Container image for the Web API, kept for rollback
 │   ├── quote-dataset.contract.json  # Shared R2 dataset fixture (asserted from both languages)
 │   ├── Directory.Build.props     # Centralized MSBuild settings (framework, analyzers)
 │   └── Directory.Packages.props  # Centralized NuGet versions
@@ -72,7 +73,9 @@ dotnet dev-certs https --trust # HTTPS certificate (task "Setup: HTTPS dev certi
 # Development
 pnpm start                         # Start React dev server (http://localhost:4200)
 cd server/WebApi && dotnet run     # Start Web API (https://localhost:5001)
-pnpm run edge:dev                  # Start Worker + API container (http://localhost:8787, needs Docker)
+pnpm run edge:dev                  # Start the Worker with the API (http://localhost:8787, needs `dotnet workload install wasm-tools`)
+pnpm run edge:build-api            # Build WebApi.Wasm into server/edge/dotnet
+pnpm run edge:check-api            # Check the Worker answers every indicator as the Web API does
 
 # Building
 pnpm run build                # Build all workspaces
@@ -254,15 +257,17 @@ Client-side project dependencies are strictly in this direction only: web → in
 ### Backend architecture
 
 - **C# / .NET 11**: Latest language features, record types for DTOs
-- **ASP.NET Core Web API**: REST endpoints for chart data, running as a Cloudflare Container built from `server/Dockerfile`
+- **Web API**: REST endpoints for chart data. `server/WebApi.Core` answers every route; `server/WebApi` hosts it for local development, and `server/WebApi.Wasm` compiles it for the Worker
+  - `IndicatorRoutes.cs` is the route table. A lambda's parameter names are the route's query parameters, so adding a route is one entry there
+  - The library's `IndicatorJsonContext` serializes bars and results. A response type of this repository's own needs a `JsonSerializable` entry in `ApiJson.cs`, because the trimmed WebAssembly build has no reflection-based serialization
 - **FacioQuo.Stock.Indicators**: NuGet library used in `server/WebApi.Core/Services/` to compute every indicator the API serves
 - **Indicator catalog**: `Service.Metadata.cs` holds one `ChartListing` per indicator with presentation only: templates, colors, line styles, and thresholds. `LibraryCatalog` extends the library's `Catalog` listing with it. Everything else comes from the library, so the demo offers what the library accepts.
   - A `ChartListing` overrides a library value only where the demo differs from it. Examples are a variant of a listing charted several ways, or a fixed comparison symbol.
   - A result the library does not list needs its own display name.
   - A route or parameter named differently from the library needs an entry in its alias maps. A numeric library parameter an endpoint does not take goes in `NotServed`. A library listing the demo does not chart goes in `NotOffered`.
   - `LibraryCatalogTests` fails when a served parameter list differs from its endpoint's signature. It fails when a library listing is neither charted nor marked not offered. It fails when a chart value repeats the library's, or a threshold differs from the library's levels for its pane.
-- **Cloudflare Worker** (`server/edge/`): the API's front door. Answers CORS preflight, serves cached responses, and forwards misses to the container. Also owns the `scheduled` cron that refreshes quote datasets from Alpaca into R2
-- **R2**: stores one quote dataset per symbol, keyed by symbol and bar interval. The container holds no storage credentials. It fetches datasets over plain HTTP from an internal hostname. The Worker's `outboundByHost` handler resolves that through its R2 binding
+- **Cloudflare Worker** (`server/edge/`): serves the API. Answers CORS preflight, serves cached responses, and computes misses with the WebAssembly build. Also owns the `scheduled` cron that refreshes quote datasets from Alpaca into R2
+- **R2**: stores one quote dataset per symbol, keyed by symbol and bar interval. The Worker reads them through its R2 binding
 - **Directory.Packages.props**: Centralized NuGet version management
 - **Directory.Build.props**: Centralized MSBuild settings — target framework, language version, and analyzer switches, so no `.csproj` restates them
 
@@ -280,15 +285,15 @@ Client-side project dependencies are strictly in this direction only: web → in
 
 Layered and built-in (no extra packages), so doc-site traffic doesn't redundantly recompute indicators:
 
-1. **Worker response cache** (`server/edge/src/index.ts`) — the outermost tier, local to each Cloudflare location. It keeps the container asleep, and therefore unbilled.
+1. **Worker response cache** (`server/edge/src/index.ts`) — the outermost tier, local to each Cloudflare location. A hit costs no compute time.
 2. **Shared response cache** (`server/edge/src/shared-cache.ts`) — computed responses in R2 under `responses/`, shared by every location and served while the quote datasets are unchanged. Keys are scoped to the deployed Worker version.
-3. **Server-side output cache** (`AddOutputCache`/`UseOutputCache`) — caches each computed indicator response keyed by path + query string, varied by `Origin`.
-4. **In-memory quote cache** (`IMemoryCache` in `QuoteService`) — fetches the shared quote dataset at most once per symbol per window.
+3. **Server-side output cache** (`AddOutputCache`/`UseOutputCache`, `server/WebApi` only) — caches each computed indicator response keyed by path + query string, varied by `Origin`.
+4. **In-memory quotes** — `server/WebApi` fetches each dataset at most once per window (`IMemoryCache` in `QuoteService`). The Worker keeps each dataset parsed, and reads it again only when R2 holds a changed one (`server/edge/src/compute.ts`).
 5. **`Cache-Control: public, max-age=...`** — lets browsers and the CDN serve repeats.
 
-Responses computed from the bundled failover quotes are `no-store`. No edge or browser tier keeps them after a storage outage. The in-memory quote cache still holds that dataset for one window after storage recovers.
+Responses computed from the bundled failover quotes are `no-store`. No edge or browser tier keeps them after a storage outage. `server/WebApi` still holds that dataset for one window after storage recovers.
 
-Lifetime for the server-side tiers and `max-age` is one knob, `Caching:DurationMinutes`, in `CacheSettings`.
+Lifetime for the server-side tiers and `max-age` is one knob in `server/WebApi`, `Caching:DurationMinutes`, in `CacheSettings`. `server/WebApi.Wasm/Program.cs` sets the same lifetime for the Worker, and `pnpm run edge:check-api` fails when they differ.
 
 Worker cache entries are keyed by URL alone. All CORS headers are stripped before
 storage. The correct `Access-Control-Allow-Origin` is written per request on the
@@ -296,7 +301,7 @@ way out. One entry therefore serves every allowed origin safely.
 
 #### Quote dataset contract
 
-`server/edge/src/quotes.ts` writes **PascalCase** JSON. `QuoteService` deserializes with default,
+`server/edge/src/quotes.ts` writes **PascalCase** JSON. The API deserializes with default,
 case-sensitive `JsonSerializerOptions`, so camelCase would silently produce default-valued bars.
 `server/quote-dataset.contract.json` is asserted from both sides — in `server/edge/src/quotes.spec.ts`
 and `server/WebApi.Tests/Services/QuoteDatasetContractTests.cs`.

@@ -1,12 +1,12 @@
 /**
  * Shared response cache in R2, checked after the per-location Worker cache
- * misses and before the container is woken.
+ * misses and before the response is computed.
  *
  * `caches.default` is local to each Cloudflare location, so the same chart
- * request from forty locations would otherwise wake the container forty times.
+ * request from forty locations would otherwise be computed forty times.
  * One entry here serves every location, and it stays valid for as long as the
  * quote datasets it was computed from stay unchanged, so overnight, after the
- * close, and over weekends a repeat request is served without the container.
+ * close, and over weekends a repeat request is served without computing it.
  */
 
 import type { Env } from "./env";
@@ -30,9 +30,9 @@ export function maxAgeMs(cacheControl: string | null): number | null {
  *
  * An entry computed at least two `maxAge` windows after the newest dataset
  * change is provably computed from the current data, and gets a full window
- * each time it is served. The API caches quotes in memory, and computed
- * responses in its output cache, for `maxAge` each, so a response can reflect
- * quotes read up to two windows before it was computed. Any other entry is
+ * each time it is served. The container build of the API caches quotes in
+ * memory, and computed responses in its output cache, for `maxAge` each, so its
+ * response can reflect quotes read up to two windows before. Any other entry is
  * served only for what remains of its own window, as the per-location cache
  * would serve it.
  */

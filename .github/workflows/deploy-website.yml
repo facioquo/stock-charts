@@ -114,8 +114,8 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
-  # Builds the container image from server/Dockerfile and deploys it together
-  # with the Worker that fronts it and refreshes quote datasets.
+  # Builds the API for the Worker and deploys both. The container image from
+  # server/Dockerfile goes with them, for a rollback by API_HOST in wrangler.jsonc.
   deploy-api:
     name: Deploy API
     runs-on: ubuntu-latest
@@ -139,7 +139,16 @@ jobs:
           save-cache: false
           require-lockfile: true
 
-      # Must run before the image is built: the marker becomes the ETag the
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "11.x"
+          dotnet-quality: "ga"
+
+      - name: Install the .NET WebAssembly tools
+        run: dotnet workload install wasm-tools
+
+      # Must run before the API is built: the marker becomes the ETag the
       # /indicators endpoint serves.
       - name: Replace cache markers
         uses: jacobtomlinson/gha-find-replace@v3
@@ -147,6 +156,10 @@ jobs:
           find: "YYYY.MM.DD"
           replace: "${{ needs.versioning.outputs.version }}"
           regex: false
+
+      # A step of its own, so the build never sees the deploy credentials.
+      - name: Build the API for the Worker
+        run: pnpm run edge:build-api
 
       # Runs the lockfile-pinned wrangler rather than wrangler-action's
       # "latest", so the CLI that builds and pushes the container image matches

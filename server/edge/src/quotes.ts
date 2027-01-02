@@ -2,7 +2,7 @@
  * Scheduled quote refresh — the replacement for the Azure Functions timer
  * trigger that previously wrote daily bars to Blob Storage.
  *
- * Runs entirely in the Workers runtime and never touches the API container, so
+ * Runs entirely in the Workers runtime and never runs the API, so
  * refreshing quotes does not wake (or bill) it.
  */
 
