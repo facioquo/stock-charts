@@ -176,10 +176,13 @@ jobs:
       url: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
 
     steps:
+      # Checked out in its own folder: a lock file in the root makes wrangler-action
+      # below run `pnpm add` there, which pnpm refuses in a workspace root.
       - name: Checkout sources
         if: github.ref == 'refs/heads/main'
         uses: actions/checkout@v7
         with:
+          path: source
           persist-credentials: false
 
       - name: Setup pnpm, Node.js, and dependencies
@@ -189,18 +192,20 @@ jobs:
           # A job that publishes never restores a cache.
           cache: false
           require-lockfile: true
+          working-directory: source
 
       - name: Download API package
         if: github.ref == 'refs/heads/main'
         uses: actions/download-artifact@v8
         with:
           name: edge-api
-          path: server/edge/dotnet
+          path: source/server/edge/dotnet
 
       # Runs the lockfile-pinned wrangler rather than wrangler-action's "latest".
       # Alpaca credentials are set once with `wrangler secret put`, never here.
       - name: Deploy API
         if: github.ref == 'refs/heads/main'
+        working-directory: source
         run: pnpm --filter @stock-charts/edge exec wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -212,8 +217,8 @@ jobs:
           name: web
           path: artifacts/web
 
-      # A preview run has no checkout — it only downloads the built `web`
-      # artifact — so there is no .git directory for wrangler's branch
+      # This step runs outside any checkout, on the downloaded `web` artifact
+      # alone, so there is no .git directory for wrangler's branch
       # auto-detection to read. Per Cloudflare's own fallback, a deploy that
       # cannot resolve a branch is uploaded as a PRODUCTION deployment. Without
       # an explicit --branch, every PR preview build was silently overwriting

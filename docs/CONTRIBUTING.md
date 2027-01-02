@@ -91,7 +91,7 @@ pnpm start
 
 Access at: Website <http://localhost:4200>, API <http://localhost:8787>
 
-No storage emulator or cloud credentials are required. Without a reachable quote host the API
+No storage emulator or cloud credentials are required. Until quotes are stored in its local R2 bucket the API
 falls back to a bundled backup dataset, so a fresh clone renders charts immediately.
 
 The API runs locally as it does in production: as WebAssembly inside a Cloudflare Worker that owns

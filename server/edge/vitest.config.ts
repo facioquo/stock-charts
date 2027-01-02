@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config";
 
 // The unit tests here cover pure logic (CORS resolution, quote mapping) and run
-// in plain Node. Container and binding behaviour is exercised end-to-end with
+// in plain Node. Binding behaviour is exercised end-to-end with
 // `wrangler dev` — see server/edge/README.md.
 export default defineConfig({
   test: {

@@ -47,10 +47,10 @@ pnpm start  # Terminal 2: React dev server (Vite)
 
 **Access:** Website at <http://localhost:4200>, API at <http://localhost:8787>
 
-No storage emulator or cloud credentials are needed: without a reachable quote host the API serves
-a bundled backup dataset, so charts render on a fresh clone. That dataset covers the default symbol
+No storage emulator or cloud credentials are needed: until quotes are stored in its local R2 bucket
+the API serves a bundled backup dataset, so charts render on a fresh clone. That dataset covers the default symbol
 only, so the three endpoints that compare against a second security — beta, correlation, and price
-relative strength — report 503 until a real quote host is configured.
+relative strength — report 503 until that security's quotes are stored too.
 
 The API runs locally as it is deployed: compiled to WebAssembly, inside the Worker that owns caching
 and CORS. See [server/edge/README.md](server/edge/README.md).
