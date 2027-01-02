@@ -1,0 +1,44 @@
+# Deletes a pull request's docs site preview when the pull request closes.
+# No path filter: a pull request can drop its site changes after a preview exists.
+
+name: Remove docs preview
+
+on:
+  pull_request:
+    types: [closed]
+
+concurrency:
+  group: docs-site-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  remove-preview:
+    name: Remove preview
+    runs-on: ubuntu-slim
+    timeout-minutes: 3
+    # These pull requests never get a preview, and their runs get no secrets.
+    if: |
+      github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+
+    steps:
+      - name: Delete the preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PREVIEW_NAME: pr-${{ github.event.pull_request.number }}
+        run: |
+          url="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers/indy-charts-docs/previews/$PREVIEW_NAME"
+          status=$(curl -sS --max-time 30 -o response.json -w '%{http_code}' \
+            -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$url")
+          case "$status" in
+            2??) echo "Deleted $PREVIEW_NAME" ;;
+            404) echo "No preview named $PREVIEW_NAME" ;;
+            *)
+              cat response.json
+              exit 1
+              ;;
+          esac
