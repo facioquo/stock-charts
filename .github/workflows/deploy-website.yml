@@ -186,8 +186,8 @@ jobs:
         if: github.ref == 'refs/heads/main'
         uses: pnpm/setup@v3
         with:
-          cache: true
-          save-cache: false
+          # A job that publishes never restores a cache.
+          cache: false
           require-lockfile: true
 
       - name: Download API package
