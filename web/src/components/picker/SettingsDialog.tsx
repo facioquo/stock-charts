@@ -238,8 +238,9 @@ function SelectionGroup({
               endDrag();
             }}
           >
-            {/* Drag it, press the arrow keys on it, or tap it for a move menu, which switch users need. A mouse uses
-                HTML drag and drop; touch never starts one, so a finger drags through pointer events. */}
+            {/* Drag it, press the arrow keys on it, or tap it for a move menu, which switch users need. The arrow
+                handler prevents the default, so the menu does not also open. A mouse uses HTML drag and drop;
+                touch never starts one, so a finger drags through pointer events. */}
             <ActionMenu>
               <ActionMenu.Anchor>
                 <IconButton

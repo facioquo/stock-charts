@@ -6,7 +6,7 @@ public static class Metadata
         => [.. ChartListings(baseUrl).Select(LibraryCatalog.Build).OrderBy(static x => x.Name, StringComparer.OrdinalIgnoreCase)];
 
     /// <summary>
-    /// How the demo charts each library listing, in alphabetical order. <see cref="LibraryCatalog"/>
+    /// How the demo charts each library listing. <see cref="LibraryCatalog"/>
     /// supplies whatever a listing leaves unset.
     /// </summary>
     /// <param name="baseUrl">The public API origin each listing's endpoint is built on.</param>

@@ -135,7 +135,7 @@ export class ApiClient {
 
   /**
    * Rows for several selections from `GET /indicators/batch`, as one promise per request in request order.
-   * The selections the batch answers settle together. Any other is fetched on its own through
+   * The selections one batch request answers settle together. Any other is fetched on its own through
    * {@link getSelectionData}, and settles later.
    */
   getSelectionsData(requests: readonly SelectionRequest[]): Array<Promise<unknown[]>> {

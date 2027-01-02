@@ -12,7 +12,7 @@ import "../components/picker/picker.scss";
 const OFFLINE_NOTICE =
   "The live API is unreachable. Showing saved data; indicators with custom settings may be blank.";
 
-/** Opens its explanation when pressed, because a tooltip shows only on hover. */
+/** Opens its explanation when pressed, because touch visitors never see a tooltip. */
 function OfflineNotice(): React.JSX.Element {
   const [open, setOpen] = useState(false);
   return (

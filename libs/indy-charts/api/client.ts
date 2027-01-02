@@ -339,8 +339,8 @@ export interface ApiClient {
 
   /**
    * Rows for several selections from `GET indicators/batch`, as one promise per request in request
-   * order, at most 20 selections to a request. The selections the batch answers settle together, so none
-   * of their charts draws before the others' rows arrive.
+   * order, at most 20 selections to a request. The selections one batch request answers settle together,
+   * so none of their charts draws before the others' rows arrive.
    *
    * A selection the batch cannot answer is requested on its own through {@link getSelectionData}, and
    * settles later. A server that answers `400`, `404`, `405`, `413` or `414` is not asked for the batch again.

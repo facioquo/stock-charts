@@ -184,9 +184,9 @@ Client-side project dependencies are strictly in this direction only: web → in
 
 #### Caching
 
-Each tier answers repeat requests before the next one is asked:
+Each layer saves work on a repeat request:
 
-1. **Worker response cache** (`server/edge/src/index.ts`) — the outermost tier, local to each Cloudflare location. A hit costs no compute time.
+1. **Worker response cache** (`server/edge/src/index.ts`) — checked first in the Worker, and local to each Cloudflare location. A hit costs no compute time.
 2. **Shared response cache** (`server/edge/src/shared-cache.ts`) — computed responses in R2 under `responses/`, shared by every location and served while the quote datasets are unchanged. Keys are scoped to the deployed Worker version.
 3. **In-memory quotes** — the Worker keeps each dataset parsed, and reads it again only when R2 holds a changed one (`server/edge/src/compute.ts`).
 4. **`Cache-Control: public, max-age=...`** — lets browsers and the CDN serve repeats.

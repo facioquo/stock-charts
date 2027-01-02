@@ -13,8 +13,8 @@ function fileSafe(value: string): string {
 
 /**
  * Maps an API request URL to its snapshot file path, relative to the snapshot root and without the API
- * base path. A bare path maps to `quotes.json`; a query, sorted by name and escaped with
- * {@link fileSafe}, maps to `SMA/lookbackPeriods=20.json`.
+ * base path. A bare path maps to `<path>.json`, such as `quotes.json`; a query, sorted by name and escaped
+ * with {@link fileSafe}, maps to `SMA/lookbackPeriods=20.json`.
  */
 export function offlineSnapshotPath(apiBaseUrl: string, requestUrl: string): string {
   const base = new URL(apiBaseUrl);

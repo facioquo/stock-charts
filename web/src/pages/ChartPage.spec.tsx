@@ -103,7 +103,7 @@ describe("ChartPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("region")).toBeNull();
 
-    // Visitors on touch or keyboard never see a hover tooltip.
+    // Touch visitors never see a tooltip.
     fireEvent.click(screen.getByRole("button", { name: "Live API unreachable" }));
     expect(await screen.findByText(/Showing saved data/, { selector: "p" })).toBeInTheDocument();
   });
