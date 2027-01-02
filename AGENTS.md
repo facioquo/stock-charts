@@ -251,7 +251,7 @@ public class Service
 - **Offline snapshot**: `web/public/data/chart-api/` holds every catalog indicator at its default parameters, plus the demo's opening selections. `ApiClient` reads it when the API is unreachable, so a visitor with no cache still gets charts.
   - Regenerate it after the catalog, `DEFAULT_INDICATORS`, or the `@facioquo/indy-charts` version changes.
 - **pnpm workspaces**: Unified dependency management across root and all workspace packages
-- **Docs site deploys** (`tests/vitepress`): `deploy-docs-site.yml` deploys the `indy-charts-docs` Worker when a file the site is built from changes. Its `paths` filter is the list of those files.
+- **Docs site deploys** (`tests/vitepress`): `deploy-docs-site.yml` deploys the `indy-charts-docs` Worker when the site or a library it bundles changes. Its `paths` filter lists what counts. A lockfile-only update does not deploy; run the workflow on `main` when one should.
 
 Client-side project dependencies are strictly in this direction only: web → indy-charts → chartjs-financial
 

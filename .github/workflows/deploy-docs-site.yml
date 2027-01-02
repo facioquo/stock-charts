@@ -1,5 +1,6 @@
 # Deploys the indy-charts docs site (tests/vitepress) to its Cloudflare Worker.
-# Runs only when a file the site is built from changes.
+# Runs only when the site, or a library it bundles, changes. The lockfile and the
+# root package files are left out: most of their changes don't touch the site.
 
 name: Deploy docs site
 
@@ -9,6 +10,7 @@ on:
     paths: &site-paths
       - "tests/vitepress/**"
       - "libs/**"
+      - "tsconfig.base.json"
       - ".github/workflows/deploy-docs-site.yml"
       - "!tests/vitepress/AGENTS.md"
       - "!tests/vitepress/README.md"
@@ -36,9 +38,11 @@ jobs:
     timeout-minutes: 10
     # Fork and Dependabot pull requests get no secrets. CI builds the site for them.
     if: |
-      github.event.action != 'closed' &&
-      github.actor != 'dependabot[bot]' &&
-      (github.event_name != 'pull_request' ||
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' &&
+        github.event.action != 'closed' &&
+        github.actor != 'dependabot[bot]' &&
+        github.event.pull_request.user.login != 'dependabot[bot]' &&
         github.event.pull_request.head.repo.full_name == github.repository)
 
     environment:

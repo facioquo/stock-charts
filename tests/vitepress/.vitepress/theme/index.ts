@@ -5,7 +5,7 @@ import { setupIndyChartsForVue } from "@facioquo/indy-charts/vue";
 
 import "./custom.css";
 
-// Cloudflare Worker fronting the indicator API container (see server/edge).
+// Cloudflare Worker that serves the indicator API (see server/edge).
 // Keep in sync with PROD_API_URL in web/src/config/env.ts.
 const PROD_API_URL = "https://charts-api.stockindicators.dev";
 const LOCAL_API_URL = "https://localhost:5001";
