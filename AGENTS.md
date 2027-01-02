@@ -414,7 +414,7 @@ Typical lifecycle:
 - **Tasks**: `Ctrl+Shift+P` → "Tasks: Run Task" for common operations
 - **Formatting**: Auto-format on save (Prettier for code, JSON, and YAML; dotnet format for .NET)
 - **Extensions**: ESLint, Prettier, C# Dev Kit
-- **Debugging**: "Attach to .NET process" attaches to a running .NET process, such as the test host. The API in the Worker has no .NET debugger; debug its code through `WebApi.Tests`.
+- **Debugging**: "Attach to .NET process" works on the `WebApi.Tests` host. The API in the Worker has no .NET debugger.
 - **Problem panel**: Navigate errors and warnings efficiently
 
 ## Context for AI assistance
