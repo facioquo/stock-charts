@@ -4,7 +4,7 @@
   "compatibility_date": "2026-12-17",
   "routes": [{ "pattern": "indy-charts.stockindicators.dev", "custom_domain": true }],
 
-  // Production has one address. Pull request previews have no other host.
+  // Production has one custom domain. `preview_urls` also gives each version and preview a workers.dev URL.
   "workers_dev": false,
   "preview_urls": true,
   "previews": {},
