@@ -709,7 +709,7 @@ public class MainEndpointsTests
             _ => await Get("BETA?lookbackPeriods=20&type=Standard")
         };
 
-        // 503 because both chart clients fall back to their stale cache on a 5xx.
+        // 503 rather than 400: the data is missing, and the request is not malformed.
         Assert.Equal(503, result.Status);
     }
 

@@ -185,7 +185,7 @@ public sealed class ChartsApi(IQuoteService quoteFeed, Action<string, Exception>
         {
             market = [.. await quoteFeed.GetQuotes(benchmarkSymbol, ct)];
 
-            // 503 because both chart clients fall back to their stale cache on a 5xx.
+            // 503 rather than 400: the data is missing, and the request is not malformed.
             if (market.Count == 0)
             {
                 return new Outcome(503, null, $"Quotes for the {benchmarkSymbol} benchmark are unavailable.") { FromFailover = failover };

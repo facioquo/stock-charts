@@ -18,7 +18,9 @@
  * manager.displaySelection(selection, listing);
  *
  * // An oscillator also needs its own canvas.
- * manager.createOscillator(oscillatorCanvas, selection, listing);
+ * if (listing.chartType === "oscillator") {
+ *   manager.createOscillator(oscillatorCanvas, selection, listing);
+ * }
  * ```
  */
 

@@ -229,7 +229,7 @@ Lead with the mistake a caller makes, and state what the types cannot: the teard
 
 Financial chart types (`candlestick`, `ohlc`, `volume`) are maintained in `libs/chartjs-financial/` and bundled into `@facioquo/indy-charts`:
 
-- **Registration**: call `setupIndyCharts()` once, as `web/src/main.tsx` does, or `setupIndyChartsForVue()` in a Vue or VitePress site. Both call `registerFinancialCharts()`.
+- **Registration**: call `setupIndyCharts()` once, as `web/src/main.tsx` does. In Vue or VitePress, `setupIndyChartsForVue()` registers only `<StockIndicatorChart>`, which calls `setupIndyCharts()` when it loads, so call it yourself before building a chart by hand.
 - **Data shape**: OHLC points as `{ x: timestamp, o, h, l, c }`
 - **Performance**: for 5k-10k candles, disable animations and use non-intersecting tooltip mode
 - **Attribution**: Derived from [chartjs/chartjs-chart-financial](https://github.com/chartjs/chartjs-chart-financial)

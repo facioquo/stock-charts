@@ -57,7 +57,7 @@ export function datasetKey(symbol: string): string {
   return `${symbol}-DAILY.json`;
 }
 
-/** Counts weekdays from the newest bar's date through yesterday. Today's bar may not exist yet. */
+/** Counts weekdays after the newest bar's date, through yesterday. Today's bar may not exist yet. */
 export function missedWeekdays(newestBar: string, now: Date): number {
   const newest = Date.parse(newestBar);
 

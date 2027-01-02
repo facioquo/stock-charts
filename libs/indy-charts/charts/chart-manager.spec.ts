@@ -713,7 +713,7 @@ describe("ChartManager", () => {
 
       expect(osc.render).toHaveBeenCalledWith(selection, listing);
       expect(osc.applySlicedData).toHaveBeenCalledWith(selection, expect.any(Array), 50, undefined);
-      // A wrong cache key would pass undefined, which expect.any(Array) alone does not catch.
+      // expect.any(Array) alone would accept an empty or wrong-shaped array.
       const passedDatasets = vi.mocked(osc.applySlicedData).mock.calls[0]?.[1];
       assert.isDefined(passedDatasets);
       expect(passedDatasets.length).toBe(selection.results.length);

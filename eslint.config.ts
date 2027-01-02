@@ -72,7 +72,7 @@ export default defineConfig(
     }
   },
   {
-    // Catches missing effect cleanups and stale dependency arrays.
+    // Catches hook-order errors and stale dependency arrays.
     files: ["web/**/*.{ts,tsx}"],
     ignores: [fencedCode],
     extends: [reactHooks.configs.flat.recommended]
